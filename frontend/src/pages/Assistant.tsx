@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { applySchedule, generateSchedule, listScheduleProposals, rejectSchedule } from '../api/schedule';
+import { exportAIHistory, listAIProposals } from '../api/assistant';
+import type { AIProposal, TextProposal } from '../api/assistant';
+import { applySchedule, generateSchedule, rejectSchedule } from '../api/schedule';
 import type { ScheduleProposal, UnscheduledReason } from '../api/schedule';
 import { useAuth } from '../auth/AuthContext';
 import { useGoals } from '../goals/GoalsContext';
 import { dayKey, formatDayMonth, formatTime, isoToZonedInput } from '../lib/dates';
 import { formatScheduleRange, planningWindow } from '../lib/schedule';
 import { useTasks } from '../tasks/TasksContext';
+import { AssistantActions, proposalStatuses as STATUSES } from './AssistantActions';
 import './Assistant.css';
-
-const STATUSES: Record<ScheduleProposal['status'], string> = {
-  PENDING: 'Ожидает решения', ACCEPTED: 'Применено', EDITED: 'Применено с правками', REJECTED: 'Отклонено',
-};
 
 const TRIGGERS: Record<ScheduleProposal['trigger'], string> = {
   USER_REQUEST: 'Ручной запрос', TASK_CREATED: 'После создания задачи', GOAL_CREATED: 'После создания цели',
@@ -57,25 +56,28 @@ function ScheduleAssistant() {
   const goalNames = useMemo(() => new Map((goals ?? []).map(({ id, title }) => [id, title])), [goals]);
 
   const [period, setPeriod] = useState(() => initialWindow(timezone));
-  const [proposals, setProposals] = useState<ScheduleProposal[]>([]);
+  const [proposals, setProposals] = useState<AIProposal[]>([]);
   const [selected, setSelected] = useState<ScheduleProposal | null>(null);
+  const [textProposal, setTextProposal] = useState<TextProposal | null>(null);
   const [staleId, setStaleId] = useState<string | null>(null);
   const [historyRevision, setHistoryRevision] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [action, setAction] = useState<'generate' | 'apply' | 'reject' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const generation = useRef<{ window: string; key: string } | null>(null);
 
   useEffect(() => {
     let active = true;
     setHistoryLoading(true);
     setHistoryError(null);
-    listScheduleProposals().then(
+    listAIProposals().then(
       (result) => {
         if (!active) return;
         setProposals(result);
-        setSelected((current) => result.find(({ id }) => id === current?.id) ?? current);
+        setSelected((current) => result.find((item): item is ScheduleProposal => item.kind === 'SCHEDULE' && item.id === current?.id) ?? current);
+        setTextProposal((current) => result.find((item): item is TextProposal => item.kind !== 'SCHEDULE' && item.id === current?.id) ?? current);
         setHistoryLoading(false);
       },
       (err) => {
@@ -87,18 +89,32 @@ function ScheduleAssistant() {
     return () => { active = false; };
   }, [historyRevision]);
 
-  function selectProposal(proposal: ScheduleProposal) {
+  function selectProposal(proposal: AIProposal) {
     setActionError(null);
-    setSelected(proposal);
+    setSelected(proposal.kind === 'SCHEDULE' ? proposal : null);
+    setTextProposal(proposal.kind === 'SCHEDULE' ? null : proposal);
   }
 
-  function showResult(proposal: ScheduleProposal) {
+  function showResult(proposal: AIProposal) {
     selectProposal(proposal);
     setProposals((current) => {
       const others = current.filter(({ id }) => id !== proposal.id);
       if (user?.aiHistoryEnabled === false && proposal.status !== 'PENDING') return others;
       return [proposal, ...others].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     });
+  }
+
+  async function downloadHistory() {
+    setExporting(true); setActionError(null);
+    try {
+      const history = await exportAIHistory();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(history, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ai-history.json'; link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Не удалось выгрузить историю.');
+    } finally { setExporting(false); }
   }
 
   async function generate(event: FormEvent) {
@@ -152,6 +168,7 @@ function ScheduleAssistant() {
 
   return (
     <div className="schedule-assistant">
+      <AssistantActions proposal={textProposal} timezone={timezone} onProposal={showResult} />
       <section className="card">
         <div className="card-header"><h2>Составить расписание</h2></div>
         <form onSubmit={generate}>
@@ -199,6 +216,12 @@ function ScheduleAssistant() {
             ))}
           </ul>
         </>}
+        {selected.replacedItems && selected.replacedItems.length > 0 && <>
+          <h3>Интервалы, которые будут заменены</h3>
+          <ul className="task-list schedule-result">{selected.replacedItems.map(item => <li className="task-item" key={item.id}>
+            <strong>{taskName(item.taskId)}</strong><span>{formatScheduleRange(item.startAt, item.endAt, timezone)}</span>
+          </li>)}</ul>
+        </>}
         {selected.status === 'PENDING' && <div className="schedule-buttons">
           <button type="button" className="btn btn-primary"
             disabled={busy || intervals.length === 0 || selected.id === staleId}
@@ -212,8 +235,11 @@ function ScheduleAssistant() {
       <section className="card">
         <div className="card-header">
           <h2>Предложения</h2>
-          <button type="button" className="btn btn-small" disabled={busy}
-            onClick={() => setHistoryRevision((value) => value + 1)}>Обновить список</button>
+          <div className="schedule-buttons">
+            <button type="button" className="btn btn-small" disabled={busy}
+              onClick={() => setHistoryRevision((value) => value + 1)}>Обновить список</button>
+            <button type="button" className="btn btn-small" disabled={exporting} onClick={() => void downloadHistory()}>Выгрузить историю</button>
+          </div>
         </div>
         {historyLoading && <p className="muted" role="status">Загружаем предложения…</p>}
         {historyError && <p className="form-error" role="alert">{historyError}</p>}
@@ -221,10 +247,10 @@ function ScheduleAssistant() {
         <ul className="task-list schedule-history">
           {proposals.map((proposal) => (
             <li key={proposal.id}>
-              <button type="button" className="btn" disabled={busy} aria-pressed={selected?.id === proposal.id}
+              <button type="button" className="btn" disabled={busy} aria-pressed={selected?.id === proposal.id || textProposal?.id === proposal.id}
                 onClick={() => selectProposal(proposal)}>
-                <span>{TRIGGERS[proposal.trigger]}
-                  {proposal.taskId && ` · ${taskName(proposal.taskId)}`}
+                <span>{proposal.kind === 'SCHEDULE' ? TRIGGERS[proposal.trigger] : proposal.kind === 'DECOMPOSE' ? 'Декомпозиция' : proposal.requestText || 'Текстовый запрос'}
+                  {proposal.kind === 'SCHEDULE' && proposal.taskId && ` · ${taskName(proposal.taskId)}`}
                   {proposal.goalId && goalNames.has(proposal.goalId) && ` · ${goalNames.get(proposal.goalId)}`}
                   {' · '}{formatDayMonth(proposal.createdAt, timezone)}, {formatTime(proposal.createdAt, timezone)}</span>
                 <span>{STATUSES[proposal.status]}</span>

@@ -17,6 +17,7 @@ from openai import APIError, APIResponseValidationError, APIStatusError, APITime
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from services.ai.llm_client import InvalidModelResponse, LLMClient, LLMConfigurationError
+from services.ai.assistant import AssistantRequest, interpret
 from services.ai.prompts import SCHEDULE_SYSTEM_PROMPT
 
 log = logging.getLogger('uvicorn.error')
@@ -246,19 +247,14 @@ def create_app(token=None, *, mode=None, llm_client=None):
     def health():
         return {'status': 'ok', 'mode': mode, 'ready': bool(secret and (mode == 'mock' or llm_client is not None))}
 
-    @service.post('/internal/v1/schedule-proposals', response_model=Proposal,
-                  dependencies=[Depends(authenticate)])
-    def propose(data: ProposalRequest, request: Request):
+    def run(request, build):
         request_id = request.headers.get('X-Request-ID', '')
         if not request_id.isascii() or not request_id.isalnum() or len(request_id) > 64:
             request_id = uuid4().hex
         try:
-            if mode == 'mock':
-                result = mock_proposal(data)
-            elif llm_client is None:
+            if mode == 'llm' and llm_client is None:
                 raise HTTPException(503, 'Model provider is not configured.')
-            else:
-                result = generate_proposal(data, llm_client)
+            return build(llm_client if mode == 'llm' else None), request_id
         except APITimeoutError:
             raise provider_error(request_id, 504, 'Model provider timed out.', 'timeout') from None
         except RateLimitError:
@@ -273,9 +269,21 @@ def create_app(token=None, *, mode=None, llm_client=None):
                 raise provider_error(request_id, 504, 'Model provider timed out.', 'timeout', upstream_status) from None
             failure = 'provider_http' if upstream_status is not None else 'provider_connection'
             raise provider_error(request_id, 502, 'Model provider request failed.', failure, upstream_status) from None
+
+    @service.post('/internal/v1/schedule-proposals', response_model=Proposal,
+                  dependencies=[Depends(authenticate)])
+    def propose(data: ProposalRequest, request: Request):
+        result, request_id = run(request, lambda client: generate_proposal(data, client) if client else mock_proposal(data))
         log.info('ai_proposal request_id=%s mode=%s tasks=%s scheduled=%s',
                  request_id, mode, len(data.tasks), len(result.items))
         return result
+
+    @service.post('/internal/v1/assistant', dependencies=[Depends(authenticate)])
+    def assistant(data: AssistantRequest, request: Request):
+        result, request_id = run(request, lambda client: interpret(data, client))
+        log.info('ai_assistant request_id=%s mode=%s kind=%s', request_id, mode, data.kind)
+        model = 'mock' if mode == 'mock' else getattr(llm_client, 'model', 'provider')
+        return {'result': result, 'model': model[:100]}
 
     return service
 

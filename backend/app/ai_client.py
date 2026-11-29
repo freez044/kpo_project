@@ -1,4 +1,4 @@
-"""HTTP client for the internal schedule proposal service."""
+"""HTTP client for the internal AI service."""
 import json
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -21,6 +21,7 @@ def invalid_response():
 class AIClient:
     def __init__(self, url: str | None, token: str):
         self.url = None
+        self.assistant_url = None
         self.token = token
         if url:
             parsed = urlsplit(url)
@@ -28,6 +29,7 @@ class AIClient:
                     or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.port == 0):
                 raise ValueError('Invalid AI_SERVICE_URL')
             self.url = url.rstrip('/') + '/internal/v1/schedule-proposals'
+            self.assistant_url = url.rstrip('/') + '/internal/v1/assistant'
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
     @property
@@ -35,9 +37,15 @@ class AIClient:
         return bool(self.url and self.token)
 
     def generate(self, context: dict, request_id: str):
+        return self._send(self.url, context, request_id)
+
+    def assistant(self, context: dict, request_id: str):
+        return self._send(self.assistant_url, context, request_id)
+
+    def _send(self, url, context, request_id):
         if not self.configured:
             raise unavailable()
-        request = Request(self.url, method='POST', data=json.dumps(context).encode(), headers={
+        request = Request(url, method='POST', data=json.dumps(context).encode(), headers={
             'Authorization': 'Bearer ' + self.token,
             'Content-Type': 'application/json',
             'X-Request-ID': request_id,

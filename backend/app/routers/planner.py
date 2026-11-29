@@ -1,18 +1,22 @@
 """PostgreSQL-backed API for the core planner."""
 from dataclasses import asdict
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request, Response, UploadFile
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
 from pydantic.alias_generators import to_camel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.accounts import AccountError, unauthorized
+from app.ai_assistant import (AssistantService, CommandInput, DecisionInput, DecomposeInput,
+                              proposal_history, proposal_row, public_proposal)
 from app.ai_scheduling import ApplyProposal, ScheduleRequest, ScheduleService
 from app.routers.files import attach, download, export_account
 from app.request_logging import logger
@@ -242,6 +246,7 @@ def file_metadata(db, owner, task=None, goal=None):
 
 def create_planner_router(accounts, ai_client):
     scheduling = ScheduleService(accounts.engine, ai_client)
+    assistant = AssistantService(accounts.engine, ai_client, scheduling)
     router = APIRouter(prefix='/api/v1')
     bearer = HTTPBearer(auto_error=False)
 
@@ -520,22 +525,49 @@ def create_planner_router(accounts, ai_client):
             owner = verified_account(db, credentials)
         return scheduling.generate(owner, data, 'user:' + (key or uuid4().hex), request.state.request_id)
 
+    @router.post('/ai/command', status_code=201, tags=['ИИ'])
+    def command(data: CommandInput, request: Request, credentials: Identity):
+        with Session(accounts.engine) as db:
+            owner = verified_account(db, credentials)
+        return assistant.generate(owner, request.state.request_id, prompt=data.text)
+
+    @router.post('/ai/decompose', status_code=201, tags=['ИИ'])
+    def decompose(data: DecomposeInput, request: Request, credentials: Identity):
+        with Session(accounts.engine) as db:
+            owner = verified_account(db, credentials)
+        return assistant.generate(owner, request.state.request_id, goal_id=data.goalId)
+
     @router.get('/ai/proposals', tags=['ИИ'])
-    def schedule_proposals(db: DB, owner: Owner, limit: Annotated[int, Query(ge=1, le=100)] = 50,
-                           offset: Annotated[int, Query(ge=0)] = 0):
-        return scheduling.list(db, owner, limit, offset)
+    def proposals(db: DB, owner: Owner, limit: Annotated[int, Query(ge=1, le=100)] = 50,
+                  offset: Annotated[int, Query(ge=0)] = 0, kind: Literal['SCHEDULE', 'COMMAND', 'DECOMPOSE'] | None = None):
+        return proposal_history(db, owner, kind, limit, offset)
+
+    @router.get('/ai/proposals/export', tags=['ИИ'])
+    def export_ai_history(db: DB, owner: Owner):
+        return JSONResponse(jsonable_encoder({'schemaVersion': 1, 'proposals': proposal_history(db, owner, export=True)}),
+                            headers={'Content-Disposition': 'attachment; filename="ai-history.json"'})
 
     @router.get('/ai/proposals/{proposal_id}', tags=['ИИ'])
-    def schedule_proposal(proposal_id: UUID, db: DB, owner: Owner):
-        return scheduling.get(db, owner, proposal_id)
+    def proposal(proposal_id: UUID, db: DB, owner: Owner):
+        return public_proposal(proposal_row(db, owner, proposal_id))
 
     @router.post('/ai/proposals/{proposal_id}/apply', tags=['ИИ'])
-    def apply_schedule(proposal_id: UUID, db: DB, owner: Owner, data: ApplyProposal | None = None):
-        return scheduling.apply(db, owner, proposal_id, data)
+    def apply_proposal(proposal_id: UUID, db: DB, owner: Owner, data: DecisionInput | None = None):
+        row = proposal_row(db, owner, proposal_id, lock=True)
+        if row.kind == 'SCHEDULE':
+            try:
+                schedule_data = ApplyProposal.model_validate(data.model_dump()) if data else None
+            except ValidationError:
+                raise AccountError(422, 'VALIDATION_ERROR', 'Проверьте интервалы предложения.') from None
+            return scheduling.apply(db, owner, proposal_id, schedule_data)
+        return assistant.apply(db, owner, row, data.finalData if data else None)
 
     @router.post('/ai/proposals/{proposal_id}/reject', tags=['ИИ'])
-    def reject_schedule(proposal_id: UUID, db: DB, owner: Owner):
-        return scheduling.reject(db, owner, proposal_id)
+    def reject_proposal(proposal_id: UUID, db: DB, owner: Owner):
+        row = proposal_row(db, owner, proposal_id, lock=True)
+        if row.kind == 'SCHEDULE':
+            return scheduling.reject(db, owner, proposal_id)
+        return assistant.reject(db, owner, row)
 
     install_sync_routes(router, DB, Owner, scheduling.enqueue)
     return router

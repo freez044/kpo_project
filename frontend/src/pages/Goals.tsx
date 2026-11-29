@@ -53,7 +53,7 @@ export default function Goals() {
   const { user } = useAuth();
   const timezone = user?.timezone ?? 'Europe/Moscow';
   const { goals, loadError, reload, removeGoal } = useGoals();
-  const { tasks, loadError: tasksError, reload: reloadTasks, updateTask } = useTasks();
+  const { tasks, loadError: tasksError, reload: reloadTasks, updateTask, storage } = useTasks();
   const [editor, setEditor] = useState<{ goal: Goal | null } | null>(null);
   const [deleting, setDeleting] = useState<Goal | null>(null);
   const [creatingTaskFor, setCreatingTaskFor] = useState<string | null>(null);
@@ -89,7 +89,9 @@ export default function Goals() {
           {task.status === 'CANCELLED' && <span className="muted">Отменена — не учитывается в прогрессе</span>}
           <button className="btn btn-small" disabled={busy} onClick={() => void run(() => updateTask(task.id, { goalId: null }))}>Убрать из цели</button>
         </li>)}</ul> : <p className="empty">В этой цели пока нет задач.</p>)}
-        <div className="goal-actions"><button className="btn" disabled={busy || tasks === null} onClick={() => setCreatingTaskFor(goal.id)}>+ Задача в цели</button></div>
+        <div className="goal-actions"><button className="btn" disabled={busy || tasks === null} onClick={() => setCreatingTaskFor(goal.id)}>+ Задача в цели</button>
+          {storage === 'postgresql' && <Link className="btn" to={`/assistant?${new URLSearchParams({ goalId: goal.id })}`}>Разбить с ИИ</Link>}
+        </div>
         <div className="field"><label htmlFor={`goal-task-${goal.id}`}>Добавить существующую задачу</label><select id={`goal-task-${goal.id}`} value="" disabled={busy || tasks === null || available.length === 0} onChange={event => { if (event.target.value) void run(() => updateTask(event.target.value, { goalId: goal.id })); }}>
           <option value="">{available.length ? 'Выбрать задачу' : 'Нет задач без цели'}</option>{available.map(task => <option key={task.id} value={task.id}>{task.title}</option>)}
         </select></div>

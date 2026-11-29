@@ -26,6 +26,7 @@ export type UnscheduledReason = 'INACTIVE' | 'DURATION_REQUIRED' | 'NO_FREE_SLOT
 
 export interface ScheduleProposal extends PlanningWindow {
   id: string;
+  kind: 'SCHEDULE';
   status: 'PENDING' | 'ACCEPTED' | 'EDITED' | 'REJECTED';
   trigger: 'USER_REQUEST' | 'TASK_CREATED' | 'GOAL_CREATED';
   taskId: string | null;
@@ -36,13 +37,14 @@ export interface ScheduleProposal extends PlanningWindow {
     unscheduled: { taskId: string; reason: UnscheduledReason }[];
   };
   appliedItems: ScheduleItem[] | null;
+  replacedItems?: ScheduleItem[];
 }
 
 export function getCalendar(from: string, to: string) {
   return request<CalendarData>(`/calendar?${new URLSearchParams({ from, to })}`);
 }
 
-export const listScheduleProposals = () => request<ScheduleProposal[]>('/ai/proposals');
+export const listScheduleProposals = () => request<ScheduleProposal[]>('/ai/proposals?kind=SCHEDULE');
 export const generateSchedule = (window: PlanningWindow, idempotencyKey: string) =>
   request<ScheduleProposal>('/ai/schedule-proposals', { method: 'POST', body: window, idempotencyKey });
 export const applySchedule = (id: string) =>

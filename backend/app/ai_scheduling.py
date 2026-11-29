@@ -28,8 +28,11 @@ TASKS = """
            least(t.deadline, g.deadline) AS deadline, g.status::text AS goal_status
     FROM planner.tasks t LEFT JOIN planner.goals g ON (g.id, g.user_id) = (t.goal_id, t.user_id)
     WHERE t.user_id = :owner
-    AND NOT EXISTS (SELECT 1 FROM planner.schedule_items s WHERE s.user_id = :owner AND s.task_id = t.id)
 """
+
+UNSCHEDULED = """ AND NOT EXISTS (
+    SELECT 1 FROM planner.schedule_items s WHERE s.user_id=:owner AND s.task_id=t.id
+)"""
 
 PROPOSALS = """
     SELECT id, context, response_data, final_data, status, created_at, decided_at, latency_ms
@@ -47,6 +50,7 @@ class ScheduleRequest(Contract):
     windowUntil: AwareDatetime | None = None
     taskId: UUID | None = None
     goalId: UUID | None = None
+    replaceExisting: bool = False
 
     @model_validator(mode='after')
     def valid_scope(self):
@@ -129,18 +133,28 @@ def _task_context(row):
     }
 
 
-def _busy(db, owner, start, end):
+def _busy(db, owner, start, end, ignored=()):
     merged = []
     for row in db.execute(text("""
         SELECT start_at, end_at FROM planner.calendar_items(:owner, :start, :end)
+        WHERE kind <> 'SCHEDULE_ITEM' OR NOT (id = ANY(CAST(:ignored AS uuid[])))
         ORDER BY start_at, end_at
-    """), dict(owner=owner, start=start, end=end)):
+    """), dict(owner=owner, start=start, end=end, ignored=list(ignored))):
         interval = (max(start, row.start_at), min(end, row.end_at))
         if merged and interval[0] <= merged[-1][1]:
             merged[-1] = (merged[-1][0], max(merged[-1][1], interval[1]))
         else:
             merged.append(interval)
     return merged
+
+
+def _previous_intervals(db, owner, tasks):
+    rows = db.execute(text("""
+        SELECT id, task_id, title, start_at, end_at FROM planner.schedule_items
+        WHERE user_id=:owner AND task_id = ANY(CAST(:tasks AS uuid[])) ORDER BY id
+    """), dict(owner=owner, tasks=list(tasks)))
+    return [dict(id=str(row.id), taskId=str(row.task_id), title=row.title,
+                 startAt=_utc_string(row.start_at), endAt=_utc_string(row.end_at)) for row in rows]
 
 
 def _check_slots(slots, window, tasks, busy):
@@ -210,13 +224,16 @@ def _validate_response(raw, window, tasks, busy):
 
 def _public(row):
     context = row.context
-    return dict(
+    result = dict(
         id=row.id, kind='SCHEDULE', status=row.status, trigger=context['trigger'],
         taskId=context['taskId'], goalId=context['goalId'],
         windowFrom=context['windowFrom'], windowUntil=context['windowUntil'], timezone=context['timezone'],
         result=row.response_data, appliedItems=row.final_data['scheduleItems'] if row.final_data else None,
         createdAt=row.created_at, decidedAt=row.decided_at, latencyMs=row.latency_ms,
     )
+    if context.get('replacedItems'):
+        result['replacedItems'] = context['replacedItems']
+    return result
 
 
 def _proposal(db, owner, proposal_id, *, lock=False):
@@ -263,16 +280,18 @@ class ScheduleService:
             logger.warning('request_id=%s ai_trigger=%s failure=%s',
                            request_id, trigger, getattr(exc, 'code', None) or type(exc).__name__)
 
-    def generate(self, owner, scope, key, request_id, trigger='USER_REQUEST'):
+    def generate(self, owner, scope, key, request_id, trigger='USER_REQUEST', *, request_text=None):
         if not self.client.configured:
             raise unavailable()
         request = scope.model_dump(mode='json')
+        if not scope.replaceExisting:
+            request.pop('replaceExisting')  # Keep existing idempotency keys valid.
         with Session(self.engine) as db, db.begin():
             lock_planner(db, owner)
             existing = self._existing(db, owner, key, request)
             if existing is not None:
                 return _public(existing)
-            window, timezone, candidates, busy = self._snapshot(db, owner, scope)
+            window, timezone, candidates, busy, previous = self._snapshot(db, owner, scope)
 
         start = perf_counter()
         tasks = {row.id: _task_context(row) for row in candidates}
@@ -289,24 +308,34 @@ class ScheduleService:
         }
         raw = self.client.generate(payload, request_id)
         proposal = _validate_response(raw, window, tasks, busy)
+        planned = {str(item.taskId) for item in proposal.items}
+        keep = [(datetime.fromisoformat(item['startAt']), datetime.fromisoformat(item['endAt']))
+                for item in previous if item['taskId'] not in planned]
+        if any(item.startAt < end and start < item.endAt for item in proposal.items for start, end in keep):
+            raise invalid_response()
         latency = round(1000 * (perf_counter() - start))
         context = {
             'request': request, 'trigger': trigger, 'taskId': request['taskId'], 'goalId': request['goalId'],
             'timezone': timezone, 'windowFrom': payload['windowFrom'], 'windowUntil': payload['windowUntil'],
             'tasks': {str(task_id): task for task_id, task in tasks.items()},
         }
+        if scope.replaceExisting:
+            context.update(replaceExisting=True, previous=previous,
+                           replacedItems=[item for item in previous if item['taskId'] in planned])
         with Session(self.engine) as db, db.begin():
             lock_planner(db, owner)
             existing = self._existing(db, owner, key, request)
             if existing is not None:
                 return _public(existing)
+            history = db.scalar(text('SELECT ai_history_enabled FROM planner.users WHERE id=:owner'), {'owner': owner})
+            label = 'Расписание' if request_text is None else request_text if history else ''
             row = db.execute(text("""
                 INSERT INTO planner.ai_proposals
                     (user_id, kind, request_text, schedule_key, context, response_data, model, latency_ms)
-                VALUES (:owner, 'SCHEDULE', 'Расписание', :key, CAST(:context AS jsonb),
+                VALUES (:owner, 'SCHEDULE', :label, :key, CAST(:context AS jsonb),
                     CAST(:proposal AS jsonb), 'schedule-service', :latency)
                 RETURNING id, context, response_data, final_data, status, created_at, decided_at, latency_ms
-            """), dict(owner=owner, key=key, context=json.dumps(context),
+            """), dict(owner=owner, key=key, label=label, context=json.dumps(context),
                        proposal=proposal.model_dump_json(), latency=latency)).one()
             return _public(row)
 
@@ -340,6 +369,10 @@ class ScheduleService:
         except (KeyError, ValueError):
             timezone = 'UTC'
         candidates = db.execute(text(TASKS + """
+            AND NOT EXISTS (
+                SELECT 1 FROM planner.schedule_items s WHERE s.user_id=:owner AND s.task_id=t.id
+                AND (NOT :replace OR s.start_at < :future OR s.end_at > :until)
+            )
             AND (CAST(:task AS uuid) IS NULL OR t.id=:task)
             AND (CAST(:goal AS uuid) IS NULL OR t.goal_id=:goal)
             AND (t.duration_minutes IS NULL OR t.duration_minutes <= :max_duration)
@@ -351,11 +384,14 @@ class ScheduleService:
             ORDER BY t.priority DESC, least(t.deadline, g.deadline) NULLS LAST, t.id
             LIMIT :limit
         """), dict(owner=owner, task=scope.taskId, goal=scope.goalId, start=window.windowFrom,
+                   replace=scope.replaceExisting, future=max(now, window.windowFrom), until=window.windowUntil,
                    max_duration=MAX_DURATION, limit=MAX_TASKS)).all()
-        busy = _busy(db, owner, window.windowFrom, window.windowUntil)
+        eligible = [task.id for task in candidates if task.status not in INACTIVE and task.duration_minutes is not None]
+        previous = _previous_intervals(db, owner, eligible) if scope.replaceExisting else []
+        busy = _busy(db, owner, window.windowFrom, window.windowUntil, [item['id'] for item in previous])
         if len(busy) > MAX_BUSY_INTERVALS:
             raise AccountError(422, 'AI_CONTEXT_TOO_LARGE', 'Выберите более короткое окно планирования.')
-        return window, timezone, candidates, busy
+        return window, timezone, candidates, busy, previous
 
     @staticmethod
     def list(db, owner, limit, offset):
@@ -397,7 +433,9 @@ class ScheduleService:
         window = ScheduleRequest(windowFrom=snapshot['windowFrom'], windowUntil=snapshot['windowUntil'])
         if any(str(slot.taskId) not in snapshot['tasks'] for slot in slots):
             raise AccountError(422, 'AI_INVALID_INTERVALS', 'Задача отсутствует в снимке предложения.')
-        current = db.execute(text(TASKS + ' AND t.id = ANY(CAST(:ids AS uuid[]))'),
+        task_ids = [slot.taskId for slot in slots]
+        replacing = snapshot.get('replaceExisting', False)
+        current = db.execute(text(TASKS + ('' if replacing else UNSCHEDULED) + ' AND t.id = ANY(CAST(:ids AS uuid[]))'),
                              dict(owner=owner, ids=[slot.taskId for slot in slots])).all()
         tasks = {task.id: _task_context(task) for task in current}
         if any(tasks.get(slot.taskId) != snapshot['tasks'][str(slot.taskId)] for slot in slots):
@@ -405,13 +443,25 @@ class ScheduleService:
         now = datetime.now(UTC)
         if any(slot.startAt < now for slot in slots):
             raise stale()
-        busy = _busy(db, owner, window.windowFrom, window.windowUntil)
+        previous = []
+        if replacing:
+            previous = _previous_intervals(db, owner, task_ids)
+            selected = {str(task_id) for task_id in task_ids}
+            if previous != [item for item in snapshot['previous'] if item['taskId'] in selected]:
+                raise stale()
+            if any(datetime.fromisoformat(item['startAt']) < now for item in previous):
+                raise stale()
+        ignored = [item['id'] for item in previous]
+        busy = _busy(db, owner, window.windowFrom, window.windowUntil, ignored)
         try:
             _check_slots(slots, window, tasks, [])
         except ValueError:
             raise AccountError(422, 'AI_INVALID_INTERVALS', 'Некорректные интервалы предложения.') from None
         if any(slot.startAt < end and start < slot.endAt for slot in slots for start, end in busy):
             raise stale()
+        if ignored:
+            db.execute(text('DELETE FROM planner.schedule_items WHERE user_id=:owner AND id=ANY(CAST(:ids AS uuid[]))'),
+                       dict(owner=owner, ids=ignored))
 
         titles = {task.id: task.title for task in current}
         created = []
