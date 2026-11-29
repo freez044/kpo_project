@@ -1,4 +1,4 @@
-import type { Task, TaskPriority, TaskSection } from '../api/types';
+import type { PlannerStorage, Task, TaskPriority } from '../api/types';
 import { addDays, dayKey } from '../lib/dates';
 
 export const PRIORITY_LABEL: Record<TaskPriority, string> = {
@@ -8,6 +8,7 @@ export const PRIORITY_LABEL: Record<TaskPriority, string> = {
   URGENT: 'Срочная',
 };
 
+export type TaskSection = 'STUDY' | 'PERSONAL';
 export const SECTION_LABEL: Record<TaskSection, string> = {
   STUDY: 'Учебная',
   PERSONAL: 'Моя',
@@ -28,15 +29,40 @@ export function byDeadline(a: Task, b: Task): number {
 export type TaskView = 'all' | 'today' | 'week' | 'important' | 'done';
 export type SectionFilter = 'all' | TaskSection;
 
-export function matchesFilters(task: Task, view: TaskView, section: SectionFilter, tz: string): boolean {
-  if (section !== 'all' && task.section !== section) return false;
+export function taskCategoryName(task: Task, names: Readonly<Record<string, string>> = {}): string | null {
+  if (task.categoryId) return names[task.categoryId] ?? null;
+  return task.category?.trim() || null;
+}
+
+export function groupTasksByCategory(tasks: Task[], storage: PlannerStorage | null, names: Readonly<Record<string, string>>) {
+  const groups = new Map<string | null, { key: string | null; name: string; count: number }>();
+  for (const task of tasks) {
+    const name = taskCategoryName(task, names);
+    const key = storage === 'postgresql' ? task.categoryId ?? null : name;
+    const group = groups.get(key);
+    if (group) group.count += 1;
+    else groups.set(key, { key, name: name ?? (key ? 'Категория недоступна' : 'Без категории'), count: 1 });
+  }
+  return [...groups.values()];
+}
+
+/** ОРИОКС и явно учебная категория относятся к учебным; остальные пользовательские категории — «Мои». */
+export function taskSection(task: Task, names?: Readonly<Record<string, string>>): TaskSection {
+  return task.source === 'ORIOKS' || taskCategoryName(task, names)?.toLocaleLowerCase('ru-RU') === 'учебная' ? 'STUDY' : 'PERSONAL';
+}
+
+export function matchesFilters(task: Task, view: TaskView, section: SectionFilter, tz: string,
+  categoryId = 'all', names?: Readonly<Record<string, string>>): boolean {
+  if (categoryId !== 'all' && (task.categoryId ?? 'none') !== categoryId) return false;
+  if (section !== 'all' && taskSection(task, names) !== section) return false;
   if (view === 'done') return task.status === 'DONE';
   if (!isOpen(task)) return false;
   if (view === 'all') return true;
   if (view === 'important') return task.priority === 'HIGH' || task.priority === 'URGENT';
 
-  if (!task.deadline) return false;
-  const day = dayKey(task.deadline, tz);
+  const date = task.plannedDate ?? task.deadline;
+  if (!date) return false;
+  const day = task.plannedDate ?? dayKey(date, tz);
   const today = dayKey(new Date(), tz);
   if (view === 'today') return day === today;
   // «На неделе» — ближайшие 7 дней, считая сегодняшний

@@ -1,7 +1,9 @@
 import os
+from typing import Literal
 from urllib.parse import urlsplit
 
 from openai import OpenAI
+from pydantic import BaseModel, Field, ValidationError
 
 
 class LLMConfigurationError(ValueError):
@@ -10,6 +12,19 @@ class LLMConfigurationError(ValueError):
 
 class InvalidModelResponse(ValueError):
     pass
+
+
+class CompletionMessage(BaseModel):
+    content: str = Field(min_length=1)
+
+
+class CompletionChoice(BaseModel):
+    finish_reason: Literal['stop']
+    message: CompletionMessage
+
+
+class ProviderCompletion(BaseModel):
+    choices: list[CompletionChoice] = Field(min_length=1)
 
 
 class LLMClient:
@@ -35,7 +50,7 @@ class LLMClient:
         )
 
     def generate(self, system_prompt: str, user_prompt: str) -> str:
-        completion = self.client.chat.completions.create(
+        response = self.client.chat.completions.with_raw_response.create(
             model=self.model,
             messages=[
                 {'role': 'system', 'content': system_prompt},
@@ -44,9 +59,10 @@ class LLMClient:
             response_format={'type': 'json_object'},
         )
 
-        if not completion.choices:
-            raise InvalidModelResponse('Missing choices')
-        choice = completion.choices[0]
-        if choice.finish_reason != 'stop' or not choice.message.content:
-            raise InvalidModelResponse('Incomplete model response')
-        return choice.message.content
+        # Compatible providers can add transport metadata outside OpenAI's schema.
+        # Validate the completion fields that feed the separate schedule validator.
+        try:
+            completion = ProviderCompletion.model_validate_json(response.http_response.content, strict=True)
+        except ValidationError:
+            raise InvalidModelResponse('Invalid chat completion') from None
+        return completion.choices[0].message.content

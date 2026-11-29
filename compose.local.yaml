@@ -1,0 +1,80 @@
+name: kpo-planner-sqlite
+
+x-backend-image: &backend-image
+  image: kpo-planner-backend:local
+  build:
+    context: ./backend
+
+services:
+  backend:
+    <<: *backend-image
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: ""
+      PLANNER_LOG_LEVEL: ${PLANNER_LOG_LEVEL:-INFO}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_SMTP_HOST: ${AUTH_SMTP_HOST:-}
+      AUTH_SMTP_PORT: ${AUTH_SMTP_PORT:-465}
+      AUTH_SMTP_USERNAME: ${AUTH_SMTP_USERNAME:-}
+      AUTH_SMTP_PASSWORD: ${AUTH_SMTP_PASSWORD:-}
+      AUTH_SMTP_FROM: ${AUTH_SMTP_FROM:-}
+      AUTH_SMTP_STARTTLS: ${AUTH_SMTP_STARTTLS:-false}
+      AUTH_ORIOKS_SERVICE_URL: ${COMPOSE_SQLITE_ORIOKS_URL:-}
+      AUTH_ORIOKS_SERVICE_TOKEN: ${AUTH_ORIOKS_SERVICE_TOKEN:-}
+      AUTH_DATABASE_PATH: /data/accounts.sqlite3
+      AUTH_SECRET_PATH: /data/jwt.key
+      AUTH_ORIOKS_KEY_PATH: /data/orioks.key
+      AUTH_ALLOWED_ORIGINS: '["http://localhost:${FRONTEND_PORT:-8080}","http://127.0.0.1:${FRONTEND_PORT:-8080}"]'
+    volumes:
+      - planner_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  frontend:
+    image: kpo-planner-frontend:local
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    init: true
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  # Run once BEFORE backend startup to copy the existing local accounts and keys.
+  data-import:
+    <<: *backend-image
+    profiles: [tools]
+    user: "0:0"
+    entrypoint: [python, tools/import_container_data.py]
+    command: [--source, /import, --target, /data, --owner-uid, "10001", --owner-gid, "10001"]
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - planner_data:/data
+      - type: bind
+        source: ./backend/data
+        target: /import
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      disable: true
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  planner_data:
+    name: ${SQLITE_DATA_VOLUME:-kpo-planner_planner_data}

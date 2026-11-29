@@ -72,6 +72,7 @@ export default function Login() {
         <p className="auth-switch">
           Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
         </p>
+        <p className="auth-switch"><Link to="/password-recovery">Забыли пароль?</Link></p>
       </form>
     </div>
   );

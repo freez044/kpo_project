@@ -1,0 +1,17 @@
+.venv
+.deps
+data
+.env
+.env.*
+*.key
+*.pem
+*.sqlite*
+*.db
+*.log
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+tests
+auth_tests
+.git

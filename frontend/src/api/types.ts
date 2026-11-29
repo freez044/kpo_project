@@ -2,11 +2,12 @@
 
 export type TaskStatus = 'BACKLOG' | 'PLANNED' | 'IN_PROGRESS' | 'IN_HOLD' | 'DONE' | 'CANCELLED';
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+/** Legacy mock compatibility only; real API uses category and source. */
+export type TaskSection = 'STUDY' | 'PERSONAL';
 /**
  * Раздел задачи: учебная или «моя» (не связана с учёбой).
  * Этого поля пока нет в docs/contracts.md — его нужно согласовать с бэкендом (см. src/api/README.md).
  */
-export type TaskSection = 'STUDY' | 'PERSONAL';
 
 export interface User {
   id: string;
@@ -15,7 +16,8 @@ export interface User {
   lastName: string;
   studyGroup: string | null;
   timezone: string;
-  aiHistoryEnabled: boolean;
+  /** Not supplied by the local FastAPI server. */
+  aiHistoryEnabled?: boolean;
 }
 
 export interface AuthResult {
@@ -40,21 +42,33 @@ export interface ProfilePatch {
   timezone?: string;
 }
 
+export type PlannerStorage = 'local-sqlite' | 'postgresql';
+
+export interface Category {
+  id: string;
+  name: string;
+  color: string | null;
+}
+
 export interface Task {
   id: string;
   title: string;
   description: string;
   status: TaskStatus;
   priority: TaskPriority;
-  section: TaskSection;
   deadline: string | null;
-  goalId: string | null;
-  categoryId: string | null;
-  durationMinutes: number | null;
-  sortOrder: number | null;
-  source: 'MANUAL' | 'AI';
+  plannedDate?: string | null;
+  category?: string | null;
+  goalId?: string | null;
+  source: 'MANUAL' | 'ORIOKS' | 'AI';
   completedAt: string | null;
   isOverdue: boolean;
+  orioks?: { plannedDueAt?: string | null; deadlineSource?: string | null; stage?: string; reason?: string | null } | null;
+  /** Deprecated mock-only fields; never sent to real API. */
+  section?: TaskSection;
+  categoryId?: string | null;
+  durationMinutes?: number | null;
+  sortOrder?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -64,9 +78,17 @@ export interface TaskCreateInput {
   description?: string;
   status?: TaskStatus;
   priority?: TaskPriority;
-  section?: TaskSection;
   deadline?: string | null;
+  plannedDate?: string | null;
+  category?: string | null;
+  categoryId?: string | null;
+  goalId?: string | null;
   durationMinutes?: number | null;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
 }
 
 export type TaskPatch = Partial<Omit<TaskCreateInput, 'title'>> & { title?: string };

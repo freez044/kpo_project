@@ -260,15 +260,19 @@ def create_app(token=None, *, mode=None, llm_client=None):
             else:
                 result = generate_proposal(data, llm_client)
         except APITimeoutError:
-            raise provider_error(request_id, 504, 'Model provider timed out.') from None
+            raise provider_error(request_id, 504, 'Model provider timed out.', 'timeout') from None
         except RateLimitError:
-            raise provider_error(request_id, 429, 'Model provider rate limit reached.') from None
-        except (InvalidModelResponse, APIResponseValidationError):
-            raise provider_error(request_id, 502, 'Invalid model response.') from None
+            raise provider_error(request_id, 429, 'Model provider rate limit reached.', 'rate_limit', 429) from None
+        except InvalidModelResponse:
+            raise provider_error(request_id, 502, 'Invalid model response.', 'invalid_proposal') from None
+        except APIResponseValidationError:
+            raise provider_error(request_id, 502, 'Invalid model response.', 'invalid_provider_response') from None
         except APIError as exc:
-            if isinstance(exc, APIStatusError) and exc.status_code in {408, 504}:
-                raise provider_error(request_id, 504, 'Model provider timed out.') from None
-            raise provider_error(request_id, 502, 'Model provider request failed.') from None
+            upstream_status = exc.status_code if isinstance(exc, APIStatusError) else None
+            if upstream_status in {408, 504}:
+                raise provider_error(request_id, 504, 'Model provider timed out.', 'timeout', upstream_status) from None
+            failure = 'provider_http' if upstream_status is not None else 'provider_connection'
+            raise provider_error(request_id, 502, 'Model provider request failed.', failure, upstream_status) from None
         log.info('ai_proposal request_id=%s mode=%s tasks=%s scheduled=%s',
                  request_id, mode, len(data.tasks), len(result.items))
         return result
@@ -276,8 +280,9 @@ def create_app(token=None, *, mode=None, llm_client=None):
     return service
 
 
-def provider_error(request_id, status, detail):
-    log.warning('ai_proposal_failed request_id=%s status=%s', request_id, status)
+def provider_error(request_id, status, detail, failure, upstream_status=None):
+    log.warning('ai_proposal_failed request_id=%s status=%s failure=%s upstream_status=%s',
+                request_id, status, failure, upstream_status)
     return HTTPException(status, detail)
 
 

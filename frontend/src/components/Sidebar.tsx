@@ -4,9 +4,11 @@ import './Sidebar.css';
 const links = [
   { to: '/', label: 'Главная', end: true },
   { to: '/tasks', label: 'Задачи', end: false },
+  { to: '/goals', label: 'Цели', end: false },
   { to: '/calendar', label: 'Календарь', end: false },
   { to: '/assistant', label: 'AI-помощник', end: false },
   { to: '/analytics', label: 'Аналитика', end: false },
+  { to: '/orioks', label: 'ОРИОКС', end: false },
 ];
 
 export default function Sidebar() {

@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:goals": "node tests/goals.mjs",
+    "test:schedule": "node --test tests/schedule.mjs",
+    "test:schedule-browser": "node tests/schedule-browser.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

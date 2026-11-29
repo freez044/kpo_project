@@ -259,3 +259,43 @@ def test_background_creation_also_works_for_desktop_sync(planner):
     assert {draft['trigger'] for draft in drafts} == {'GOAL_CREATED', 'TASK_CREATED'}
     assert all(draft['status'] == 'PENDING' for draft in drafts)
     assert {draft['result']['items'][0]['taskId'] for draft in drafts} == {task_id}
+
+
+def test_reschedule_after_rejection_with_categorized_task_and_event(planner, window):
+    client, _, register = planner
+    headers, _ = register()
+    category = create(client, '/categories', headers, name='Учебная')
+    goal = create(client, '/goals', headers, title='Цель')
+    task = create(client, '/tasks', headers, title='Задача с длительностью', categoryId=category['id'],
+                  durationMinutes=30, goalId=goal['id'])
+    assert task['categoryId'] == category['id']
+    assert task['durationMinutes'] == 30
+    drafts = client.get(PROPOSALS, headers=headers).json()
+    assert any(draft['trigger'] == 'TASK_CREATED' and draft['taskId'] == task['id'] for draft in drafts)
+    assert any(draft['trigger'] == 'GOAL_CREATED' and draft['goalId'] == goal['id'] for draft in drafts)
+    assert intervals(client, headers, window) == []
+
+    updated = client.patch(API + '/tasks/' + task['id'], headers=headers, json={'durationMinutes': 45})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()['categoryId'] == category['id']
+    start, _ = window
+    event_end = start + timedelta(minutes=30)
+    create(client, '/calendar-events', headers, title='Занято', startAt=start.isoformat(), endAt=event_end.isoformat())
+
+    rejected = generate(client, headers, window, key='reject', taskId=task['id'])
+    assert rejected.status_code == 201, rejected.text
+    proposal_id = rejected.json()['id']
+    assert client.post(f'{PROPOSALS}/{proposal_id}/reject', headers=headers).json()['status'] == 'REJECTED'
+    assert intervals(client, headers, window) == []
+
+    response = generate(client, headers, window, key='apply', taskId=task['id'])
+    assert response.status_code == 201, response.text
+    path = f"{PROPOSALS}/{response.json()['id']}/apply"
+    applied = client.post(path, headers=headers)
+    assert applied.status_code == 200, applied.text
+    assert client.post(path, headers=headers).json() == applied.json()
+    items = intervals(client, headers, window)
+    assert len(items) == 1
+    assert items[0]['taskId'] == task['id']
+    assert datetime.fromisoformat(items[0]['startAt']) == event_end
+    assert datetime.fromisoformat(items[0]['endAt']) == event_end + timedelta(minutes=45)

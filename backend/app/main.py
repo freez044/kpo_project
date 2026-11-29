@@ -9,6 +9,8 @@ from app.password_reset import PasswordResetService, create_reset_router
 from app.orioks import OrioksService, create_orioks_router
 from app.orioks_planner import OrioksPlanner, create_planner_router as create_orioks_planner_router
 from app.request_logging import configure_logging, log_request, logger
+from app.feedback import FeedbackService, create_feedback_router
+from app.goals import create_goal_router
 import sqlite3
 
 
@@ -29,10 +31,11 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
         service = PostgresAccounts(settings, postgres_engine)
     else:
         service = AccountService(settings)
-    tasks = TaskService(service)
-    resets = PasswordResetService(service, mailer)
-    orioks = OrioksService(service, orioks_client)
-    planner = OrioksPlanner(orioks)
+        tasks = TaskService(service)
+        resets = PasswordResetService(service, mailer)
+        orioks = OrioksService(service, orioks_client)
+        planner = OrioksPlanner(orioks)
+        feedback = FeedbackService(service)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -42,13 +45,11 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
             resets.initialize()
             orioks.initialize()
             planner.initialize()
+            feedback.initialize()
         yield
 
     app = FastAPI(title='Adaptive AI Planner', version='0.5.0', lifespan=lifespan)
     app.state.accounts = service
-    app.state.password_resets = resets
-    app.state.orioks = orioks
-    app.state.orioks_planner = planner
 
     @app.middleware('http')
     async def protect_browser_requests(request: Request, call_next):
@@ -82,9 +83,14 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
         return JSONResponse({'error': {'code': 'VALIDATION_ERROR', 'message': messages.get(field, 'Проверьте заполненные поля.'), 'field': field}}, status_code=422)
 
     # Общий демонстрационный /tasks не подключается: у него нет владельцев записей.
-    app.include_router(create_router(service))
+    app.include_router(create_router(service, local_profile=postgres_engine is None))
     if postgres_engine is None:
+        app.state.password_resets = resets
+        app.state.orioks = orioks
+        app.state.orioks_planner = planner
         app.include_router(create_task_router(tasks))
+        app.include_router(create_goal_router(service))
+        app.include_router(create_feedback_router(feedback))
         app.include_router(create_reset_router(resets))
         app.include_router(create_orioks_router(orioks))
         app.include_router(create_orioks_planner_router(planner))

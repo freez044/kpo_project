@@ -33,3 +33,11 @@
   margin-bottom: 3px;
 }
 .event-chip.task { background: #fdeee0; color: #b9631a; }
+
+.calendar-scroll { overflow-x: auto; }
+.week-grid.calendar-week { grid-template-columns: repeat(7, minmax(112px, 1fr)); min-width: 784px; }
+.calendar-week .cell { min-width: 0; }
+.calendar-week h2 { margin: 4px 0 10px; font-size: 14px; }
+.calendar-entries { list-style: none; padding: 0; margin: 0; }
+.calendar-entries .event-chip { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.calendar-entries .lesson { background: var(--bg); color: var(--text); }

@@ -36,17 +36,19 @@ const EMPTY_TEXT: Record<TaskView, string> = {
 export default function Tasks() {
   const { user } = useAuth();
   const tz = user?.timezone ?? 'Europe/Moscow';
-  const { tasks, loadError, reload, updateTask } = useTasks();
+  const { tasks, loadError, reload, updateTask, removeTask, storage, categories, categoryNames, categoriesError, reloadCategories } = useTasks();
 
   const [view, setView] = useState<TaskView>('all');
   const [section, setSection] = useState<SectionFilter>('all');
+  const [categoryId, setCategoryId] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Task | null>(null);
 
   const visible = useMemo(
-    () => sortForView((tasks ?? []).filter((t) => matchesFilters(t, view, section, tz)), view),
-    [tasks, view, section, tz],
+    () => sortForView((tasks ?? []).filter((t) => matchesFilters(t, view, section, tz, categoryId, categoryNames)), view),
+    [tasks, view, section, tz, categoryId, categoryNames],
   );
 
   // Новая задача по умолчанию подходит под выбранные фильтры, чтобы сразу появиться в списке.
@@ -55,16 +57,18 @@ export default function Tasks() {
     return {
       section: section === 'PERSONAL' ? 'PERSONAL' : 'STUDY',
       priority: view === 'important' ? 'HIGH' : 'MEDIUM',
+      categoryId: categories?.some((category) => category.id === categoryId) ? categoryId : undefined,
       deadline:
         view === 'today' ? `${today}T23:59` : view === 'week' ? `${addDays(today, 1)}T23:59` : '',
     };
-  }, [view, section, tz]);
+  }, [view, section, tz, categories, categoryId]);
 
   // Если созданная задача не попала под текущие фильтры, показываем все задачи, чтобы её было видно.
   function handleCreated(task: Task) {
-    if (!matchesFilters(task, view, section, tz)) {
+    if (!matchesFilters(task, view, section, tz, categoryId, categoryNames)) {
       setView('all');
       setSection('all');
+      setCategoryId('all');
     }
   }
 
@@ -78,6 +82,14 @@ export default function Tasks() {
     } finally {
       setBusyId(null);
     }
+  }
+
+  async function remove(task: Task) {
+    if (!window.confirm(`Удалить задачу «${task.title}»? Это действие нельзя отменить.`)) return;
+    setBusyId(task.id); setActionError(null);
+    try { await removeTask(task.id); setEditing(null); }
+    catch (err) { setActionError(err instanceof ApiError ? err.message : 'Не удалось удалить задачу'); }
+    finally { setBusyId(null); }
   }
 
   return (
@@ -112,6 +124,16 @@ export default function Tasks() {
         ))}
       </div>
 
+      {storage === 'postgresql' && <div className="filter-group field">
+        <label htmlFor="tasks-category-filter" className="filter-label">Категория</label>
+        <select id="tasks-category-filter" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <option value="all">Все категории</option>
+          <option value="none">Без категории</option>
+          {(categories ?? []).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select>
+        {categoriesError && <p className="form-error" role="alert">{categoriesError} <button type="button" className="btn btn-small" onClick={() => void reloadCategories()}>Повторить</button></p>}
+      </div>}
+
       <div className="task-legend" aria-label="Обозначения цветов">
         <span><i style={{ background: 'var(--section-study)' }}></i>учебная</span>
         <span><i style={{ background: 'var(--section-personal)' }}></i>моя</span>
@@ -136,8 +158,8 @@ export default function Tasks() {
           )
         ) : visible.length === 0 ? (
           <p className="empty">
-            {tasks.length > 0 && view === 'all' && section === 'all'
-              ? EMPTY_TEXT.all
+            {categoryId !== 'all'
+              ? 'В выбранной категории нет задач по текущим фильтрам.'
               : section !== 'all' && view === 'all'
                 ? 'В этом разделе открытых задач нет.'
                 : EMPTY_TEXT[view]}
@@ -152,6 +174,7 @@ export default function Tasks() {
                 showDate
                 busy={busyId === t.id}
                 onToggle={() => void toggle(t)}
+                onEdit={() => setEditing(t)}
               />
             ))}
           </ul>
@@ -166,6 +189,15 @@ export default function Tasks() {
         onClose={() => setModalOpen(false)}
         onCreated={handleCreated}
       />
+      <NewTaskModal
+        open={editing !== null}
+        title="Редактирование задачи"
+        timezone={tz}
+        defaults={{ priority: editing?.priority ?? 'MEDIUM', section: 'PERSONAL', deadline: '' }}
+        task={editing ?? undefined}
+        onClose={() => setEditing(null)}
+      />
+      {editing && <button className="btn" disabled={busyId === editing.id} onClick={() => void remove(editing)}>Удалить открытую задачу</button>}
     </div>
   );
 }

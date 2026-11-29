@@ -45,10 +45,11 @@ export function onSessionLost(handler: (() => void) | null) {
   sessionLostHandler = handler;
 }
 
-async function send(path: string, method: string, body: unknown, withToken: boolean): Promise<Response> {
+async function send(path: string, method: string, body: unknown, withToken: boolean, idempotencyKey?: string): Promise<Response> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (withToken && accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
   try {
     return await transport(BASE + path, {
       method,
@@ -105,12 +106,13 @@ interface RequestOptions {
   body?: unknown;
   /** false — запрос без токена (вход, регистрация, выход). */
   auth?: boolean;
+  idempotencyKey?: string;
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, auth = true } = options;
+  const { method = 'GET', body, auth = true, idempotencyKey } = options;
 
-  let res = await send(path, method, body, auth);
+  let res = await send(path, method, body, auth, idempotencyKey);
 
   if (res.status === 401 && auth) {
     const error = await readError(res);
@@ -123,7 +125,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       if (refreshError instanceof ApiError && refreshError.status === 401) sessionLostHandler?.();
       throw error;
     }
-    res = await send(path, method, body, auth);
+    res = await send(path, method, body, auth, idempotencyKey);
   }
 
   if (!res.ok) throw await readError(res);
