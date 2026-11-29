@@ -4,7 +4,7 @@ import json
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import Header, Response
+from fastapi import BackgroundTasks, Header, Request, Response
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import insert, select, text
@@ -40,7 +40,7 @@ def lock_planner(db, owner):
         raise AccountError(401, 'UNAUTHORIZED', 'Войдите в аккаунт.')
 
 
-def install_sync_routes(router, DB, Owner):
+def install_sync_routes(router, DB, Owner, enqueue_schedule):
     from app.routers.planner import (
         CategoryChanges, CategoryCreate, EventChanges, EventCreate, GoalChanges, GoalCreate,
         IntervalChanges, IntervalCreate, NoteChanges, NoteCreate, TaskChanges, TaskCreate,
@@ -111,7 +111,7 @@ def install_sync_routes(router, DB, Owner):
         return {'accountId': owner, 'records': records, 'revision': revision}
 
     @router.post('/sync', tags=['Синхронизация'])
-    def push(batch: Batch, response: Response, db: DB, owner: Owner,
+    def push(batch: Batch, response: Response, db: DB, owner: Owner, request: Request, background: BackgroundTasks,
              revision: Annotated[str | None, Header(alias='If-Match')] = None):
         if batch.accountId != owner:
             raise AccountError(403, 'SYNC_ACCOUNT_MISMATCH', 'Пакет относится к другому аккаунту.')
@@ -124,6 +124,11 @@ def install_sync_routes(router, DB, Owner):
             raise AccountError(422, 'VALIDATION_ERROR', 'Передайте одну операцию на запись.')
         for change in batch.changes:
             apply(db, owner, change)
+            if change.operation == 'create':
+                if change.entity == 'tasks':
+                    enqueue_schedule(background, owner, request.state.request_id, task_id=change.id)
+                elif change.entity == 'goals':
+                    enqueue_schedule(background, owner, request.state.request_id, goal_id=change.id)
         records, revision = snapshot(db, owner)
         response.headers['ETag'] = revision
         return {'accountId': owner, 'records': records, 'revision': revision}

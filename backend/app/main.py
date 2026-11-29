@@ -12,7 +12,8 @@ from app.request_logging import configure_logging, log_request, logger
 import sqlite3
 
 
-def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_client=None, postgres_engine=None) -> FastAPI:
+def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_client=None, postgres_engine=None,
+               ai_client=None) -> FastAPI:
     configure_logging()
     if settings is None and postgres_engine is None:
         from app.config import get_settings
@@ -92,7 +93,13 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
         from app.db.errors import ConflictError, NotFoundError, RepositoryError
         from app.routers.planner import create_planner_router
 
-        app.include_router(create_planner_router(service))
+        if ai_client is None:
+            from app.ai_client import AIClient
+            from app.config import get_settings
+
+            config = get_settings()
+            ai_client = AIClient(config.ai_service_url, config.ai_service_token.get_secret_value())
+        app.include_router(create_planner_router(service, ai_client))
 
         @app.exception_handler(RepositoryError)
         async def repository_error(request: Request, exc: RepositoryError):

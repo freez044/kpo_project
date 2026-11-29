@@ -2,10 +2,10 @@
 from dataclasses import asdict
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Query, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request, Response, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.accounts import AccountError, unauthorized
+from app.ai_scheduling import ApplyProposal, ScheduleRequest, ScheduleService
 from app.routers.files import attach, download, export_account
 from app.request_logging import logger
 from app.routers.sync import install_sync_routes, lock_planner
@@ -224,7 +225,8 @@ def file_metadata(db, owner, task=None, goal=None):
     return [row_json(row) for row in rows]
 
 
-def create_planner_router(accounts):
+def create_planner_router(accounts, ai_client):
+    scheduling = ScheduleService(accounts.engine, ai_client)
     router = APIRouter(prefix='/api/v1')
     bearer = HTTPBearer(auto_error=False)
 
@@ -278,8 +280,10 @@ def create_planner_router(accounts):
         return [task_json(task) for task in TaskRepository(db).list(owner, filters)]
 
     @router.post('/tasks', status_code=201, tags=['Задачи'])
-    def create_task(data: TaskCreate, db: DB, owner: Owner):
-        return task_json(TaskRepository(db).create(owner, data.model_dump(exclude_unset=True)))
+    def create_task(data: TaskCreate, db: DB, owner: Owner, request: Request, background: BackgroundTasks):
+        task = TaskRepository(db).create(owner, data.model_dump(exclude_unset=True))
+        scheduling.enqueue(background, owner, request.state.request_id, task_id=task.id)
+        return task_json(task)
 
     @router.get('/tasks/{task_id}', tags=['Задачи'])
     def task(task_id: UUID, db: DB, owner: Owner):
@@ -304,8 +308,10 @@ def create_planner_router(accounts):
         return [fields(goal, GOAL_FIELDS) for goal in GoalRepository(db).list(owner, status)]
 
     @router.post('/goals', status_code=201, tags=['Цели'])
-    def create_goal(data: GoalCreate, db: DB, owner: Owner):
-        return fields(GoalRepository(db).create(owner, data.model_dump(exclude_unset=True)), GOAL_FIELDS)
+    def create_goal(data: GoalCreate, db: DB, owner: Owner, request: Request, background: BackgroundTasks):
+        goal = GoalRepository(db).create(owner, data.model_dump(exclude_unset=True))
+        scheduling.enqueue(background, owner, request.state.request_id, goal_id=goal.id)
+        return fields(goal, GOAL_FIELDS)
 
     @router.get('/goals/{goal_id}', tags=['Цели'])
     def goal(goal_id: UUID, db: DB, owner: Owner):
@@ -491,6 +497,31 @@ def create_planner_router(accounts):
             assignments=assignments(db, owner),
         )
 
-    install_sync_routes(router, DB, Owner)
+    @router.post('/ai/schedule-proposals', status_code=201, tags=['ИИ'])
+    def generate_schedule(data: ScheduleRequest, request: Request, credentials: Identity,
+                          key: Annotated[str | None, Header(alias='Idempotency-Key', min_length=1,
+                                                             max_length=128, pattern=r'^[A-Za-z0-9._:-]+$')] = None):
+        with Session(accounts.engine) as db:
+            owner = verified_account(db, credentials)
+        return scheduling.generate(owner, data, 'user:' + (key or uuid4().hex), request.state.request_id)
+
+    @router.get('/ai/proposals', tags=['ИИ'])
+    def schedule_proposals(db: DB, owner: Owner, limit: Annotated[int, Query(ge=1, le=100)] = 50,
+                           offset: Annotated[int, Query(ge=0)] = 0):
+        return scheduling.list(db, owner, limit, offset)
+
+    @router.get('/ai/proposals/{proposal_id}', tags=['ИИ'])
+    def schedule_proposal(proposal_id: UUID, db: DB, owner: Owner):
+        return scheduling.get(db, owner, proposal_id)
+
+    @router.post('/ai/proposals/{proposal_id}/apply', tags=['ИИ'])
+    def apply_schedule(proposal_id: UUID, db: DB, owner: Owner, data: ApplyProposal | None = None):
+        return scheduling.apply(db, owner, proposal_id, data)
+
+    @router.post('/ai/proposals/{proposal_id}/reject', tags=['ИИ'])
+    def reject_schedule(proposal_id: UUID, db: DB, owner: Owner):
+        return scheduling.reject(db, owner, proposal_id)
+
+    install_sync_routes(router, DB, Owner, scheduling.enqueue)
     return router
 

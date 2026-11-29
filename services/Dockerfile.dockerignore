@@ -3,6 +3,8 @@
 !services/requirements.txt
 !services/ai/
 !services/ai/app.py
+!services/ai/llm_client.py
+!services/ai/prompts.py
 !services/orioks/
 !services/orioks/app.py
 !services/orioks/upstream.py
