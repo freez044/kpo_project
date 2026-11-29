@@ -9,7 +9,7 @@ UNIQUE, индексы и комментарии, чтобы `alembic revision -
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, time
 
 from sqlalchemy import (
     CHAR,
@@ -84,6 +84,8 @@ class User(Base):
         comment='Учебная группа; при подключении ОРИОКС перезаписывается группой из профиля ОРИОКС',
     )
     timezone: Mapped[str] = mapped_column(String(64), server_default=text("'Europe/Moscow'"))
+    workday_start: Mapped[time] = mapped_column(server_default=text("'09:00'"))
+    workday_end: Mapped[time] = mapped_column(server_default=text("'22:00'"))
     ai_history_enabled: Mapped[bool] = mapped_column(server_default=text('true'))   # ФТ-40
     failed_login_count: Mapped[int] = mapped_column(server_default=text('0'))
     locked_until: Mapped[datetime | None]

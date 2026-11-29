@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import re
 from datetime import UTC, datetime, timedelta
 from hmac import compare_digest
 from pathlib import Path
@@ -9,6 +10,7 @@ from typing import Annotated, Literal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
+from anyio import fail_after, to_thread
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -16,8 +18,8 @@ from fastapi.responses import JSONResponse
 from openai import APIError, APIResponseValidationError, APIStatusError, APITimeoutError, RateLimitError
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from services.ai.llm_client import InvalidModelResponse, LLMClient, LLMConfigurationError
-from services.ai.assistant import AssistantRequest, interpret
+from services.ai.llm_client import REQUEST_TIMEOUT, InvalidModelResponse, LLMClient, LLMConfigurationError, generate_checked
+from services.ai.assistant import AssistantRequest, interpret, strict_json
 from services.ai.prompts import SCHEDULE_SYSTEM_PROMPT
 
 log = logging.getLogger('uvicorn.error')
@@ -43,6 +45,7 @@ class Interval(Contract):
 class Task(Contract):
     id: UUID
     title: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=1000)
     status: Literal['BACKLOG', 'PLANNED', 'IN_PROGRESS', 'IN_HOLD', 'DONE', 'CANCELLED']
     priority: Literal['LOW', 'MEDIUM', 'HIGH', 'URGENT']
     deadline: AwareDatetime | None = None
@@ -51,11 +54,13 @@ class Task(Contract):
 
 class ProposalRequest(Contract):
     schemaVersion: Literal[1]
+    timeBudgetSeconds: int = Field(default=45, ge=1, le=45)
     trigger: Literal['USER_REQUEST', 'TASK_CREATED', 'GOAL_CREATED']
     idempotencyKey: str = Field(min_length=1, max_length=128)
     timezone: str = Field(min_length=1, max_length=64)
     windowFrom: AwareDatetime
     windowUntil: AwareDatetime
+    availableIntervals: list[Interval] | None = Field(default=None, max_length=64)
     tasks: list[Task] = Field(max_length=1000)
     busyIntervals: list[Interval] = Field(max_length=5000)
     taskId: UUID | None = None
@@ -70,6 +75,11 @@ class ProposalRequest(Contract):
             raise ValueError('Unknown timezone.') from exc
         if not timedelta(0) < self.windowUntil - self.windowFrom <= timedelta(days=31):
             raise ValueError('Invalid planning window.')
+        previous_end = self.windowFrom
+        for interval in self.availableIntervals or []:
+            if interval.startAt < previous_end or interval.endAt > self.windowUntil:
+                raise ValueError('Invalid available intervals.')
+            previous_end = interval.endAt
         ids = {task.id for task in self.tasks}
         if len(ids) != len(self.tasks) or (self.taskId is not None and self.taskId not in ids):
             raise ValueError('Invalid task identifiers.')
@@ -90,12 +100,16 @@ class Unscheduled(Contract):
     reason: Literal['INACTIVE', 'DURATION_REQUIRED', 'NO_FREE_SLOT']
 
 
+class DurationEstimate(Contract):
+    taskId: UUID
+    durationMinutes: int = Field(strict=True, ge=1, le=44_640)
+
+
 class Proposal(Contract):
     schemaVersion: Literal[1]
     items: list[Item] = Field(max_length=1000)
     unscheduled: list[Unscheduled] = Field(max_length=1000)
-
-
+    durationEstimates: list[DurationEstimate] = Field(default_factory=list, max_length=1000)
 
 
 def task_order(task: Task):
@@ -110,18 +124,25 @@ def ineligible_reason(task: Task):
     return None
 
 
+def working_intervals(data: ProposalRequest):
+    if data.availableIntervals is None:
+        return [(data.windowFrom.astimezone(UTC), data.windowUntil.astimezone(UTC))]
+    return [(interval.startAt.astimezone(UTC), interval.endAt.astimezone(UTC))
+            for interval in data.availableIntervals]
+
+
 def first_free_start(data: ProposalRequest, task: Task, occupied):
-    cursor = data.windowFrom.astimezone(UTC)
-    latest_end = min(data.windowUntil, task.deadline or data.windowUntil).astimezone(UTC)
-    length = timedelta(minutes=task.durationMinutes)
-    for start, end in occupied:
-        if min(start, latest_end) - cursor >= length:
+    length = timedelta(minutes=task.durationMinutes or 1)
+    for cursor, bound in working_intervals(data):
+        latest_end = min(bound, task.deadline) if task.deadline else bound
+        for start, end in occupied:
+            if min(start, latest_end) - cursor >= length:
+                return cursor
+            cursor = max(cursor, end)
+            if latest_end - cursor < length:
+                break
+        if latest_end - cursor >= length:
             return cursor
-        cursor = max(cursor, end)
-        if latest_end - cursor < length:
-            return None
-    if latest_end - cursor >= length:
-        return cursor
     return None
 
 
@@ -131,9 +152,12 @@ def busy_intervals(data: ProposalRequest) -> list[tuple[datetime, datetime]]:
 
 
 def mock_proposal(data: ProposalRequest) -> Proposal:
-    items, unscheduled = [], []
+    items, unscheduled, estimates = [], [], []
     occupied = busy_intervals(data)
     for task in sorted(data.tasks, key=task_order):
+        if task.status not in INACTIVE and task.durationMinutes is None:
+            task = task.model_copy(update={'durationMinutes': 30})
+            estimates.append(DurationEstimate(taskId=task.id, durationMinutes=30))
         reason = ineligible_reason(task)
         if reason:
             unscheduled.append(Unscheduled(taskId=task.id, reason=reason))
@@ -144,16 +168,22 @@ def mock_proposal(data: ProposalRequest) -> Proposal:
             continue
         end = start + timedelta(minutes=task.durationMinutes)
         items.append(Item(taskId=task.id, startAt=start, endAt=end,
-                          reason='Тестовое предложение в первом свободном интервале.'))
+                          reason='Первый свободный рабочий интервал с учётом приоритета и срока задачи.'))
         occupied.append((start, end))
         occupied.sort()
-    return Proposal(schemaVersion=1, items=items, unscheduled=unscheduled)
+    return Proposal(schemaVersion=1, items=items, unscheduled=unscheduled, durationEstimates=estimates)
 
 
 def validate_proposal(data: ProposalRequest, proposal: Proposal) -> None:
     tasks = {task.id: task for task in data.tasks}
+    for estimate in proposal.durationEstimates:
+        task = tasks.get(estimate.taskId)
+        if task is None or task.durationMinutes is not None or task.status in INACTIVE:
+            raise ValueError('Unexpected duration estimate')
+        tasks[task.id] = task.model_copy(update={'durationMinutes': estimate.durationMinutes})
     processed = set()
     occupied = busy_intervals(data)
+    working = working_intervals(data)
 
     for item in proposal.items:
         task = tasks.get(item.taskId)
@@ -167,8 +197,8 @@ def validate_proposal(data: ProposalRequest, proposal: Proposal) -> None:
             raise ValueError('Task duration is missing')
 
         start, end = item.startAt.astimezone(UTC), item.endAt.astimezone(UTC)
-        if start < data.windowFrom or end > data.windowUntil:
-            raise ValueError('Interval outside planning window')
+        if not any(left <= start and end <= right for left, right in working):
+            raise ValueError('Interval outside working hours')
         if end - start != timedelta(minutes=task.durationMinutes):
             raise ValueError('Incorrect task duration')
         if task.deadline is not None and end > task.deadline:
@@ -198,25 +228,37 @@ def validate_proposal(data: ProposalRequest, proposal: Proposal) -> None:
 
 
 def generate_proposal(data: ProposalRequest, client: LLMClient) -> Proposal:
-    if not data.tasks:
-        return Proposal(schemaVersion=1, items=[], unscheduled=[])
+    occupied = busy_intervals(data)
+    if not any(task.status not in INACTIVE and first_free_start(data, task, occupied) is not None
+               for task in data.tasks):
+        return Proposal(schemaVersion=1, items=[], unscheduled=[
+            Unscheduled(taskId=task.id, reason=ineligible_reason(task) or 'NO_FREE_SLOT')
+            for task in data.tasks
+        ])
 
     schema = json.dumps(Proposal.model_json_schema(), ensure_ascii=False)
-    context = data.model_dump(mode='json', include={'timezone', 'windowFrom', 'windowUntil', 'busyIntervals'})
+    context = data.model_dump(mode='json', exclude_none=True,
+                              include={'timezone', 'windowFrom', 'windowUntil', 'busyIntervals', 'availableIntervals'})
     context['tasks'] = [
         task.model_dump(mode='json', include={'id', 'status', 'priority', 'deadline', 'durationMinutes'})
+        | (task.model_dump(mode='json', exclude_none=True, include={'title', 'description'})
+           if task.durationMinutes is None and task.status not in INACTIVE else {})
         for task in sorted(data.tasks, key=task_order)
     ]
-    response = client.generate(
-        system_prompt=f'{SCHEDULE_SYSTEM_PROMPT}\nJSON schema:\n{schema}',
-        user_prompt=json.dumps(context, ensure_ascii=False),
-    )
-    try:
-        proposal = Proposal.model_validate_json(response)
-        validate_proposal(data, proposal)
-    except ValueError:
-        raise InvalidModelResponse('Invalid schedule proposal') from None
-    return proposal
+
+    def verified(response):
+        try:
+            proposal = Proposal.model_validate(strict_json(response))
+            validate_proposal(data, proposal)
+        except ValueError:
+            raise InvalidModelResponse('Invalid schedule proposal') from None
+        for item in proposal.items:
+            if not re.search('[А-Яа-яЁё]', item.reason) or re.search('[A-Za-z]{2,}', item.reason):
+                item.reason = 'Выбран свободный рабочий интервал с учётом приоритета и срока задачи.'
+        return proposal
+
+    return generate_checked(client, f'{SCHEDULE_SYSTEM_PROMPT}\nJSON schema:\n{schema}',
+                            json.dumps(context, ensure_ascii=False), verified, budget=data.timeBudgetSeconds)
 
 
 def create_app(token=None, *, mode=None, llm_client=None):
@@ -247,15 +289,19 @@ def create_app(token=None, *, mode=None, llm_client=None):
     def health():
         return {'status': 'ok', 'mode': mode, 'ready': bool(secret and (mode == 'mock' or llm_client is not None))}
 
-    def run(request, build):
+    async def run(request, build, budget):
         request_id = request.headers.get('X-Request-ID', '')
         if not request_id.isascii() or not request_id.isalnum() or len(request_id) > 64:
             request_id = uuid4().hex
         try:
             if mode == 'llm' and llm_client is None:
-                raise HTTPException(503, 'Model provider is not configured.')
-            return build(llm_client if mode == 'llm' else None), request_id
-        except APITimeoutError:
+                raise provider_error(request_id, 503, 'Model provider is not configured.', 'provider_auth')
+            if mode == 'mock':
+                return build(None), request_id
+            with fail_after(min(REQUEST_TIMEOUT, budget)):
+                result = await to_thread.run_sync(build, llm_client, abandon_on_cancel=True)
+            return result, request_id
+        except (APITimeoutError, TimeoutError):
             raise provider_error(request_id, 504, 'Model provider timed out.', 'timeout') from None
         except RateLimitError:
             raise provider_error(request_id, 429, 'Model provider rate limit reached.', 'rate_limit', 429) from None
@@ -267,20 +313,23 @@ def create_app(token=None, *, mode=None, llm_client=None):
             upstream_status = exc.status_code if isinstance(exc, APIStatusError) else None
             if upstream_status in {408, 504}:
                 raise provider_error(request_id, 504, 'Model provider timed out.', 'timeout', upstream_status) from None
+            if upstream_status in {401, 403}:
+                raise provider_error(request_id, 502, 'Model provider rejected authorization.', 'provider_auth', upstream_status) from None
             failure = 'provider_http' if upstream_status is not None else 'provider_connection'
             raise provider_error(request_id, 502, 'Model provider request failed.', failure, upstream_status) from None
 
-    @service.post('/internal/v1/schedule-proposals', response_model=Proposal,
+    @service.post('/internal/v1/schedule-proposals', response_model=Proposal, response_model_exclude_defaults=True,
                   dependencies=[Depends(authenticate)])
-    def propose(data: ProposalRequest, request: Request):
-        result, request_id = run(request, lambda client: generate_proposal(data, client) if client else mock_proposal(data))
+    async def propose(data: ProposalRequest, request: Request):
+        result, request_id = await run(request, lambda client: generate_proposal(data, client) if client else mock_proposal(data),
+                                       data.timeBudgetSeconds)
         log.info('ai_proposal request_id=%s mode=%s tasks=%s scheduled=%s',
                  request_id, mode, len(data.tasks), len(result.items))
         return result
 
     @service.post('/internal/v1/assistant', dependencies=[Depends(authenticate)])
-    def assistant(data: AssistantRequest, request: Request):
-        result, request_id = run(request, lambda client: interpret(data, client))
+    async def assistant(data: AssistantRequest, request: Request):
+        result, request_id = await run(request, lambda client: interpret(data, client), data.timeBudgetSeconds)
         log.info('ai_assistant request_id=%s mode=%s kind=%s', request_id, mode, data.kind)
         model = 'mock' if mode == 'mock' else getattr(llm_client, 'model', 'provider')
         return {'result': result, 'model': model[:100]}
@@ -291,7 +340,7 @@ def create_app(token=None, *, mode=None, llm_client=None):
 def provider_error(request_id, status, detail, failure, upstream_status=None):
     log.warning('ai_proposal_failed request_id=%s status=%s failure=%s upstream_status=%s',
                 request_id, status, failure, upstream_status)
-    return HTTPException(status, detail)
+    return HTTPException(status, detail, headers={'X-Planner-AI-Failure': failure})
 
 
 app = create_app()

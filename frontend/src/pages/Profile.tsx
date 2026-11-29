@@ -22,6 +22,8 @@ export default function Profile() {
     studyGroup: user?.studyGroup ?? '',
     timezone: user?.timezone ?? 'Europe/Moscow',
     aiHistoryEnabled: user?.aiHistoryEnabled ?? true,
+    workdayStart: user?.workdayStart ?? '09:00',
+    workdayEnd: user?.workdayEnd ?? '22:00',
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function Profile() {
 
   if (!user) return null;
 
-  const set = (name: 'firstName' | 'lastName' | 'studyGroup' | 'timezone') => (e: { target: { value: string } }) => {
+  const set = (name: 'firstName' | 'lastName' | 'studyGroup' | 'timezone' | 'workdayStart' | 'workdayEnd') => (e: { target: { value: string } }) => {
     setSaved(false);
     setForm((f) => ({ ...f, [name]: e.target.value }));
   };
@@ -46,7 +48,9 @@ export default function Profile() {
         lastName: form.lastName,
         studyGroup: form.studyGroup.trim() || null,
         timezone: form.timezone,
-        ...(storage === 'postgresql' ? { aiHistoryEnabled: form.aiHistoryEnabled } : {}),
+        ...(storage === 'postgresql' ? {
+          aiHistoryEnabled: form.aiHistoryEnabled, workdayStart: form.workdayStart, workdayEnd: form.workdayEnd,
+        } : {}),
       });
       setUser(updated);
       setSaved(true);
@@ -93,6 +97,16 @@ export default function Profile() {
               ))}
             </select>
           </div>
+          {storage === 'postgresql' && <>
+            <div className="field">
+              <label htmlFor="workday-start">Начало рабочего дня для ИИ</label>
+              <input id="workday-start" type="time" required value={form.workdayStart} onChange={set('workdayStart')} />
+            </div>
+            <div className="field">
+              <label htmlFor="workday-end">Конец рабочего дня для ИИ</label>
+              <input id="workday-end" type="time" required value={form.workdayEnd} onChange={set('workdayEnd')} />
+            </div>
+          </>}
           {storage === 'postgresql' && <label className="field"><span>История ИИ</span><span>
             <input type="checkbox" checked={form.aiHistoryEnabled} onChange={e => {
               setSaved(false); setForm(previous => ({ ...previous, aiHistoryEnabled: e.target.checked }));

@@ -57,7 +57,7 @@ def proposal():
     return {
         'schemaVersion': 1,
         'items': [dict(taskId=TASK_ID, startAt='2026-12-01T13:00:00+03:00',
-                       endAt='2026-12-01T10:30:00Z', reason='First free slot')],
+                       endAt='2026-12-01T10:30:00Z', reason='Первый свободный интервал')],
         'unscheduled': [],
     }
 
@@ -166,3 +166,83 @@ def test_mock_prioritizes_urgent_task(payload):
         result = client.post(ENDPOINT, headers=HEADERS, json=payload).json()
     assert [item['taskId'] for item in result['items']] == [urgent]
     assert result['unscheduled'] == [dict(taskId=TASK_ID, reason='NO_FREE_SLOT')]
+
+
+def test_mock_estimates_only_missing_duration_and_respects_available_hours(payload):
+    task = payload['tasks'][0]
+    task.update(durationMinutes=None, description='Подготовить презентацию')
+    payload['availableIntervals'] = [dict(startAt='2026-12-01T10:15:00Z', endAt='2026-12-01T11:00:00Z')]
+    with TestClient(create_app('test-key', mode='mock')) as client:
+        result = client.post(ENDPOINT, headers=HEADERS, json=payload).json()
+    assert result['durationEstimates'] == [dict(taskId=TASK_ID, durationMinutes=30)]
+    assert result['items'][0]['startAt'] == '2026-12-01T10:15:00Z'
+    assert result['items'][0]['endAt'] == '2026-12-01T10:45:00Z'
+
+
+class SequenceLLM(StubLLM):
+    def __init__(self, *answers):
+        super().__init__(None)
+        self.answers = iter(answers)
+
+    def generate(self, system_prompt, user_prompt):
+        self.answer = next(self.answers)
+        return super().generate(system_prompt, user_prompt)
+
+
+def upstream_error(status, retry_after=None):
+    headers = {} if retry_after is None else {'Retry-After': retry_after}
+    request = httpx2.Request('POST', 'https://example.invalid')
+    response = httpx2.Response(status, headers=headers, request=request)
+    error = RateLimitError if status == 429 else APIStatusError
+    return error('secret provider details', response=response, body=None)
+
+
+def test_recovers_after_temporary_connection_and_bad_json(payload, proposal, monkeypatch):
+    delays = []
+    monkeypatch.setattr('services.ai.llm_client.sleep', delays.append)
+    error = APIConnectionError(request=httpx2.Request('POST', 'https://example.invalid'))
+    proposal['items'][0]['reason'] = 'First free slot'
+    model = SequenceLLM(error, 'raw secret invalid answer', json.dumps(proposal))
+    with TestClient(create_app('test-key', mode='llm', llm_client=model)) as client:
+        result = client.post(ENDPOINT, headers=HEADERS, json=payload)
+    assert result.status_code == 200, result.text
+    assert delays == [0.5]
+    assert len(model.calls) == 3
+    assert 'Предыдущий ответ' in model.calls[-1][0]
+    assert 'raw secret invalid answer' not in str(model.calls[-1])
+    assert 'Выбран свободный рабочий интервал' in result.json()['items'][0]['reason']
+
+
+@pytest.mark.parametrize('status, wait, calls, public_status, failure', [
+    (429, '3', 3, 429, 'rate_limit'),
+    (429, '180', 1, 429, 'rate_limit'),
+    (401, None, 1, 502, 'provider_auth'),
+    (403, None, 1, 502, 'provider_auth'),
+    (503, None, 3, 502, 'provider_http'),
+])
+def test_provider_retries_are_bounded(payload, monkeypatch, status, wait, calls, public_status, failure):
+    delays = []
+    monkeypatch.setattr('services.ai.llm_client.sleep', delays.append)
+    model = StubLLM(upstream_error(status, wait))
+    with TestClient(create_app('test-key', mode='llm', llm_client=model)) as client:
+        result = client.post(ENDPOINT, headers=HEADERS, json=payload)
+    assert result.status_code == public_status
+    assert result.headers['X-Planner-AI-Failure'] == failure
+    assert len(model.calls) == calls
+    assert len(delays) == calls - 1
+    if wait and calls > 1:
+        assert all(delay >= int(wait) for delay in delays)
+    assert 'secret provider details' not in result.text
+
+
+def test_llm_receives_only_estimation_context(payload, proposal):
+    payload['tasks'][0].update(durationMinutes=None, title='Подготовить отчёт', description='Сверить таблицу')
+    proposal['durationEstimates'] = [dict(taskId=TASK_ID, durationMinutes=30)]
+    model = StubLLM(json.dumps(proposal))
+    with TestClient(create_app('test-key', mode='llm', llm_client=model)) as client:
+        result = client.post(ENDPOINT, headers=HEADERS, json=payload)
+    assert result.status_code == 200, result.text
+    system, user = model.calls[0]
+    assert 'по-русски' in system
+    assert json.loads(user)['tasks'][0]['description'] == 'Сверить таблицу'
+    assert result.json()['durationEstimates'] == proposal['durationEstimates']

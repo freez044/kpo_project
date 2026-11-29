@@ -11,11 +11,15 @@ MAX_RESPONSE_BYTES = 128 * 1024
 
 
 def unavailable():
-    return AccountError(503, 'AI_UNAVAILABLE', 'Сервис ИИ недоступен.')
+    return AccountError(503, 'AI_UNAVAILABLE', 'Сервис ИИ недоступен. Проверьте, запущен ли он, или повторите позже.')
 
 
 def invalid_response():
-    return AccountError(502, 'AI_BAD_RESPONSE', 'Сервис ИИ вернул некорректное предложение.')
+    return AccountError(502, 'AI_BAD_RESPONSE', 'Модель вернула некорректный ответ. Повторите запрос или сократите период планирования.')
+
+
+def timed_out():
+    return AccountError(504, 'AI_TIMEOUT', 'ИИ не ответил вовремя. Повторите запрос или сократите период планирования.')
 
 
 class AIClient:
@@ -51,24 +55,29 @@ class AIClient:
             'X-Request-ID': request_id,
         })
         try:
-            with self.opener.open(request, timeout=25) as reply:
+            with self.opener.open(request, timeout=context.get('timeBudgetSeconds', 45) + 3) as reply:
                 body = reply.read(MAX_RESPONSE_BYTES + 1)
                 if len(body) > MAX_RESPONSE_BYTES:
                     raise invalid_response()
                 return json.loads(body)
         except HTTPError as exc:
             status = exc.code
+            failure = exc.headers.get('X-Planner-AI-Failure') if exc.headers else None
             exc.close()
             if status == 429:
-                raise AccountError(429, 'AI_RATE_LIMIT', 'Достигнут лимит запросов к ИИ.') from None
+                raise AccountError(429, 'AI_RATE_LIMIT', 'Достигнут лимит запросов к провайдеру ИИ. Повторите позже.') from None
             if status == 504:
-                raise AccountError(504, 'AI_TIMEOUT', 'Сервис ИИ не ответил вовремя.') from None
+                raise timed_out() from None
+            if failure == 'provider_auth':
+                raise AccountError(502, 'AI_PROVIDER_AUTH', 'Провайдер ИИ отклонил авторизацию. Обратитесь к администратору.') from None
+            if failure in {'provider_http', 'provider_connection'}:
+                raise AccountError(502, 'AI_PROVIDER_UNAVAILABLE', 'Внешний провайдер ИИ недоступен. Повторите позже.') from None
             if status in {400, 401, 403, 404, 503}:
                 raise unavailable() from None
             raise invalid_response() from None
         except (URLError, OSError) as exc:
             if isinstance(getattr(exc, 'reason', exc), TimeoutError):
-                raise AccountError(504, 'AI_TIMEOUT', 'Сервис ИИ не ответил вовремя.') from None
+                raise timed_out() from None
             raise unavailable() from None
         except ValueError:
             raise invalid_response() from None

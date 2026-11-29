@@ -4,10 +4,10 @@ import { ApiError } from '../api/client';
 import { exportAIHistory, listAIProposals } from '../api/assistant';
 import type { AIProposal, TextProposal } from '../api/assistant';
 import { applySchedule, generateSchedule, rejectSchedule } from '../api/schedule';
-import type { ScheduleProposal, UnscheduledReason } from '../api/schedule';
+import type { ScheduleProposal, ScheduleSlot, UnscheduledReason } from '../api/schedule';
 import { useAuth } from '../auth/AuthContext';
 import { useGoals } from '../goals/GoalsContext';
-import { dayKey, formatDayMonth, formatTime, isoToZonedInput } from '../lib/dates';
+import { dayKey, formatDayMonth, formatTime, isoToZonedInput, zonedToIso } from '../lib/dates';
 import { formatScheduleRange, planningWindow } from '../lib/schedule';
 import { useTasks } from '../tasks/TasksContext';
 import { AssistantActions, proposalStatuses as STATUSES } from './AssistantActions';
@@ -20,15 +20,32 @@ const TRIGGERS: Record<ScheduleProposal['trigger'], string> = {
 const REASONS: Record<UnscheduledReason, string> = {
   INACTIVE: 'Задача завершена, отменена или приостановлена.',
   DURATION_REQUIRED: 'Укажите длительность задачи.',
-  NO_FREE_SLOT: 'В выбранном периоде нет подходящего свободного интервала.',
+  NO_FREE_SLOT: 'Задача не помещается до дедлайна. Попробуйте расширить период или освободить рабочее время.',
 };
 
 function initialWindow(timezone: string) {
-  const step = 15 * 60 * 1000;
-  const start = (Math.floor(Date.now() / step) + 1) * step;
+  const minute = 60_000;
+  const start = Math.ceil(Date.now() / minute) * minute + 6 * minute;
   return {
     from: isoToZonedInput(new Date(start).toISOString(), timezone),
     until: isoToZonedInput(new Date(start + 24 * 60 * 60 * 1000).toISOString(), timezone),
+  };
+}
+
+interface SlotEdit { start?: string; duration?: string }
+
+function editedSlot(item: ScheduleSlot, edit: SlotEdit, estimate: number, timezone: string): ScheduleSlot {
+  const duration = edit.duration === undefined ? estimate : Number(edit.duration);
+  if (!Number.isInteger(duration) || duration < 1 || duration > 44_640) {
+    throw new Error('Введите длительность от 1 до 44 640 минут.');
+  }
+  const startAt = edit.start === undefined ? item.startAt : zonedToIso(edit.start, timezone);
+  if (edit.start !== undefined && isoToZonedInput(startAt, timezone) !== edit.start) {
+    throw new Error('Укажите существующее время начала в часовом поясе профиля.');
+  }
+  return {
+    taskId: item.taskId, startAt, endAt: new Date(Date.parse(startAt) + duration * 60_000).toISOString(),
+    durationMinutes: duration,
   };
 }
 
@@ -48,7 +65,7 @@ export default function Assistant() {
 
 function ScheduleAssistant() {
   const { user } = useAuth();
-  const { tasks } = useTasks();
+  const { tasks, reload } = useTasks();
   const { goals } = useGoals();
   const timezone = user?.timezone ?? 'Europe/Moscow';
   const taskNames = useMemo(() => new Map((tasks ?? []).map(({ id, title }) => [id, title])), [tasks]);
@@ -60,6 +77,7 @@ function ScheduleAssistant() {
   const [selected, setSelected] = useState<ScheduleProposal | null>(null);
   const [textProposal, setTextProposal] = useState<TextProposal | null>(null);
   const [staleId, setStaleId] = useState<string | null>(null);
+  const [slotEdits, setSlotEdits] = useState<Record<string, SlotEdit>>({});
   const [historyRevision, setHistoryRevision] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -91,6 +109,7 @@ function ScheduleAssistant() {
 
   function selectProposal(proposal: AIProposal) {
     setActionError(null);
+    setSlotEdits({});
     setSelected(proposal.kind === 'SCHEDULE' ? proposal : null);
     setTextProposal(proposal.kind === 'SCHEDULE' ? null : proposal);
   }
@@ -117,13 +136,12 @@ function ScheduleAssistant() {
     } finally { setExporting(false); }
   }
 
-  async function generate(event: FormEvent) {
-    event.preventDefault();
+  async function generate(next: typeof period) {
     if (action || historyLoading) return;
     setActionError(null);
     let input;
     try {
-      input = planningWindow(period.from, period.until, timezone);
+      input = planningWindow(next.from, next.until, timezone);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Укажите корректный период.');
       return;
@@ -145,24 +163,45 @@ function ScheduleAssistant() {
     }
   }
 
+  function regenerate() {
+    const fresh = initialWindow(timezone);
+    const until = selected ? isoToZonedInput(selected.windowUntil, timezone) : period.until;
+    let next = fresh;
+    try {
+      planningWindow(fresh.from, until, timezone);
+      next = { from: fresh.from, until };
+    } catch { /* The old window has expired. */ }
+    setPeriod(next);
+    generation.current = null;
+    void generate(next);
+  }
+
   async function decide(choice: 'apply' | 'reject') {
     if (!selected || selected.status !== 'PENDING' || action || historyLoading) return;
     if (choice === 'apply' && (staleId === selected.id || selected.result.items.length === 0)) return;
     setActionError(null);
     setAction(choice);
     try {
-      showResult(await (choice === 'apply' ? applySchedule(selected.id) : rejectSchedule(selected.id)));
+      const edited = choice === 'apply' && Object.keys(slotEdits).length > 0
+        ? selected.result.items.map(({ taskId, startAt, endAt }) => {
+          const item = { taskId, startAt, endAt };
+          const estimate = estimates.get(taskId);
+          return estimate && slotEdits[taskId] ? editedSlot(item, slotEdits[taskId], estimate, timezone) : item;
+        }) : undefined;
+      showResult(await (choice === 'apply' ? applySchedule(selected.id, edited) : rejectSchedule(selected.id)));
+      if (choice === 'apply') await reload();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'AI_PROPOSAL_STALE') {
         setStaleId(selected.id);
       }
-      setActionError(err instanceof ApiError ? err.message : 'Не удалось сохранить решение.');
+      setActionError(err instanceof Error ? err.message : 'Не удалось сохранить решение.');
     } finally {
       setAction(null);
     }
   }
 
   const intervals = selected?.appliedItems ?? selected?.result.items ?? [];
+  const estimates = new Map(selected?.result.durationEstimates?.map(item => [item.taskId, item.durationMinutes]) ?? []);
   const firstApplied = selected?.appliedItems?.[0]?.startAt;
   const busy = action !== null || historyLoading;
 
@@ -171,8 +210,8 @@ function ScheduleAssistant() {
       <AssistantActions proposal={textProposal} timezone={timezone} onProposal={showResult} />
       <section className="card">
         <div className="card-header"><h2>Составить расписание</h2></div>
-        <form onSubmit={generate}>
-          <p className="muted">Часовой пояс профиля · {timezone}</p>
+        <form onSubmit={(event: FormEvent) => { event.preventDefault(); void generate(period); }}>
+          <p className="muted">Рабочие часы · {user?.workdayStart ?? '09:00'}–{user?.workdayEnd ?? '22:00'} · {timezone}</p>
           <div className="schedule-window">
             <div className="field">
               <label htmlFor="schedule-from">Начало периода</label>
@@ -197,13 +236,33 @@ function ScheduleAssistant() {
         <p className="muted">{formatScheduleRange(selected.windowFrom, selected.windowUntil, timezone)}</p>
         {intervals.length > 0 ? (
           <ul className="task-list schedule-result">
-            {intervals.map((item) => (
-              <li className="task-item" key={item.taskId}>
+            {intervals.map((item) => {
+              const estimate = estimates.get(item.taskId);
+              const editable = Boolean(estimate) && selected.status === 'PENDING' && selected.id !== staleId;
+              const changes = slotEdits[item.taskId] ?? {};
+              let displayed = item as ScheduleSlot;
+              if (editable && estimate) {
+                try { displayed = editedSlot(item, changes, estimate, timezone); }
+                catch { /* Keep showing the original interval until the new values are valid. */ }
+              }
+              const change = (value: SlotEdit) => setSlotEdits(current =>
+                ({ ...current, [item.taskId]: { ...current[item.taskId], ...value } }));
+              return <li className="task-item" key={item.taskId}>
                 <strong>{'title' in item ? item.title : taskName(item.taskId)}</strong>
-                <span>{formatScheduleRange(item.startAt, item.endAt, timezone)}</span>
+                <span>{formatScheduleRange(displayed.startAt, displayed.endAt, timezone)}</span>
                 {'reason' in item && <span className="muted">{item.reason}</span>}
-              </li>
-            ))}
+                {editable && <div className="schedule-window">
+                  <label className="field">Оценка длительности, мин
+                    <input type="number" min="1" max="44640" step="1" value={changes.duration ?? estimate}
+                      disabled={busy} onChange={event => change({ duration: event.target.value })} />
+                  </label>
+                  <label className="field">Начало интервала
+                    <input type="datetime-local" value={changes.start ?? isoToZonedInput(item.startAt, timezone)}
+                      disabled={busy} onChange={event => change({ start: event.target.value })} />
+                  </label>
+                </div>}
+              </li>;
+            })}
           </ul>
         ) : <p className="empty">В предложении нет интервалов.</p>}
         {selected.result.unscheduled.length > 0 && <>
@@ -228,6 +287,7 @@ function ScheduleAssistant() {
             onClick={() => void decide('apply')}>{action === 'apply' ? 'Применяем…' : 'Подтвердить расписание'}</button>
           <button type="button" className="btn" disabled={busy}
             onClick={() => void decide('reject')}>{action === 'reject' ? 'Отклоняем…' : 'Отклонить предложение'}</button>
+          {selected.id === staleId && <button type="button" className="btn" disabled={busy} onClick={regenerate}>Составить заново</button>}
         </div>}
         {firstApplied && <Link className="btn" to={`/calendar?date=${dayKey(firstApplied, timezone)}`}>Открыть в календаре</Link>}
       </section>}

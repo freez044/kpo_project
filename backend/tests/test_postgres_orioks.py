@@ -338,7 +338,8 @@ def test_lessons_and_imported_deadlines_reach_ai_without_credentials(orioks):
     request = dict(taskId=task_id, windowFrom=start.isoformat(), windowUntil=end.isoformat())
     first = client.post(API + '/ai/schedule-proposals', headers=auth, json=request)
     assert first.status_code == 201, first.text
-    assert first.json()['result']['unscheduled'][0]['reason'] == 'DURATION_REQUIRED'
+    assert first.json()['result']['durationEstimates'] == [{'taskId': task_id, 'durationMinutes': 30}]
+    assert client.get(API + '/tasks/' + task_id, headers=auth).json()['durationMinutes'] is None
     task = client.patch(API + '/tasks/' + task_id, headers=auth, json={'durationMinutes': 30}).json()
     response = client.post(API + '/ai/schedule-proposals', headers=auth, json=request)
     assert response.status_code == 201, response.text

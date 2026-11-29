@@ -111,6 +111,7 @@ try {
   await createTask('Задача без длительности');
   const tasks = await request('/tasks', { token });
   const task = tasks.find(({ title }) => title === 'Задача с длительностью');
+  const withoutDuration = tasks.find(({ title }) => title === 'Задача без длительности');
   assert.equal(task.durationMinutes, 45);
   assert.equal(task.categoryId, category.id);
   await page.locator('#tasks-category-filter').selectOption(category.id);
@@ -123,9 +124,11 @@ try {
   const savedTask = await (await edited).json();
   assert.equal(savedTask.durationMinutes, 60);
   assert.equal(savedTask.categoryId, category.id);
+  await request(`/tasks/${task.id}`, { token, method: 'PATCH', body: { priority: 'HIGH' } });
   await waitForDrafts(token, (drafts) =>
     drafts.some((draft) => draft.trigger === 'TASK_CREATED' && draft.taskId === task.id && draft.status === 'PENDING') &&
-    drafts.some((draft) => draft.trigger === 'GOAL_CREATED' && draft.goalId === goal.id && draft.status === 'PENDING' && draft.result.items.length === 0));
+    drafts.some((draft) => draft.trigger === 'TASK_CREATED' && draft.taskId === withoutDuration.id && draft.result.durationEstimates?.length === 1));
+  assert.ok(!(await request('/ai/proposals', { token })).some((draft) => draft.goalId === goal.id));
   await page.goto(ui + '/analytics');
   await page.getByText(category.name, { exact: true }).waitFor();
 
@@ -134,24 +137,29 @@ try {
   const preview = page.getByRole('region', { name: 'Предложение расписания' });
   const rejected = await generate({ checkWaiting: true });
   await preview.getByText(task.title, { exact: true }).waitFor();
-  await preview.getByText('Укажите длительность задачи.', { exact: true }).waitFor();
+  assert.equal(await preview.getByLabel('Оценка длительности, мин').inputValue(), '30');
   assert.equal((await request(calendarPath, { token })).scheduleItems.length, 0);
   assert.equal((await request(`/ai/proposals/${rejected.id}`, { token: stranger, status: 404 })).error.code, 'NOT_FOUND');
   await request(`/ai/proposals/${rejected.id}/apply`, { method: 'POST', token: stranger, status: 404 });
   await page.getByRole('button', { name: 'Отклонить предложение' }).click();
   await preview.getByText('Отклонено', { exact: true }).waitFor();
   assert.equal((await request(calendarPath, { token })).scheduleItems.length, 0);
+  assert.equal((await request(`/tasks/${withoutDuration.id}`, { token })).durationMinutes, null);
 
   console.log('Checking confirmation, idempotency and calendar display.');
   const accepted = await generate();
   await preview.getByText(task.title, { exact: true }).waitFor();
+  await preview.getByLabel('Оценка длительности, мин').fill('40');
+  const confirmation = observe('POST', `/ai/proposals/${accepted.id}/apply`);
   await page.getByRole('button', { name: 'Подтвердить расписание' }).click();
-  await preview.getByText('Применено', { exact: true }).waitFor();
-  const applied = await request(`/ai/proposals/${accepted.id}/apply`, { method: 'POST', token });
-  assert.equal(applied.status, 'ACCEPTED');
-  assert.equal(applied.appliedItems.length, 1);
+  await preview.getByText('Применено с правками', { exact: true }).waitFor();
+  const body = (await confirmation).request().postDataJSON();
+  const applied = await request(`/ai/proposals/${accepted.id}/apply`, { method: 'POST', token, body });
+  assert.equal(applied.status, 'EDITED');
+  assert.equal(applied.appliedItems.length, 2);
+  assert.equal((await request(`/tasks/${withoutDuration.id}`, { token })).durationMinutes, 40);
   const calendar = await request(calendarPath, { token });
-  assert.equal(calendar.scheduleItems.length, 1);
+  assert.equal(calendar.scheduleItems.length, 2);
   assert.equal(calendar.scheduleItems[0].id, applied.appliedItems[0].id);
   await page.getByRole('link', { name: 'Открыть в календаре' }).click();
   await page.getByText(task.title, { exact: true }).waitFor();
@@ -165,8 +173,9 @@ try {
   assert.ok(stale.result.items.some(({ taskId }) => taskId === changing.id));
   await request(`/tasks/${changing.id}`, { token, method: 'PATCH', body: { durationMinutes: 40 } });
   await page.getByRole('button', { name: 'Подтвердить расписание' }).click();
-  await page.getByRole('alert').filter({ hasText: 'Данные планирования изменились' }).waitFor();
-  assert.equal((await request(calendarPath, { token })).scheduleItems.length, 1);
+  await page.getByRole('alert').filter({ hasText: 'Задачи или их интервалы изменились' }).waitFor();
+  await page.getByRole('button', { name: 'Составить заново' }).waitFor();
+  assert.equal((await request(calendarPath, { token })).scheduleItems.length, 2);
 
   await page.route('**/api/v1/ai/schedule-proposals', (route) => route.fulfill({
     status: 503,
@@ -174,7 +183,7 @@ try {
   }), { times: 1 });
   await page.getByRole('button', { name: 'Составить расписание', exact: true }).click();
   await page.getByRole('alert').filter({ hasText: 'Сервис ИИ недоступен' }).waitFor();
-  assert.equal((await request(calendarPath, { token })).scheduleItems.length, 1);
+  assert.equal((await request(calendarPath, { token })).scheduleItems.length, 2);
   console.log('Browser flow passed: categories, duration, automatic and manual drafts, rejection, application, calendar, retry, stale data, unavailable AI and account isolation.');
 } finally {
   await browser.close();

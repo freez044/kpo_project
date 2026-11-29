@@ -205,7 +205,7 @@ def test_rescheduling_replaces_only_confirmed_task_intervals(assistant):
     client, ai, register = assistant
     auth, _ = register()
     task = create(client, auth, '/tasks', title='Работа', durationMinutes=45)
-    start = datetime.now(UTC) + timedelta(days=2)
+    start = (datetime.now(UTC) + timedelta(days=2)).replace(hour=6, minute=0, second=0, microsecond=0)
     end = start + timedelta(hours=6)
     old = create(client, auth, '/schedule-items', taskId=task['id'], title='Существующее время',
                  startAt=(start+timedelta(hours=2)).isoformat(), endAt=(start+timedelta(hours=2, minutes=45)).isoformat())

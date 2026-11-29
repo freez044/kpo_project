@@ -37,6 +37,7 @@ class PostgresAccounts(AccountService):
             id=str(user.id), email=user.email, firstName=user.first_name,
             lastName=user.last_name, studyGroup=user.study_group, timezone=user.timezone,
             aiHistoryEnabled=user.ai_history_enabled,
+            workdayStart=user.workday_start.strftime('%H:%M'), workdayEnd=user.workday_end.strftime('%H:%M'),
         )
 
     def issue(self, db, user, session_id=None):

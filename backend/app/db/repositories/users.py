@@ -11,7 +11,8 @@ from app.db.repositories._base import Repository, checked_fields
 _PROFILE = frozenset({
     'first_name', 'last_name', 'study_group', 'timezone', 'ai_history_enabled', 'password_hash', 'email',
 })
-_CREATABLE = _PROFILE | {'email'}
+_WORKDAY = frozenset({'workday_start', 'workday_end'})
+_CREATABLE = _PROFILE | _WORKDAY
 
 
 class UserRepository(Repository):
@@ -34,7 +35,7 @@ class UserRepository(Repository):
         return self._read(select(User).where(User.email == email)).one_or_none()
 
     def update(self, user_id: UUID, data: Mapping[str, Any]) -> User:
-        values = checked_fields(data, _PROFILE)
+        values = checked_fields(data, _PROFILE | _WORKDAY)
         if not values:
             return self.get(user_id)
         with guarded_write(self._session):

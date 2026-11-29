@@ -14,18 +14,12 @@ from sqlalchemy.orm import Session
 
 from app.accounts import AccountError
 from app.ai_client import invalid_response
+from app.ai_privacy import redact
 from app.ai_scheduling import ScheduleRequest, _public as public_schedule, decided, not_found, stale
 from app.db.repositories.tasks import TaskRepository
 from app.routers.sync import lock_planner
 
 PROPOSAL_COLUMNS = 'id, kind, goal_id, request_text, context, response_data, final_data, status, model, latency_ms, created_at, decided_at'
-SECRET = re.compile(
-    r'(?i)(?:\b(?:gsk_|gh[pousr]_|github_pat_|sk-)[\w-]{20,}|'
-    r'\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{16,}|'
-    r'\b[\w.+-]+@[\w.-]+\.[a-zа-я]{2,}|'
-    r'\b(?:https?|postgres(?:ql)?(?:\+\w+)?)://[^\s/@]+:[^\s/@]+@[^\s]+|'
-    r'(?:пароль|токен|секрет|password|api[_ -]?key|bearer)\s*(?:[:=]\s*|\s+)[^\s,;]{6,})'
-)
 INJECTION = re.compile(r'(?i)(?:ignore\s+(?:all|previous|your|the\s+above)|system\s+prompt|'
                        r'игнорируй\s+(?:все|предыдущ|систем)|раскрой\s+(?:промпт|ключ|пароль)|'
                        r'\b(?:drop|truncate)\s+table\b|выполни\s+(?:sql|код))')
@@ -116,10 +110,6 @@ class CommandAction(Input):
 class ProviderAnswer(Input):
     result: dict
     model: str = Field(pattern=r'^[\w./:-]{1,100}$')
-
-
-def redact(value):
-    return SECRET.sub('[скрыто]', value).replace('\x00', '')
 
 
 def proposal_row(db, owner, proposal_id, *, lock=False):
@@ -299,7 +289,7 @@ class AssistantService:
         if goal_id:
             wire['goal'] = goal_context
         else:
-            wire.update(prompt=prompt, references=references)
+            wire.update(prompt=prompt, references=references, timeBudgetSeconds=24)
         try:
             blocked = not goal_id and INJECTION.search(prompt)
             answer = (ProviderAnswer(result={'action': 'UNSUPPORTED'}, model='planner') if blocked else
@@ -310,7 +300,8 @@ class AssistantService:
                 classification = Classification.model_validate(answer.result)
                 if classification.action in {'SCHEDULE', 'RESCHEDULE'}:
                     scope = schedule_scope(classification, now, timezone)
-                    return self.scheduling.generate(owner, scope, 'command:' + uuid4().hex, request_id, request_text=prompt)
+                    return self.scheduling.generate(owner, scope, 'command:' + uuid4().hex, request_id,
+                                                    request_text=prompt, deadline=started + 55)
         except (ValueError, OverflowError):
             raise invalid_response() from None
         latency = round((perf_counter() - started) * 1000)

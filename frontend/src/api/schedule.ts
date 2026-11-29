@@ -35,6 +35,13 @@ export interface PlanningWindow {
 
 export type UnscheduledReason = 'INACTIVE' | 'DURATION_REQUIRED' | 'NO_FREE_SLOT';
 
+export interface ScheduleSlot {
+  taskId: string;
+  startAt: string;
+  endAt: string;
+  durationMinutes?: number;
+}
+
 export interface ScheduleProposal extends PlanningWindow {
   id: string;
   kind: 'SCHEDULE';
@@ -44,8 +51,9 @@ export interface ScheduleProposal extends PlanningWindow {
   goalId: string | null;
   createdAt: string;
   result: {
-    items: { taskId: string; startAt: string; endAt: string; reason: string }[];
+    items: (ScheduleSlot & { reason: string })[];
     unscheduled: { taskId: string; reason: UnscheduledReason }[];
+    durationEstimates?: { taskId: string; durationMinutes: number }[];
   };
   appliedItems: ScheduleItem[] | null;
   replacedItems?: ScheduleItem[];
@@ -58,7 +66,9 @@ export function getCalendar(from: string, to: string) {
 export const listScheduleProposals = () => request<ScheduleProposal[]>('/ai/proposals?kind=SCHEDULE');
 export const generateSchedule = (window: PlanningWindow, idempotencyKey: string) =>
   request<ScheduleProposal>('/ai/schedule-proposals', { method: 'POST', body: window, idempotencyKey });
-export const applySchedule = (id: string) =>
-  request<ScheduleProposal>(`/ai/proposals/${encodeURIComponent(id)}/apply`, { method: 'POST' });
+export const applySchedule = (id: string, items?: ScheduleSlot[]) =>
+  request<ScheduleProposal>(`/ai/proposals/${encodeURIComponent(id)}/apply`, {
+    method: 'POST', body: items ? { finalData: { items } } : undefined,
+  });
 export const rejectSchedule = (id: string) =>
   request<ScheduleProposal>(`/ai/proposals/${encodeURIComponent(id)}/reject`, { method: 'POST' });

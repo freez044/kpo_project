@@ -31,9 +31,9 @@ class FakeAI:
         if self.response is not None:
             return self.response
 
-        items, unscheduled = [], []
-        start = datetime.fromisoformat(context['windowFrom'])
-        end = datetime.fromisoformat(context['windowUntil'])
+        items, unscheduled, estimates = [], [], []
+        working = [(datetime.fromisoformat(row['startAt']), datetime.fromisoformat(row['endAt']))
+                   for row in context['availableIntervals']]
         busy = [(datetime.fromisoformat(row['startAt']), datetime.fromisoformat(row['endAt']))
                 for row in context['busyIntervals']]
         for task in context['tasks']:
@@ -42,22 +42,22 @@ class FakeAI:
                 unscheduled.append(dict(record, reason='INACTIVE'))
                 continue
             if task['durationMinutes'] is None:
-                unscheduled.append(dict(record, reason='DURATION_REQUIRED'))
-                continue
-            duration = timedelta(minutes=task['durationMinutes'])
-            latest = min(end, datetime.fromisoformat(task['deadline'])) if task['deadline'] else end
-            slot = start
-            for busy_start, busy_end in sorted(busy):
-                if slot + duration <= busy_start:
+                estimates.append(dict(record, durationMinutes=30))
+            duration = timedelta(minutes=task['durationMinutes'] or 30)
+            for slot, end in working:
+                latest = min(end, datetime.fromisoformat(task['deadline'])) if task['deadline'] else end
+                for busy_start, busy_end in sorted(busy):
+                    if slot + duration <= busy_start:
+                        break
+                    slot = max(slot, busy_end)
+                if slot + duration <= latest:
+                    items.append(dict(record, startAt=slot.isoformat(), endAt=(slot + duration).isoformat(),
+                                      reason='Свободное время'))
+                    busy.append((slot, slot + duration))
                     break
-                slot = max(slot, busy_end)
-            if slot + duration <= latest:
-                items.append(dict(record, startAt=slot.isoformat(), endAt=(slot + duration).isoformat(),
-                                  reason='Available'))
-                busy.append((slot, slot + duration))
             else:
                 unscheduled.append(dict(record, reason='NO_FREE_SLOT'))
-        return {'schemaVersion': 1, 'items': items, 'unscheduled': unscheduled}
+        return {'schemaVersion': 1, 'items': items, 'unscheduled': unscheduled, 'durationEstimates': estimates}
 
 
 @pytest.fixture
@@ -85,7 +85,7 @@ def planner(engine, tmp_path):
 
 @pytest.fixture
 def window():
-    start = (datetime.now(UTC) + timedelta(days=2)).replace(minute=0, second=0, microsecond=0)
+    start = (datetime.now(UTC) + timedelta(days=2)).replace(hour=6, minute=0, second=0, microsecond=0)
     return start, start + timedelta(hours=6)
 
 
@@ -179,6 +179,7 @@ def test_apply_detects_calendar_conflict_and_stale_task_without_partial_writes(p
                    startAt=slot['startAt'], endAt=slot['endAt'])
     conflict = client.post(route + '/apply', headers=headers)
     assert conflict.status_code == 409 and conflict.json()['error']['code'] == 'AI_PROPOSAL_STALE'
+    assert 'конфликтует' in conflict.json()['error']['message']
     assert intervals(client, headers, window) == []
     assert client.delete(API + '/calendar-events/' + event['id'], headers=headers).status_code == 204
     assert client.patch(API + '/tasks/' + second['id'], headers=headers, json={'priority': 'URGENT'}).status_code == 200
@@ -202,6 +203,9 @@ def test_apply_edits_and_private_history(planner, window):
     slot = dict(taskId=task['id'], startAt=start.isoformat(), endAt=end.isoformat())
     wrong = dict(slot, taskId=str(uuid4()))
     assert client.post(route + '/apply', headers=headers, json={'finalData': {'items': [wrong]}}).status_code == 422
+    assert client.post(route + '/apply', headers=headers, json={'finalData': {'items': [
+        dict(slot, durationMinutes=30),
+    ]}}).status_code == 422
 
     edit = {'finalData': {'items': [slot]}}
     response = client.post(route + '/apply', headers=headers, json=edit)
@@ -228,7 +232,7 @@ def test_failures_keep_created_objects_and_invalid_responses_are_not_stored(plan
     ai.failure = unavailable()
     goal = create(client, '/goals', headers, title='Goal')
     task = create(client, '/tasks', headers, title='Task', durationMinutes=30, goalId=goal['id'])
-    assert [call['trigger'] for call in ai.calls] == ['GOAL_CREATED', 'TASK_CREATED']
+    assert [call['trigger'] for call in ai.calls] == ['TASK_CREATED']
     assert client.get(API + '/tasks/' + task['id'], headers=headers).status_code == 200
     assert client.get(API + '/goals/' + goal['id'], headers=headers).status_code == 200
     assert generate(client, headers, window).status_code == 503
@@ -272,7 +276,7 @@ def test_reschedule_after_rejection_with_categorized_task_and_event(planner, win
     assert task['durationMinutes'] == 30
     drafts = client.get(PROPOSALS, headers=headers).json()
     assert any(draft['trigger'] == 'TASK_CREATED' and draft['taskId'] == task['id'] for draft in drafts)
-    assert any(draft['trigger'] == 'GOAL_CREATED' and draft['goalId'] == goal['id'] for draft in drafts)
+    assert not any(draft['trigger'] == 'GOAL_CREATED' and draft['goalId'] == goal['id'] for draft in drafts)
     assert intervals(client, headers, window) == []
 
     updated = client.patch(API + '/tasks/' + task['id'], headers=headers, json={'durationMinutes': 45})
@@ -299,3 +303,128 @@ def test_reschedule_after_rejection_with_categorized_task_and_event(planner, win
     assert items[0]['taskId'] == task['id']
     assert datetime.fromisoformat(items[0]['startAt']) == event_end
     assert datetime.fromisoformat(items[0]['endAt']) == event_end + timedelta(minutes=45)
+
+
+@pytest.mark.parametrize('duration', [30, 45])
+def test_estimated_duration_is_saved_only_with_confirmation(planner, window, duration):
+    client, ai, register = planner
+    auth, _ = register()
+    task = create(client, '/tasks', auth, title='Подготовить отчёт',
+                  description='Сверить таблицу. Контакт: private@example.org')
+    task_route = f"{API}/tasks/{task['id']}"
+    first = generate(client, auth, window, taskId=task['id']).json()
+    assert ai.calls[-1]['tasks'][0]['title'] == 'Подготовить отчёт'
+    assert 'Сверить таблицу' in ai.calls[-1]['tasks'][0]['description']
+    assert 'private@example.org' not in str(ai.calls[-1])
+    assert first['result']['durationEstimates'] == [dict(taskId=task['id'], durationMinutes=30)]
+    assert client.get(task_route, headers=auth).json()['durationMinutes'] is None
+    assert client.post(f"{PROPOSALS}/{first['id']}/reject", headers=auth).status_code == 200
+    assert client.get(task_route, headers=auth).json()['durationMinutes'] is None
+    assert not intervals(client, auth, window)
+
+    second = generate(client, auth, window, taskId=task['id']).json()
+    assert first['id'] != second['id']
+    slot = second['result']['items'][0].copy()
+    slot.pop('reason')
+    slot['durationMinutes'] = duration
+    slot['endAt'] = (datetime.fromisoformat(slot['startAt']) + timedelta(minutes=duration)).isoformat()
+    payload = {'finalData': {'items': [slot]}} if duration != 30 else None
+    path = f"{PROPOSALS}/{second['id']}/apply"
+    result = client.post(path, headers=auth, json=payload)
+    assert result.status_code == 200, result.text
+    assert result.json()['status'] == ('EDITED' if payload else 'ACCEPTED')
+    assert client.post(path, headers=auth, json=payload).json() == result.json()
+    assert client.get(task_route, headers=auth).json()['durationMinutes'] == duration
+    assert len(intervals(client, auth, window)) == 1
+
+
+def test_working_time_in_profile_zone_and_conflicting_model_result(planner, window):
+    client, ai, register = planner
+    auth, _ = register()
+    defaults = client.get(API + '/me', headers=auth).json()
+    assert (defaults['workdayStart'], defaults['workdayEnd']) == ('09:00', '22:00')
+    assert client.patch(API + '/me', headers=auth, json={'workdayEnd': '08:00'}).status_code == 422
+    reply = client.patch(API + '/me', headers=auth, json={
+        'timezone': 'Asia/Tokyo', 'workdayStart': '09:30', 'workdayEnd': '11:00',
+    })
+    assert reply.status_code == 200, reply.text
+    start = window[0].replace(hour=0)
+    period = start, start + timedelta(hours=4)
+    task = create(client, '/tasks', auth, title='Работа', durationMinutes=30)
+    create(client, '/calendar-events', auth, title='Занято',
+           startAt=start.isoformat(), endAt=(start + timedelta(hours=1)).isoformat())
+    answer = generate(client, auth, period)
+    assert answer.status_code == 201, answer.text
+    draft = answer.json()
+    assert datetime.fromisoformat(draft['result']['items'][0]['startAt']) == start + timedelta(hours=1)
+    assert ai.calls[-1]['availableIntervals'] == [
+        {'startAt': (start + timedelta(minutes=30)).isoformat(), 'endAt': (start + timedelta(hours=2)).isoformat()},
+    ]
+    illegal = dict(draft['result']['items'][0], startAt=(start + timedelta(hours=2)).isoformat(),
+                   endAt=(start + timedelta(hours=2, minutes=30)).isoformat())
+    ai.response = dict(schemaVersion=1, items=[illegal], unscheduled=[])
+    assert generate(client, auth, period).json()['error']['code'] == 'AI_BAD_RESPONSE'
+    assert not intervals(client, auth, period)
+    assert client.patch(API + '/me', headers=auth, json={'workdayEnd': '10:45'}).status_code == 200
+    stale = client.post(f"{PROPOSALS}/{draft['id']}/apply", headers=auth)
+    assert stale.status_code == 409 and 'Рабочие часы' in stale.json()['error']['message']
+    assert client.get(API + '/tasks/' + task['id'], headers=auth).json()['durationMinutes'] == 30
+
+
+def test_no_tasks_no_time_and_no_estimate_do_not_leave_empty_drafts(planner, window):
+    client, ai, register = planner
+    auth, _ = register()
+    empty = generate(client, auth, window)
+    assert empty.status_code == 422 and empty.json()['error']['code'] == 'AI_NO_TASKS'
+    assert not ai.calls
+    known = create(client, '/tasks', auth, title='Долгая задача', durationMinutes=60)
+    calls = len(ai.calls)
+    short = generate(client, auth, (window[0], window[0] + timedelta(minutes=20)), taskId=known['id'])
+    assert short.status_code == 422 and short.json()['error']['code'] == 'AI_NO_FREE_TIME'
+    assert len(ai.calls) == calls
+    missing = create(client, '/tasks', auth, title='Задача без деталей')
+    prior = client.get(PROPOSALS, headers=auth).json()
+    ai.response = {'schemaVersion': 1, 'items': [], 'unscheduled': [
+        {'taskId': missing['id'], 'reason': 'DURATION_REQUIRED'},
+    ]}
+    result = generate(client, auth, window, taskId=missing['id'])
+    assert result.status_code == 422 and result.json()['error']['code'] == 'AI_DURATION_REQUIRED'
+    assert client.get(PROPOSALS, headers=auth).json() == prior
+
+
+def test_past_windows_late_model_and_expired_slot(planner, window, monkeypatch):
+    client, ai, register = planner
+    auth, _ = register()
+    create(client, '/tasks', auth, title='Задача', durationMinutes=20)
+
+    class Clock(datetime):
+        current = window[0] + timedelta(hours=2, seconds=30)
+
+        @classmethod
+        def now(cls, zone=None):
+            return cls.current.astimezone(zone)
+
+    monkeypatch.setattr('app.ai_scheduling.datetime', Clock)
+    past = generate(client, auth, (window[0], window[0] + timedelta(hours=1)))
+    assert past.status_code == 422 and past.json()['error']['code'] == 'AI_INVALID_WINDOW'
+    draft = generate(client, auth, window).json()
+    first = datetime.fromisoformat(draft['result']['items'][0]['startAt'])
+    assert first >= Clock.current + timedelta(minutes=5)
+    Clock.current = first + timedelta(seconds=1)
+    expired = client.post(f"{PROPOSALS}/{draft['id']}/apply", headers=auth)
+    assert expired.status_code == 409 and 'уже прошло' in expired.json()['error']['message']
+    assert client.post(f"{PROPOSALS}/{draft['id']}/reject", headers=auth).status_code == 200
+    fresh = generate(client, auth, window).json()
+    assert datetime.fromisoformat(fresh['result']['items'][0]['startAt']) > first
+
+    model = ai.generate
+
+    def late_answer(context, request_id):
+        response = model(context, request_id)
+        Clock.current += timedelta(minutes=4)
+        return response
+
+    monkeypatch.setattr(ai, 'generate', late_answer)
+    late = generate(client, auth, window)
+    assert late.status_code == 409 and 'слишком поздно' in late.json()['error']['message']
+    assert not intervals(client, auth, window)

@@ -34,6 +34,7 @@ Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 Description = Annotated[str, StringConstraints(max_length=10_000)]
 Duration = Annotated[int, Field(gt=0, le=2_147_483_647)]
 Color = Annotated[str, StringConstraints(pattern=r'^#[0-9a-fA-F]{6}$')]
+WorkdayTime = Annotated[str, StringConstraints(pattern=r'^(?:[01][0-9]|2[0-3]):[0-5][0-9]$')]
 
 
 class Input(BaseModel):
@@ -133,6 +134,8 @@ class ProfileChanges(Patch):
     study_group: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)] | None = None
     timezone: Annotated[str, StringConstraints(max_length=64)] | None = None
     ai_history_enabled: bool | None = None
+    workday_start: WorkdayTime | None = None
+    workday_end: WorkdayTime | None = None
 
     @model_validator(mode='after')
     def valid_timezone(self):
@@ -437,7 +440,16 @@ def create_planner_router(accounts, ai_client):
 
     @router.patch('/me', tags=['Аккаунты'])
     def change_profile(data: ProfileChanges, db: DB, owner: Owner):
-        return accounts.public(UserRepository(db).update(owner, data.model_dump(exclude_unset=True)))
+        repository = UserRepository(db)
+        changes = data.model_dump(exclude_unset=True)
+        if 'workday_start' in changes or 'workday_end' in changes:
+            current = repository.get(owner)
+            for field in ('workday_start', 'workday_end'):
+                if field in changes:
+                    changes[field] = time.fromisoformat(changes[field])
+            if changes.get('workday_start', current.workday_start) >= changes.get('workday_end', current.workday_end):
+                raise AccountError(422, 'AI_INVALID_WORKDAY', 'Конец рабочего дня должен быть позже его начала.')
+        return accounts.public(repository.update(owner, changes))
 
     def confirm_password(db, owner, password):
         user = db.execute(text('SELECT password_hash FROM planner.users WHERE id=:id FOR UPDATE'),

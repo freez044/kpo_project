@@ -99,6 +99,8 @@ class PublicUser(BaseModel):
     studyGroup: str | None
     timezone: str
     aiHistoryEnabled: bool = True
+    workdayStart: str = '09:00'
+    workdayEnd: str = '22:00'
 
 
 class ProfilePatch(BaseModel):

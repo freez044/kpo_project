@@ -1,9 +1,20 @@
 import os
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+from time import monotonic, sleep
 from typing import Literal
 from urllib.parse import urlsplit
 
-from openai import OpenAI
+from openai import APIConnectionError, APIError, APIResponseValidationError, APIStatusError, OpenAI
 from pydantic import BaseModel, Field, ValidationError
+
+ATTEMPT_TIMEOUT = 12.0
+PROVIDER_BUDGET = 42.0
+REQUEST_TIMEOUT = 45.0
+MAX_ATTEMPTS = 3
+RETRYABLE_STATUSES = {408, 429, 500, 502, 503, 504}
+CORRECTION = ('Предыдущий ответ нарушил формат или ограничения задачи. '
+              'Верни только корректный JSON и проверь его по схеме и переданным ограничениям.')
 
 
 class LLMConfigurationError(ValueError):
@@ -12,6 +23,43 @@ class LLMConfigurationError(ValueError):
 
 class InvalidModelResponse(ValueError):
     pass
+
+
+def retry_after(error):
+    if not isinstance(error, APIStatusError):
+        return 0.0
+    header = error.response.headers.get('Retry-After', '')
+    if header.isascii() and header.isdecimal() and len(header) <= 10:
+        return float(header)
+    try:
+        date = parsedate_to_datetime(header)
+        return max(0.0, (date.astimezone(UTC) - datetime.now(UTC)).total_seconds())
+    except (ValueError, TypeError, OverflowError):
+        return 0.0
+
+
+def generate_checked(client, system_prompt, user_prompt, validate, *, budget=REQUEST_TIMEOUT):
+    deadline = monotonic() + min(PROVIDER_BUDGET, budget - 1)
+    correction = False
+    for attempt in range(MAX_ATTEMPTS):
+        prompt = f'{system_prompt}\n\n{CORRECTION}' if correction else system_prompt
+        try:
+            result = client.generate(system_prompt=prompt, user_prompt=user_prompt)
+            return validate(result)
+        except (InvalidModelResponse, APIResponseValidationError):
+            if correction or attempt + 1 == MAX_ATTEMPTS or deadline - monotonic() < ATTEMPT_TIMEOUT:
+                raise
+            correction = True
+        except APIError as error:
+            status = error.status_code if isinstance(error, APIStatusError) else None
+            temporary = isinstance(error, APIConnectionError) or status in RETRYABLE_STATUSES
+            if (not temporary or error.code in {'insufficient_quota', 'quota_exceeded'}
+                    or attempt + 1 == MAX_ATTEMPTS):
+                raise
+            delay = max(0.5 * 2 ** attempt, retry_after(error))
+            if delay + ATTEMPT_TIMEOUT > deadline - monotonic():
+                raise
+            sleep(delay)
 
 
 class CompletionMessage(BaseModel):
@@ -44,7 +92,7 @@ class LLMClient:
         self.client = OpenAI(
             base_url=base_url,
             api_key=api_key,
-            timeout=20.0,
+            timeout=ATTEMPT_TIMEOUT,
             max_retries=0,
             _strict_response_validation=True,
         )

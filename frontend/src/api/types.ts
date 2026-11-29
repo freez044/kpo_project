@@ -18,6 +18,8 @@ export interface User {
   timezone: string;
   /** Not supplied by the local FastAPI server. */
   aiHistoryEnabled?: boolean;
+  workdayStart?: string;
+  workdayEnd?: string;
 }
 
 export interface AuthResult {
@@ -41,6 +43,8 @@ export interface ProfilePatch {
   studyGroup?: string | null;
   timezone?: string;
   aiHistoryEnabled?: boolean;
+  workdayStart?: string;
+  workdayEnd?: string;
 }
 
 export type PlannerStorage = 'local-sqlite' | 'postgresql';
