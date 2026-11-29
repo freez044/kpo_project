@@ -99,7 +99,7 @@ export default function Profile() {
             <li className="task-item">
               <span className="priority-dot" style={{ background: 'var(--border)' }}></span>
               <span className="task-title">ОРИОКС (журнал, расписание)</span>
-              <span className="task-time">в разработке</span>
+              <span className="task-time">доступен в меню</span>
             </li>
             <li className="task-item">
               <span className="priority-dot" style={{ background: 'var(--border)' }}></span>

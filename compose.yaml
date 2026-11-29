@@ -1,0 +1,71 @@
+name: kpo-planner
+
+x-backend-image: &backend-image
+  image: kpo-planner-backend:local
+  build:
+    context: ./backend
+
+services:
+  backend:
+    <<: *backend-image
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      AUTH_DATABASE_PATH: /data/accounts.sqlite3
+      AUTH_SECRET_PATH: /data/jwt.key
+      AUTH_ORIOKS_KEY_PATH: /data/orioks.key
+      AUTH_ALLOWED_ORIGINS: '["http://localhost:${FRONTEND_PORT:-8080}","http://127.0.0.1:${FRONTEND_PORT:-8080}"]'
+    volumes:
+      - planner_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  frontend:
+    image: kpo-planner-frontend:local
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    init: true
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  # Run once BEFORE backend startup to copy the existing local accounts and keys.
+  data-import:
+    <<: *backend-image
+    profiles: [tools]
+    user: "0:0"
+    entrypoint: [python, tools/import_container_data.py]
+    command: [--source, /import, --target, /data, --owner-uid, "10001", --owner-gid, "10001"]
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - planner_data:/data
+      - type: bind
+        source: ./backend/data
+        target: /import
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      disable: true
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  planner_data:

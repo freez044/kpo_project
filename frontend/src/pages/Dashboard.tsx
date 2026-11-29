@@ -16,6 +16,7 @@ import {
 import { byDeadline, isOpen } from '../tasks/helpers';
 import { useTasks } from '../tasks/TasksContext';
 import './Dashboard.css';
+import { GoalsSummary } from './Goals';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
@@ -187,6 +188,7 @@ export default function Dashboard() {
 
       {/* правая колонка: график + мини-календарь */}
       <div className="side-column">
+        <GoalsSummary />
         <section className="card">
           <div className="card-header">
             <h3>Загруженность на неделю</h3>

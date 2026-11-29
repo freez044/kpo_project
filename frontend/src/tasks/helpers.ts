@@ -1,4 +1,4 @@
-import type { Task, TaskPriority, TaskSection } from '../api/types';
+import type { Task, TaskPriority } from '../api/types';
 import { addDays, dayKey } from '../lib/dates';
 
 export const PRIORITY_LABEL: Record<TaskPriority, string> = {
@@ -8,6 +8,7 @@ export const PRIORITY_LABEL: Record<TaskPriority, string> = {
   URGENT: 'Срочная',
 };
 
+export type TaskSection = 'STUDY' | 'PERSONAL';
 export const SECTION_LABEL: Record<TaskSection, string> = {
   STUDY: 'Учебная',
   PERSONAL: 'Моя',
@@ -28,15 +29,21 @@ export function byDeadline(a: Task, b: Task): number {
 export type TaskView = 'all' | 'today' | 'week' | 'important' | 'done';
 export type SectionFilter = 'all' | TaskSection;
 
+/** ОРИОКС и явно учебная категория относятся к учебным; остальные пользовательские категории — «Мои». */
+export function taskSection(task: Task): TaskSection {
+  return task.source === 'ORIOKS' || task.category?.trim().toLocaleLowerCase('ru-RU') === 'учебная' ? 'STUDY' : 'PERSONAL';
+}
+
 export function matchesFilters(task: Task, view: TaskView, section: SectionFilter, tz: string): boolean {
-  if (section !== 'all' && task.section !== section) return false;
+  if (section !== 'all' && taskSection(task) !== section) return false;
   if (view === 'done') return task.status === 'DONE';
   if (!isOpen(task)) return false;
   if (view === 'all') return true;
   if (view === 'important') return task.priority === 'HIGH' || task.priority === 'URGENT';
 
-  if (!task.deadline) return false;
-  const day = dayKey(task.deadline, tz);
+  const date = task.plannedDate ?? task.deadline;
+  if (!date) return false;
+  const day = task.plannedDate ?? dayKey(date, tz);
   const today = dayKey(new Date(), tz);
   if (view === 'today') return day === today;
   // «На неделе» — ближайшие 7 дней, считая сегодняшний

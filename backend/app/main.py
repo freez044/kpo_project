@@ -8,6 +8,8 @@ from app.local_tasks import TaskService, create_task_router
 from app.password_reset import PasswordResetService, create_reset_router
 from app.orioks import OrioksService, create_orioks_router
 from app.orioks_planner import OrioksPlanner, create_planner_router
+from app.feedback import FeedbackService, create_feedback_router
+from app.goals import create_goal_router
 import sqlite3
 
 
@@ -18,6 +20,7 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
     resets = PasswordResetService(service, mailer)
     orioks = OrioksService(service, orioks_client)
     planner = OrioksPlanner(orioks)
+    feedback = FeedbackService(service)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -26,6 +29,7 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
         resets.initialize()
         orioks.initialize()
         planner.initialize()
+        feedback.initialize()
         yield
 
     app = FastAPI(title='Adaptive AI Planner', version='0.5.0', lifespan=lifespan)
@@ -71,6 +75,8 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
     app.include_router(create_reset_router(resets))
     app.include_router(create_orioks_router(orioks))
     app.include_router(create_planner_router(planner))
+    app.include_router(create_feedback_router(feedback))
+    app.include_router(create_goal_router(service))
 
     @app.exception_handler(sqlite3.OperationalError)
     async def database_error(request: Request, exc: sqlite3.OperationalError):
