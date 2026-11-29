@@ -26,6 +26,7 @@ REFRESH_SECONDS = 30 * 24 * 60 * 60
 class AuthSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[2] / '.env', env_prefix='AUTH_', extra='ignore')
     database_path: Path = DATA_DIR / 'accounts.sqlite3'
+    attachment_path: Path = DATA_DIR / 'attachments'
     secret_path: Path = DATA_DIR / 'jwt.key'
     cookie_secure: bool = False  # Только для локального HTTP; для HTTPS включить.
     allowed_origins: list[str] = ['http://127.0.0.1:5173', 'http://localhost:5173']
@@ -35,6 +36,8 @@ class AuthSettings(BaseSettings):
     smtp_password: SecretStr = SecretStr('')
     smtp_from: EmailStr | None = None
     smtp_starttls: bool = False  # False: implicit TLS; True: STARTTLS, usually port 587.
+    orioks_service_url: str = ''
+    orioks_service_token: SecretStr = SecretStr('')
     orioks_key_path: Path | None = None  # Defaults next to the account database.
 
 
@@ -90,6 +93,7 @@ class PublicUser(BaseModel):
     lastName: str
     studyGroup: str | None
     timezone: str
+    aiHistoryEnabled: bool = True
 
 
 class AuthResult(BaseModel):
@@ -105,8 +109,7 @@ class AccountService:
         self.secret = ''
         self.dummy_hash = ''
 
-    def initialize(self):
-        self.settings.database_path.parent.mkdir(parents=True, exist_ok=True)
+    def initialize_signing(self):
         self.settings.secret_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             descriptor = os.open(self.settings.secret_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -119,6 +122,10 @@ class AccountService:
         if len(self.secret) < 32:
             raise RuntimeError('Некорректный ключ подписи аккаунтов')
         self.dummy_hash = self.hasher.hash(secrets.token_urlsafe(32))
+
+    def initialize(self):
+        self.settings.database_path.parent.mkdir(parents=True, exist_ok=True)
+        self.initialize_signing()
         with self.transaction() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS users (

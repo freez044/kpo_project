@@ -7,13 +7,27 @@ from app.accounts import AccountError, AccountService, AuthSettings, create_rout
 from app.local_tasks import TaskService, create_task_router
 from app.password_reset import PasswordResetService, create_reset_router
 from app.orioks import OrioksService, create_orioks_router
-from app.orioks_planner import OrioksPlanner, create_planner_router
+from app.orioks_planner import OrioksPlanner, create_planner_router as create_orioks_planner_router
+from app.request_logging import configure_logging, log_request, logger
 import sqlite3
 
 
-def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_client=None) -> FastAPI:
+def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_client=None, postgres_engine=None) -> FastAPI:
+    configure_logging()
+    if settings is None and postgres_engine is None:
+        from app.config import get_settings
+
+        if get_settings().database_url:
+            from app.db.session import get_engine
+
+            postgres_engine = get_engine()
     settings = settings or AuthSettings()
-    service = AccountService(settings)
+    if postgres_engine is not None:
+        from app.pg_accounts import PostgresAccounts
+
+        service = PostgresAccounts(settings, postgres_engine)
+    else:
+        service = AccountService(settings)
     tasks = TaskService(service)
     resets = PasswordResetService(service, mailer)
     orioks = OrioksService(service, orioks_client)
@@ -22,10 +36,11 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         service.initialize()
-        tasks.initialize()
-        resets.initialize()
-        orioks.initialize()
-        planner.initialize()
+        if postgres_engine is None:
+            tasks.initialize()
+            resets.initialize()
+            orioks.initialize()
+            planner.initialize()
         yield
 
     app = FastAPI(title='Adaptive AI Planner', version='0.5.0', lifespan=lifespan)
@@ -67,10 +82,42 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
 
     # Общий демонстрационный /tasks не подключается: у него нет владельцев записей.
     app.include_router(create_router(service))
-    app.include_router(create_task_router(tasks))
-    app.include_router(create_reset_router(resets))
-    app.include_router(create_orioks_router(orioks))
-    app.include_router(create_planner_router(planner))
+    if postgres_engine is None:
+        app.include_router(create_task_router(tasks))
+        app.include_router(create_reset_router(resets))
+        app.include_router(create_orioks_router(orioks))
+        app.include_router(create_orioks_planner_router(planner))
+    else:
+        from sqlalchemy.exc import DBAPIError, TimeoutError
+        from app.db.errors import ConflictError, NotFoundError, RepositoryError
+        from app.routers.planner import create_planner_router
+
+        app.include_router(create_planner_router(service))
+
+        @app.exception_handler(RepositoryError)
+        async def repository_error(request: Request, exc: RepositoryError):
+            if isinstance(exc, NotFoundError):
+                status, code, message = 404, 'NOT_FOUND', 'Запись не найдена.'
+            elif isinstance(exc, ConflictError):
+                status, code, message = 409, 'CONFLICT', 'Запись конфликтует с существующими данными.'
+            else:
+                status, code, message = 422, 'VALIDATION_ERROR', 'Данные нарушают ограничения.'
+            logger.info('request_id=%s db_constraint=%s error=%s',
+                        request.state.request_id, exc.constraint, code)
+            return JSONResponse({'error': {'code': code, 'message': message}}, status_code=status)
+
+        @app.exception_handler(DBAPIError)
+        @app.exception_handler(TimeoutError)
+        async def postgres_error(request: Request, exc):
+            sqlstate = getattr(getattr(exc, 'orig', None), 'sqlstate', None)
+            unavailable = not sqlstate or sqlstate.startswith('08') or sqlstate in {'57P01', '57P03'}
+            logger.error('request_id=%s db_exception=%s sqlstate=%s',
+                         request.state.request_id, type(exc).__name__, sqlstate)
+            status = 503 if unavailable else 500
+            code = 'STORAGE_UNAVAILABLE' if unavailable else 'INTERNAL_ERROR'
+            return JSONResponse({'error': {'code': code, 'message': 'Ошибка хранилища.'}}, status_code=status)
+
+    app.middleware('http')(log_request)
 
     @app.exception_handler(sqlite3.OperationalError)
     async def database_error(request: Request, exc: sqlite3.OperationalError):
@@ -79,7 +126,7 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
     @app.get('/api/v1/health')
     def health():
         service.check_database()
-        return {'status': 'ok', 'accountsStorage': 'local-sqlite'}
+        return {'status': 'ok', 'accountsStorage': 'postgresql' if postgres_engine is not None else 'local-sqlite'}
 
     return app
 

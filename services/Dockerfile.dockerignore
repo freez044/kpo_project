@@ -1,0 +1,9 @@
+**
+!services/
+!services/requirements.txt
+!services/ai/
+!services/ai/app.py
+!services/orioks/
+!services/orioks/app.py
+!services/orioks/upstream.py
+

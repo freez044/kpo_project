@@ -9,7 +9,13 @@ from app.config import get_settings
 
 @lru_cache
 def get_engine() -> Engine:
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+    url = get_settings().database_url
+    if not url:
+        raise RuntimeError('DATABASE_URL is required for PostgreSQL')
+    engine = create_engine(url, pool_pre_ping=True, hide_parameters=True)
+    if engine.dialect.name != 'postgresql':
+        raise ValueError('DATABASE_URL must reference PostgreSQL')
+    return engine
 
 
 def get_session() -> Iterator[Session]:

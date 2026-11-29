@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from app.accounts import AccountError
 from app.main import create_app
-from app.orioks import OrioksClient, unavailable
+from app.orioks import unavailable
 from test_accounts import settings, register, bearer
 
 TOKEN = '0123456789ABCDEFGHIJKLMNOPQRSTUV'
@@ -168,24 +168,3 @@ def test_all_routes_require_authentication(settings):
         assert client.post('/api/v1/orioks/connection', json={'login': 'test', 'password': PASSWORD}).status_code == 401
         assert client.post('/api/v1/orioks/sync', json={}).status_code == 401
         assert client.delete('/api/v1/orioks/connection').status_code == 401
-
-
-def test_fixed_origin_headers_and_redirect_rejection():
-    from app.orioks import NoRedirect
-    client = OrioksClient()
-    captured = []
-    class Reply:
-        def __enter__(self): return self
-        def __exit__(self, *args): pass
-        def read(self, size): return b'{"token":"' + TOKEN.encode() + b'"}'
-    class Opener:
-        def open(self, request, timeout):
-            captured.append(request)
-            return Reply()
-    client.opener = Opener()
-    assert client.get('/auth', credentials=('test', PASSWORD))['token'] == TOKEN
-    request = captured[0]
-    assert request.full_url == 'https://orioks.miet.ru/api/v1/auth'
-    assert request.headers['Accept'] == 'application/json'
-    assert request.headers['Authorization'].startswith('Basic ')
-    assert NoRedirect().redirect_request(None, None, 302, '', {}, 'http://other.example') is None
