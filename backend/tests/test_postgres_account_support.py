@@ -8,8 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
-from app.accounts import AuthSettings
+from app.accounts import AccountError, AccountService, AuthSettings
 from app.main import create_app
+from app.password_reset import SQLitePasswordResetStore
 
 API = '/api/v1'
 OLD_PASSWORD = 'old-test-passphrase'
@@ -298,3 +299,21 @@ def test_password_reset_and_feedback_roles_use_least_privilege(engine):
         assert not db.scalar(text("SELECT has_table_privilege('planner_app', 'planner.feedback', 'UPDATE')"))
         assert not db.scalar(text("SELECT has_table_privilege('planner_app', 'planner.feedback', 'DELETE')"))
         assert not db.scalar(text("SELECT has_table_privilege('planner_app', 'planner.password_resets', 'DELETE')"))
+
+
+def test_confirmation_rate_bucket_handles_out_of_order_requests(support, tmp_path):
+    client, _, _ = support
+    accounts = AccountService(AuthSettings(database_path=tmp_path / 'local.sqlite3', secret_path=tmp_path / 'local.key'))
+    accounts.initialize()
+    sqlite = SQLitePasswordResetStore(accounts)
+    sqlite.initialize()
+    postgres = client.app.state.password_resets.store
+    key = uuid4().hex * 2
+    for store in (sqlite, postgres):
+        with store.transaction() as db:
+            store.consume_limits(db, [(key, 2, 0)], 10_001)
+        with store.transaction() as db:
+            store.consume_limits(db, [(key, 2, 0)], 10_000)
+        with pytest.raises(AccountError) as limited, store.transaction() as db:
+            store.consume_limits(db, [(key, 2, 0)], 10_002)
+        assert limited.value.status == 429

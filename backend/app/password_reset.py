@@ -99,12 +99,13 @@ class SQLitePasswordResetStore:
         db.execute('DELETE FROM password_reset_limits WHERE window_start <= ?', (cutoff,))
         for key, maximum, cooldown in rules:
             row = db.execute('SELECT * FROM password_reset_limits WHERE key=?', (key,)).fetchone()
-            if row and (row['count'] >= maximum or row['next_allowed'] > now):
+            if row and (row['count'] >= maximum or (cooldown and row['next_allowed'] > now)):
                 raise rate_limited()
             count = row['count'] + 1 if row else 1
             start = row['window_start'] if row else now
+            next_allowed = max(row['next_allowed'], now + cooldown) if row else now + cooldown
             db.execute('INSERT OR REPLACE INTO password_reset_limits VALUES (?,?,?,?)',
-                       (key, start, count, now + cooldown))
+                       (key, start, count, next_allowed))
 
     def lock_user(self, db, email):
         row = db.execute('SELECT id FROM users WHERE email=?', (email,)).fetchone()

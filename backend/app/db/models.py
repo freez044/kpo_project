@@ -24,7 +24,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import CITEXT, ENUM
+from sqlalchemy.dialects.postgresql import CITEXT, ENUM, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.enums.priority import TaskPriority
@@ -162,6 +162,8 @@ class Task(Base):
               postgresql_where=text('deadline IS NOT NULL')),
         Index('tasks_goal_idx', 'goal_id', 'sort_order', postgresql_where=text('goal_id IS NOT NULL')),
         Index('tasks_category_idx', 'category_id', postgresql_where=text('category_id IS NOT NULL')),
+        Index('tasks_orioks_event_key', 'user_id', 'orioks_event_key', unique=True,
+              postgresql_where=text('orioks_event_key IS NOT NULL')),
         {'comment': 'Задачи (ФТ-06–ФТ-09, ФТ-30, ФТ-31)'},
     )
 
@@ -183,6 +185,8 @@ class Task(Base):
     source: Mapped[TaskSource] = mapped_column(
         _pg_enum(TaskSource, 'task_source'), server_default=text("'MANUAL'")
     )
+    orioks_event_key: Mapped[str | None] = mapped_column(String(64))
+    orioks_metadata: Mapped[dict | None] = mapped_column(JSONB)
     completed_at: Mapped[datetime | None]                   # ставит триггер при переходе в DONE
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _created_at()

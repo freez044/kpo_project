@@ -6,11 +6,13 @@ import os
 import re
 import secrets
 import time
+from tempfile import NamedTemporaryFile
 from typing import Annotated
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
 from app.accounts import AccountService, AccountError, PublicUser, unauthorized
@@ -32,8 +34,9 @@ class ConnectInput(BaseModel):
 
 
 class Student(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     full_name: str = Field(max_length=500)
-    group: str = Field(max_length=100)
+    group: str = Field(min_length=1, max_length=100)
     course: int | None = None
     semester: int | None = None
     year: str | None = None
@@ -83,17 +86,31 @@ class OrioksService:
         )
         self.cipher = None
 
+    def initialize_cipher(self, key_path):
+        if self.cipher is not None:
+            return
+        try:
+            key_path.parent.mkdir(parents=True, exist_ok=True)
+            if not key_path.exists():
+                with NamedTemporaryFile(dir=key_path.parent, delete=False) as file:
+                    temporary_key = file.name
+                    file.write(AESGCM.generate_key(bit_length=256))
+                try:
+                    os.link(temporary_key, key_path)
+                except FileExistsError:
+                    pass
+                finally:
+                    os.unlink(temporary_key)
+            key = key_path.read_bytes()
+            if len(key) != 32:
+                raise ValueError('Expected a 256-bit key')
+            self.cipher = AESGCM(key)
+        except (OSError, ValueError):
+            raise AccountError(503, 'ORIOKS_KEY_UNAVAILABLE', 'Не удалось открыть ключ шифрования ОРИОКС.') from None
+
     def initialize(self):
         key_path = self.accounts.settings.orioks_key_path or self.accounts.settings.database_path.parent / 'orioks.key'
-        key_path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            descriptor = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        except FileExistsError:
-            pass
-        else:
-            with os.fdopen(descriptor, 'wb') as file:
-                file.write(AESGCM.generate_key(bit_length=256))
-        self.cipher = AESGCM(key_path.read_bytes())
+        self.initialize_cipher(key_path)
         with self.accounts.transaction() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS orioks_connections (
@@ -144,7 +161,7 @@ class OrioksService:
         except (InvalidTag, ValueError, UnicodeError):
             raise AccountError(503, 'ORIOKS_KEY_UNAVAILABLE', 'Не удалось прочитать ключ подключения ОРИОКС. Проверьте файл ключа шифрования на сервере.') from None
 
-    def sync_with_token(self, user_id, token, deadline):
+    def fetch_snapshot(self, token, deadline):
         try:
             student = Student.model_validate(self.client.get('/student', token=token, deadline=deadline))
             data = self.client.get('/student/disciplines', token=token, deadline=deadline)
@@ -158,17 +175,35 @@ class OrioksService:
                     raise ValueError('invalid events')
                 subject.events = [Event.model_validate(event) for event in raw_events]
                 disciplines.append(subject)
-            snapshot = Snapshot(student=student, disciplines=disciplines, syncedAt=datetime.now(timezone.utc).isoformat())
+            if len({subject.id for subject in disciplines}) != len(disciplines):
+                raise ValueError('duplicate discipline')
+            return Snapshot(student=student, disciplines=disciplines, syncedAt=datetime.now(timezone.utc).isoformat())
+        except (ValidationError, ValueError, TypeError):
+            raise AccountError(502, 'ORIOKS_BAD_RESPONSE', 'Структура данных ОРИОКС отличается от ожидаемой. Последняя успешная загрузка сохранена.') from None
+
+    def sync_with_token(self, user_id, token, deadline):
+        try:
+            snapshot = self.fetch_snapshot(token, deadline)
             with self.accounts.transaction() as db:
                 db.execute('UPDATE orioks_connections SET snapshot=?,needs_reconnect=0,last_error=NULL WHERE user_id=?', (snapshot.model_dump_json(), user_id))
-                db.execute('UPDATE users SET study_group=? WHERE id=?', (student.group, user_id))
-        except (ValidationError, ValueError, TypeError):
-            error = AccountError(502, 'ORIOKS_BAD_RESPONSE', 'Структура данных ОРИОКС отличается от ожидаемой. Последняя успешная загрузка сохранена.')
-            self.record_error(user_id, error)
-            raise error from None
+                db.execute('UPDATE users SET study_group=? WHERE id=?', (snapshot.student.group, user_id))
         except AccountError as error:
             self.record_error(user_id, error)
             raise
+
+    def request_token(self, data, deadline):
+        result = self.client.get('/auth', credentials=(data.login, data.password.get_secret_value()), deadline=deadline)
+        token = result.get('token') if isinstance(result, dict) else None
+        if not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9]{32}', token):
+            raise AccountError(502, 'ORIOKS_BAD_RESPONSE', 'ОРИОКС не вернул корректный ключ подключения.')
+        return token
+
+    def revoke_token(self, token, deadline):
+        try:
+            self.client.get('/student/tokens/' + token, token=token, method='DELETE', deadline=deadline)
+        except AccountError as error:
+            if error.code != 'ORIOKS_AUTH_FAILED':
+                raise
 
     def record_error(self, user_id, error):
         with self.accounts.transaction() as db:
@@ -185,10 +220,7 @@ class OrioksService:
                     raise AccountError(429, 'TOO_MANY_ATTEMPTS', 'Слишком много попыток подключения. Повторите через 15 минут.')
                 attempts = row['attempts'] + 1 if row and row['window_start'] > now - 900 else 1
                 db.execute('INSERT OR REPLACE INTO orioks_connect_attempts VALUES (?,?,?)', (user_id, row['window_start'] if attempts > 1 else now, attempts))
-            result = self.client.get('/auth', credentials=(data.login, data.password.get_secret_value()), deadline=deadline)
-            token = result.get('token') if isinstance(result, dict) else None
-            if not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9]{32}', token):
-                raise AccountError(502, 'ORIOKS_BAD_RESPONSE', 'ОРИОКС не вернул корректный ключ подключения.')
+            token = self.request_token(data, deadline)
             # Save the newly minted key BEFORE further calls; retrying sync must not mint another.
             try:
                 with self.accounts.transaction() as db:
@@ -215,11 +247,7 @@ class OrioksService:
             row = self.connection(user_id)
             if row:
                 token = self.decrypt(user_id, row['token_encrypted'])
-                try:
-                    self.client.get('/student/tokens/' + token, token=token, method='DELETE', deadline=deadline)
-                except AccountError as error:
-                    if error.code != 'ORIOKS_AUTH_FAILED':
-                        raise
+                self.revoke_token(token, deadline)
                 with self.accounts.transaction() as db:
                     db.execute('DELETE FROM orioks_connections WHERE user_id=?', (user_id,))
                     for table in ('orioks_planning', 'orioks_previews'):
@@ -252,6 +280,7 @@ def create_orioks_router(service: OrioksService):
 
     @router.delete('/connection', status_code=204)
     def disconnect(user: User):
-        service.disconnect(user.id)
+        if service.disconnect(user.id) is False:
+            return JSONResponse({'upstreamRevoked': False})
 
     return router

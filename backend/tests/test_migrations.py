@@ -13,6 +13,7 @@ ALL_TABLES = {
     'file_attachments', 'file_deletion_queue', 'calendar_events', 'schedule_items',
     'academic_lessons', 'academic_assignments', 'ai_proposals', 'notes',
     'password_resets', 'password_reset_limits', 'feedback',
+    'orioks_pending_connections', 'orioks_operations', 'orioks_planning', 'orioks_previews',
 }
 
 
@@ -22,7 +23,7 @@ def test_upgrade_creates_all_tables(engine: Engine):
 
 def test_upgrade_records_revision(engine: Engine):
     with engine.connect() as connection:
-        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0004'
+        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0005'
 
 
 def test_models_match_database(engine: Engine):

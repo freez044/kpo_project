@@ -29,10 +29,13 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
         from app.db.repositories.feedback import PostgresFeedbackService
         from app.db.repositories.password_reset import PostgresPasswordResetStore
         from app.pg_accounts import PostgresAccounts
+        from app.pg_orioks import PostgresOrioksPlanner, PostgresOrioksService
 
         service = PostgresAccounts(settings, postgres_engine)
         resets = PasswordResetService(service, mailer, store=PostgresPasswordResetStore(postgres_engine))
         feedback = PostgresFeedbackService(service)
+        orioks = PostgresOrioksService(service, orioks_client)
+        planner = PostgresOrioksPlanner(orioks)
     else:
         service = AccountService(settings)
         tasks = TaskService(service)
@@ -55,6 +58,8 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
     app = FastAPI(title='Adaptive AI Planner', version='0.5.0', lifespan=lifespan)
     app.state.accounts = service
     app.state.password_resets = resets
+    app.state.orioks = orioks
+    app.state.orioks_planner = planner
 
     @app.middleware('http')
     async def protect_browser_requests(request: Request, call_next):
@@ -91,13 +96,11 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
     app.include_router(create_router(service, local_profile=postgres_engine is None))
     app.include_router(create_feedback_router(feedback))
     app.include_router(create_reset_router(resets))
+    app.include_router(create_orioks_router(orioks))
+    app.include_router(create_orioks_planner_router(planner))
     if postgres_engine is None:
-        app.state.orioks = orioks
-        app.state.orioks_planner = planner
         app.include_router(create_task_router(tasks))
         app.include_router(create_goal_router(service))
-        app.include_router(create_orioks_router(orioks))
-        app.include_router(create_orioks_planner_router(planner))
     else:
         from sqlalchemy.exc import DBAPIError, TimeoutError
         from app.db.errors import ConflictError, NotFoundError, RepositoryError

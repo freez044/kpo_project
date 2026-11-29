@@ -161,8 +161,23 @@ def fields(model, names):
 
 def task_json(task):
     result = fields(task, TASK_FIELDS)
-    result['isOverdue'] = bool(task.deadline and task.deadline < datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    result['isOverdue'] = bool(task.deadline and task.deadline < now
                                and task.status not in (TaskStatus.DONE, TaskStatus.CANCELLED))
+    if task.orioks_metadata:
+        metadata = dict(task.orioks_metadata)
+        if (datetime.fromisoformat(metadata['noPenaltyUntil']) if metadata.get('noPenaltyUntil') else None) != task.deadline:
+            metadata.update(deadlineSource='MANUAL', noPenaltyUntil=task.deadline, reason=None)
+        planned = datetime.fromisoformat(metadata['plannedDueAt']) if metadata.get('plannedDueAt') else None
+        if task.status in (TaskStatus.DONE, TaskStatus.CANCELLED):
+            metadata['stage'] = 'FINISHED'
+        elif result['isOverdue']:
+            metadata['stage'] = 'PENALTY'
+        elif planned and task.deadline and planned < now:
+            metadata['stage'] = 'GRACE'
+        else:
+            metadata['stage'] = 'BEFORE_FIRST' if planned else 'UNKNOWN'
+        result['orioks'] = metadata
     return result
 
 

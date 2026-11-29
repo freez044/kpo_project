@@ -25,14 +25,15 @@ class PostgresPasswordResetStore:
                                THEN EXCLUDED.window_start ELSE limits.window_start END,
                 count = CASE WHEN limits.window_start <= to_timestamp(:cutoff)
                         THEN 1 ELSE limits.count + 1 END,
-                next_allowed = EXCLUDED.next_allowed
+                next_allowed = CASE WHEN limits.window_start <= to_timestamp(:cutoff)
+                               THEN EXCLUDED.next_allowed ELSE greatest(limits.next_allowed, EXCLUDED.next_allowed) END
             WHERE limits.window_start <= to_timestamp(:cutoff)
-               OR (limits.count < :maximum AND limits.next_allowed <= to_timestamp(:now))
+               OR (limits.count < :maximum AND (:cooldown = 0 OR limits.next_allowed <= to_timestamp(:now)))
             RETURNING key
         """)
         cutoff = now - LIMIT_WINDOW
         for key, maximum, cooldown in rules:
-            consumed = db.scalar(reserve, dict(key=key, maximum=maximum, now=now, cutoff=cutoff,
+            consumed = db.scalar(reserve, dict(key=key, maximum=maximum, cooldown=cooldown, now=now, cutoff=cutoff,
                                                next_allowed=now + cooldown))
             if consumed is None:
                 raise rate_limited()

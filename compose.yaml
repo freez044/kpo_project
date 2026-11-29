@@ -60,10 +60,13 @@ services:
       AUTH_SMTP_PASSWORD: ${AUTH_SMTP_PASSWORD:-}
       AUTH_SMTP_FROM: ${AUTH_SMTP_FROM:-}
       AUTH_SMTP_STARTTLS: ${AUTH_SMTP_STARTTLS:-false}
+      AUTH_ORIOKS_SERVICE_URL: http://orioks:8002
+      AUTH_ORIOKS_SERVICE_TOKEN: ${AUTH_ORIOKS_SERVICE_TOKEN:-}
+      AUTH_ORIOKS_KEY_PATH: /data/orioks.key
       AUTH_ALLOWED_ORIGINS: '["http://localhost:${FRONTEND_PORT:-8080}","http://127.0.0.1:${FRONTEND_PORT:-8080}"]'
     volumes:
       - postgres_planner_files:/data
-    networks: [default, database, ai]
+    networks: [default, database, ai, orioks_link]
     healthcheck:
       test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3).read()"]
       interval: 15s
@@ -92,6 +95,20 @@ services:
     tmpfs: [/tmp]
     security_opt: [no-new-privileges:true]
 
+  orioks:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+    restart: unless-stopped
+    command: [python, -m, uvicorn, services.orioks.app:app, --host, 0.0.0.0, --port, "8002", --no-access-log]
+    environment:
+      ORIOKS_SERVICE_TOKEN: ${AUTH_ORIOKS_SERVICE_TOKEN:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+    networks: [orioks_link, orioks_egress]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+
   frontend:
     image: kpo-planner-frontend:local
     build:
@@ -113,6 +130,9 @@ networks:
   database:
     internal: true
   ai: {}
+  orioks_link:
+    internal: true
+  orioks_egress: {}
 
 volumes:
   postgres_data:
