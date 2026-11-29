@@ -9,16 +9,16 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request,
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, StringConstraints, ValidationError, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.accounts import AccountError, unauthorized
+from app.accounts import AccountError, Credentials, unauthorized
 from app.ai_assistant import (AssistantService, CommandInput, DecisionInput, DecomposeInput,
                               proposal_history, proposal_row, public_proposal)
 from app.ai_scheduling import ApplyProposal, ScheduleRequest, ScheduleService
-from app.routers.files import attach, download, export_account
+from app.routers.files import attach, cleanup_files, download, export_account
 from app.request_logging import logger
 from app.routers.sync import install_sync_routes, lock_planner
 from app.db.errors import NotFoundError, guarded_write
@@ -150,6 +150,11 @@ class PasswordConfirmation(Input):
 
 class PasswordChange(PasswordConfirmation):
     new_password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
+
+
+class EmailChange(PasswordConfirmation):
+    email: EmailStr = Field(max_length=254)
+    normalize_email = field_validator('email', mode='before')(Credentials.normalize_email.__func__)
 
 
 TASK_FIELDS = ('id', 'title', 'description', 'status', 'priority', 'deadline', 'goal_id',
@@ -315,8 +320,9 @@ def create_planner_router(accounts, ai_client):
         return task_json(TaskRepository(db).update(owner, task_id, data.model_dump(exclude_unset=True)))
 
     @router.delete('/tasks/{task_id}', status_code=204, tags=['Задачи'])
-    def remove_task(task_id: UUID, db: DB, owner: Owner):
+    def remove_task(task_id: UUID, db: DB, owner: Owner, background: BackgroundTasks):
         TaskRepository(db).delete(owner, task_id)
+        background.add_task(cleanup_files, accounts.engine, accounts.settings.attachment_path)
         return Response(status_code=204)
 
     @router.get('/tasks/{task_id}/deletion-preview', tags=['Задачи'])
@@ -347,8 +353,9 @@ def create_planner_router(accounts, ai_client):
         return fields(value, GOAL_FIELDS)
 
     @router.delete('/goals/{goal_id}', status_code=204, tags=['Цели'])
-    def remove_goal(goal_id: UUID, db: DB, owner: Owner):
+    def remove_goal(goal_id: UUID, db: DB, owner: Owner, background: BackgroundTasks):
         GoalRepository(db).delete(owner, goal_id)
+        background.add_task(cleanup_files, accounts.engine, accounts.settings.attachment_path)
         return Response(status_code=204)
 
     @router.get('/goals/{goal_id}/deletion-preview', tags=['Цели'])
@@ -446,10 +453,16 @@ def create_planner_router(accounts, ai_client):
                    dict(owner=owner, keep=claims[1]))
         return Response(status_code=204)
 
+    @router.post('/me/email', tags=['Аккаунты'])
+    def change_email(data: EmailChange, db: DB, owner: Owner):
+        confirm_password(db, owner, data.password)
+        return accounts.public(UserRepository(db).update(owner, {'email': str(data.email)}))
+
     @router.delete('/me', status_code=204, tags=['Аккаунты'])
-    def remove_account(data: PasswordConfirmation, db: DB, owner: Owner):
+    def remove_account(data: PasswordConfirmation, db: DB, owner: Owner, background: BackgroundTasks):
         confirm_password(db, owner, data.password)
         UserRepository(db).delete(owner)
+        background.add_task(cleanup_files, accounts.engine, accounts.settings.attachment_path)
         response = Response(status_code=204)
         response.delete_cookie('refresh_token', path='/api/v1/auth', httponly=True,
                                secure=accounts.settings.cookie_secure, samesite='strict')
@@ -457,6 +470,7 @@ def create_planner_router(accounts, ai_client):
 
     @router.get('/me/export', tags=['Аккаунты'])
     def export(db: DB, owner: Owner):
+        lock_planner(db, owner)
         profile = accounts.public(UserRepository(db).get(owner))
         return export_account(db, accounts.settings.attachment_path, owner, profile)
 
@@ -473,33 +487,51 @@ def create_planner_router(accounts, ai_client):
         return download(db, accounts.settings.attachment_path, owner, file_id)
 
     @router.delete('/files/{file_id}', status_code=204, tags=['Файлы'])
-    def remove_file(file_id: UUID, db: DB, owner: Owner):
-        return delete_record(db, 'file_attachments', owner, file_id)
+    def remove_file(file_id: UUID, db: DB, owner: Owner, background: BackgroundTasks):
+        response = delete_record(db, 'file_attachments', owner, file_id)
+        background.add_task(cleanup_files, accounts.engine, accounts.settings.attachment_path)
+        return response
 
     @router.get('/offline-snapshot', tags=['Календарь'])
     def snapshot(db: DB, owner: Owner, days: Annotated[int, Query(ge=1, le=358)] = 28):
-        now = datetime.now(ZoneInfo(UserRepository(db).get(owner).timezone))
+        zone = UserRepository(db).get(owner).timezone
+        lock_planner(db, owner)
+        now = datetime.now(ZoneInfo(zone))
         start = datetime.combine(now.date() - timedelta(days=7), time.min, now.tzinfo)
         end = datetime.combine(now.date() + timedelta(days=days + 1), time.min, now.tzinfo)
-        return dict(generatedAt=now, calendarFrom=start.date(), calendarUntil=(end - timedelta(days=1)).date(),
-                    categories=categories(db, owner), goals=goals(db, owner),
+        return dict(accountId=owner, timezone=zone, generatedAt=now, calendarFrom=start.date(),
+                    calendarUntil=(end - timedelta(days=1)).date(), categories=categories(db, owner),
                     tasks=tasks(db, owner), calendar=calendar_data(db, owner, start, end))
 
     @router.get('/assignments', tags=['Календарь'])
     def assignments(db: DB, owner: Owner):
         rows = db.execute(text("""
-            SELECT * FROM planner.academic_assignments WHERE user_id=:owner ORDER BY deadline NULLS LAST, id
+            SELECT a.* FROM planner.academic_assignments AS a WHERE a.user_id=:owner AND NOT a.is_done
+              AND NOT EXISTS (
+                  SELECT 1 FROM planner.tasks AS t WHERE t.user_id=a.user_id
+                  AND t.orioks_event_key=a.external_id AND t.status='DONE'
+              )
+            ORDER BY a.deadline NULLS LAST, a.id
         """), dict(owner=owner)).mappings()
         return [row_json(row) for row in rows]
 
     @router.get('/workload', tags=['Календарь'])
     def workload(db: DB, owner: Owner, start: Annotated[date | None, Query(alias='from')] = None,
                  weeks: Annotated[int, Query(ge=1, le=12)] = 4):
+        zone = ZoneInfo(UserRepository(db).get(owner).timezone)
         if start is None:
-            start = datetime.now(ZoneInfo(UserRepository(db).get(owner).timezone)).date()
+            start = datetime.now(zone).date()
         rows = db.execute(text('SELECT * FROM planner.workload_by_week(:owner, :start, :weeks)'),
-                          dict(owner=owner, start=start, weeks=weeks)).mappings()
-        return {'weeks': [row_json(row) for row in rows]}
+                          dict(owner=owner, start=start, weeks=weeks)).mappings().all()
+        overdue_tasks = db.scalar(text("""
+            SELECT count(*) FROM planner.tasks WHERE user_id=:owner AND planner.task_is_overdue(deadline, status)
+        """), {'owner': owner})
+        deadlines = [item['deadline'] for item in assignments(db, owner) if item['deadline']]
+        civil_dates = [deadline.astimezone(zone).date() for deadline in deadlines]
+        now = datetime.now(timezone.utc)
+        return {'weeks': [row_json(row) | {'assignmentsDue': sum(row['week_start'] <= day < row['week_start'] + timedelta(days=7)
+                                                               for day in civil_dates)} for row in rows],
+                'overdueTasks': overdue_tasks, 'overdueAssignments': sum(deadline < now for deadline in deadlines)}
 
     @router.get('/dashboard', tags=['Задачи'])
     def dashboard(db: DB, owner: Owner):

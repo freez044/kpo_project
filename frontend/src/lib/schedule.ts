@@ -39,7 +39,7 @@ export function planningWindow(from: string, until: string, timezone: string): P
   return { windowFrom, windowUntil };
 }
 
-type CalendarRow = CalendarEntry & { kind: 'task' | 'event' | 'lesson'; room?: string | null };
+export type CalendarRow = CalendarEntry & { kind: 'task' | 'event' | 'lesson'; room?: string | null; taskId?: string; description?: string | null };
 
 export function calendarRows(data: CalendarData): CalendarRow[] {
   return [

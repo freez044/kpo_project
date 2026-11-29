@@ -80,7 +80,9 @@ export function zonedToIso(local: string, tz: string): string {
   // Если между догадкой и результатом сменился сдвиг (переход на летнее время), уточняем.
   const corrected = guess - offsetMs(result, tz);
   if (corrected !== result) result = corrected;
-  return new Date(result).toISOString();
+  const iso = new Date(result).toISOString();
+  if (isoToZonedInput(iso, tz) !== local) throw new Error('Выберите существующее время в часовом поясе профиля.');
+  return iso;
 }
 
 /** Момент API → значение datetime-local в часовом поясе профиля. */

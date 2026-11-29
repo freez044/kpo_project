@@ -1,20 +1,23 @@
 """Attachment storage, download and account export for PostgreSQL."""
 import hashlib
-import io
+import os
 import zipfile
 from pathlib import Path
+from tempfile import TemporaryFile
 from uuid import UUID, uuid4
 
 from fastapi import UploadFile
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
-from app.accounts import AccountError, DATA_DIR
+from app.accounts import AccountError
+from app.attachment_types import validated_mime
 from app.db.errors import NotFoundError, guarded_write
+from app.request_logging import logger
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
-MAX_EXPORT_BYTES = 100 * 1024 * 1024
 
 
 def file_path(storage_root: Path, key: str) -> Path:
@@ -28,12 +31,17 @@ def attach(db, storage_root, owner, parent_id, parent, file: UploadFile):
     name = (file.filename or '').replace('\\', '/').rsplit('/', 1)[-1].strip()
     if not name or len(name) > 255 or any(ord(char) < 32 for char in name):
         raise AccountError(422, 'VALIDATION_ERROR', 'Укажите корректное имя файла.')
+    if not db.scalar(text(f'SELECT 1 FROM planner.{parent}s WHERE id=:id AND user_id=:owner'),
+                     dict(id=parent_id, owner=owner)):
+        raise NotFoundError('Объект для вложения не найден')
     contents = file.file.read(MAX_FILE_BYTES + 1)
-    if not contents or len(contents) > MAX_FILE_BYTES:
-        raise AccountError(422, 'VALIDATION_ERROR', 'Размер файла должен быть от 1 байта до 10 МБ.')
+    if len(contents) > MAX_FILE_BYTES:
+        raise AccountError(413, 'FILE_TOO_LARGE', 'Размер файла превышает 10 МиБ.')
+    if not contents:
+        raise AccountError(422, 'VALIDATION_ERROR', 'Выберите непустой файл.')
     identifier = uuid4()
     key = identifier.hex
-    mime = (file.content_type or 'application/octet-stream')[:255]
+    mime = validated_mime(name, contents)
     with guarded_write(db):
         row = db.execute(text(f"""
             INSERT INTO planner.file_attachments
@@ -43,12 +51,16 @@ def attach(db, storage_root, owner, parent_id, parent, file: UploadFile):
         """), dict(id=identifier, owner=owner, parent=parent_id, name=name, mime=mime,
                    size=len(contents), key=key, digest=hashlib.sha256(contents).hexdigest())).mappings().one()
         path = file_path(storage_root, key)
+        created = False
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            with path.open('xb') as target:
+            descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
+            created = True
+            with os.fdopen(descriptor, 'wb') as target:
                 target.write(contents)
         except OSError as exc:
-            path.unlink(missing_ok=True)
+            if created:
+                path.unlink(missing_ok=True)
             raise AccountError(503, 'STORAGE_UNAVAILABLE', 'Не удалось сохранить файл.') from exc
         db.info.setdefault('uploaded_paths', []).append(path)
     return row
@@ -62,7 +74,7 @@ def download(db, storage_root, owner, file_id):
     if row is None:
         raise NotFoundError('Файл не найден')
     path = file_path(storage_root, row.storage_key)
-    if not path.is_file():
+    if path.is_symlink() or not path.is_file():
         raise AccountError(503, 'STORAGE_UNAVAILABLE', 'Файл недоступен.')
     return FileResponse(path, media_type='application/octet-stream', filename=row.original_name)
 
@@ -74,31 +86,48 @@ def export_account(db, storage_root, owner, profile):
               'academic_lessons', 'academic_assignments', 'ai_proposals', 'feedback')
     data = {'profile': profile}
     for table in tables:
-        rows = db.execute(text(f'SELECT * FROM planner.{table} WHERE user_id=:owner'),
+        condition = " AND status <> 'PENDING'" if table == 'ai_proposals' and not profile.aiHistoryEnabled else ''
+        rows = db.execute(text(f'SELECT * FROM planner.{table} WHERE user_id=:owner' + condition),
                           dict(owner=owner)).mappings()
         data[table] = [dict(row) for row in rows]
+    connection = db.execute(text("""
+        SELECT o.group_id, o.semester_start, o.last_sync_at, o.snapshot, p.settings
+        FROM planner.orioks_connections o LEFT JOIN planner.orioks_planning p USING (user_id)
+        WHERE o.user_id=:owner
+    """), {'owner': owner}).mappings().one_or_none()
+    data['orioks'] = dict(connection) if connection else None
 
     attachments = db.execute(text("""
         SELECT id, task_id, goal_id, original_name, mime_type, size_bytes, created_at, storage_key
         FROM planner.file_attachments WHERE user_id=:owner
     """), dict(owner=owner)).mappings().all()
-    if sum(row['size_bytes'] for row in attachments) > MAX_EXPORT_BYTES:
-        raise AccountError(422, 'EXPORT_TOO_LARGE', 'Объём вложений превышает 100 МБ.')
     data['files'] = []
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
-        for record in attachments:
-            metadata = dict(record)
-            path = file_path(storage_root, metadata.pop('storage_key'))
-            metadata['archivePath'] = f"files/{metadata['id']}"
-            try:
+    buffer = TemporaryFile('w+b')
+    try:
+        with zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+            for record in attachments:
+                metadata = dict(record)
+                path = file_path(storage_root, metadata.pop('storage_key'))
+                metadata['archivePath'] = f"files/{metadata['id']}"
+                if path.is_symlink() or not path.is_file():
+                    raise OSError('Attachment is unavailable')
                 archive.write(path, metadata['archivePath'])
-            except OSError as exc:
-                raise AccountError(503, 'STORAGE_UNAVAILABLE', 'Вложение недоступно для выгрузки.') from exc
-            data['files'].append(metadata)
-        archive.writestr('planner.json', json.dumps(jsonable_encoder(data), ensure_ascii=False))
-    return Response(buffer.getvalue(), media_type='application/zip',
-                    headers={'Content-Disposition': 'attachment; filename="planner.zip"'})
+                data['files'].append(metadata)
+            archive.writestr('planner.json', json.dumps(jsonable_encoder(data), ensure_ascii=False))
+        buffer.seek(0)
+    except BaseException as exc:
+        buffer.close()
+        if isinstance(exc, OSError):
+            raise AccountError(503, 'STORAGE_UNAVAILABLE', 'Файлы недоступны для выгрузки.') from exc
+        raise
+
+    def chunks():
+        with buffer:
+            while chunk := buffer.read(1024 * 1024):
+                yield chunk
+
+    return StreamingResponse(chunks(), media_type='application/zip',
+                             headers={'Content-Disposition': 'attachment; filename="planner.zip"'})
 
 
 def drain_file_queue(engine, storage_root: Path):
@@ -117,6 +146,13 @@ def drain_file_queue(engine, storage_root: Path):
             db.execute(text('DELETE FROM planner.file_deletion_queue WHERE storage_key=:key'), dict(key=key))
             count += 1
         return count
+
+
+def cleanup_files(engine, storage_root: Path):
+    try:
+        drain_file_queue(engine, storage_root)
+    except SQLAlchemyError:
+        logger.warning('Attachment cleanup will retry')
 
 
 if __name__ == '__main__':

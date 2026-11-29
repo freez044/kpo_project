@@ -40,6 +40,7 @@ export interface ProfilePatch {
   lastName?: string;
   studyGroup?: string | null;
   timezone?: string;
+  aiHistoryEnabled?: boolean;
 }
 
 export type PlannerStorage = 'local-sqlite' | 'postgresql';
@@ -89,6 +90,13 @@ export interface TaskCreateInput {
 export interface Goal {
   id: string;
   title: string;
+  description?: string;
+  status?: 'ACTIVE' | 'IN_HOLD' | 'COMPLETED' | 'CANCELLED';
+  deadline?: string | null;
+  durationMinutes?: number | null;
+  categoryId?: string | null;
 }
+
+export type GoalOptions = Omit<Goal, 'id' | 'title'>;
 
 export type TaskPatch = Partial<Omit<TaskCreateInput, 'title'>> & { title?: string };

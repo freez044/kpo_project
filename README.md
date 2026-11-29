@@ -27,7 +27,7 @@
 | Frontend | Вход, регистрация, профиль, задачи и цели. Категории, календарь и подтверждение предложений расписания подключены к PostgreSQL API |
 | ИИ-микросервис | Текстовые команды, декомпозиция, планирование, общая история и выгрузка. Planner API применяет изменения по подтверждению |
 | ОРИОКС | Подключение и подтверждённый импорт задач через отдельный HTTP-шлюз в PostgreSQL и SQLite. В PostgreSQL занятия ОРИОКС доступны в календаре и учитываются при ИИ-планировании |
-| Офлайн | PostgreSQL API отдаёт снимок. Браузерное хранилище по ТЗ v12 ещё предстоит подключить |
+| Офлайн | PostgreSQL API отдаёт снимок. Канбан и календарь доступны только для чтения из IndexedDB. Production-сборка сохраняет оболочку для перезагрузки без сети |
 
 ## Архитектура по ТЗ v12
 
@@ -51,7 +51,7 @@ UML-диаграммы и схема базы данных (`database/postgresql
 
 - **Backend:** Python 3.13+, FastAPI, Pydantic, Uvicorn; зависимости зафиксированы в `backend/uv.lock`, управление окружением — `uv`.
 - **Модуль браузерного хранилища:** TypeScript, Dexie, `dexie-export-import`.
-- **База данных:** PostgreSQL 15+, SQLAlchemy 2, Psycopg 3, Alembic; SQL-модель и миграции находятся в `database/postgresql` и `backend/migrations`.
+- **База данных:** PostgreSQL 16, SQLAlchemy 2, Psycopg 3, Alembic. SQL-модель и миграции находятся в `database/postgresql` и `backend/migrations`.
 - **Проектирование:** PlantUML.
 - **Интерфейс.** React и TypeScript.
 
@@ -94,6 +94,8 @@ UML-диаграммы и схема базы данных (`database/postgresql
 
 - [Техническое задание v12](docs/ТЗ_Adaptive_AI_Planner_v12.docx)
 - [Контракты: REST API, ошибки, ИИ-модуль, ОРИОКС](docs/contracts.md)
+- [Матрица соответствия ТЗ v12](docs/requirements-v12-matrix.md)
+- [Развёртывание, резервное копирование и приёмка](docs/deployment-v12.md)
 - [Актуальная UML-модель данных (PlantUML)](database/data_model.puml) ([PNG](database/data_model.png))
 - [Схема PostgreSQL по ТЗ v12](database/postgresql/README.md)
 - [Описание локального хранилища](docs/storage/README.md)

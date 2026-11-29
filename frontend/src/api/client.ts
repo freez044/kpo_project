@@ -8,6 +8,8 @@ import { mockFetch } from './mock/server';
 import type { AuthResult } from './types';
 
 const BASE = '/api/v1';
+export const CONNECTION_LOST = 'planner-connection-lost';
+export const PLANNER_CHANGED = 'planner-data-changed';
 
 /**
  * mock — ответы даёт src/api/mock/server.ts, сервер не нужен, данные не сохраняются;
@@ -47,7 +49,8 @@ export function onSessionLost(handler: (() => void) | null) {
 
 async function send(path: string, method: string, body: unknown, withToken: boolean, idempotencyKey?: string): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const form = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
   if (withToken && accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
   try {
@@ -55,9 +58,11 @@ async function send(path: string, method: string, body: unknown, withToken: bool
       method,
       headers,
       credentials: 'same-origin',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: form ? body : body === undefined ? undefined : JSON.stringify(body),
+      signal: ['/auth/refresh', '/auth/logout', '/health'].includes(path) ? AbortSignal.timeout(6000) : undefined,
     });
   } catch {
+    if (typeof window !== 'undefined' && API_MODE === 'real') window.dispatchEvent(new Event(CONNECTION_LOST));
     throw new ApiError(0, 'NETWORK_ERROR', 'Нет связи с сервером. Проверьте подключение.');
   }
 }
@@ -109,7 +114,12 @@ interface RequestOptions {
   idempotencyKey?: string;
 }
 
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export function connectionUnavailable(error: unknown) {
+  return error instanceof ApiError && (error.status === 0 || error.code === 'STORAGE_UNAVAILABLE' ||
+    (error.code === 'INTERNAL_ERROR' && [502, 503, 504].includes(error.status)));
+}
+
+export async function requestResponse(path: string, options: RequestOptions = {}): Promise<Response> {
   const { method = 'GET', body, auth = true, idempotencyKey } = options;
 
   let res = await send(path, method, body, auth, idempotencyKey);
@@ -123,12 +133,28 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       accessToken = null;
       // Выходим только если сервер отказал; при обрыве сети сеанс остаётся, можно повторить позже.
       if (refreshError instanceof ApiError && refreshError.status === 401) sessionLostHandler?.();
-      throw error;
+      throw connectionUnavailable(refreshError) ? refreshError : error;
     }
     res = await send(path, method, body, auth, idempotencyKey);
   }
 
-  if (!res.ok) throw await readError(res);
+  if (!res.ok) {
+    const error = await readError(res);
+    const plannerUnavailable = connectionUnavailable(error) &&
+      (error.code !== 'STORAGE_UNAVAILABLE' || ['/health', '/offline-snapshot'].includes(path));
+    if (typeof window !== 'undefined' && API_MODE === 'real' && plannerUnavailable) {
+      window.dispatchEvent(new Event(CONNECTION_LOST));
+    }
+    throw error;
+  }
+  if (typeof window !== 'undefined' && API_MODE === 'real' && method !== 'GET' && !path.startsWith('/auth/')) {
+    window.dispatchEvent(new Event(PLANNER_CHANGED));
+  }
+  return res;
+}
+
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await requestResponse(path, options);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }

@@ -1,4 +1,4 @@
-import type { PlannerStorage, Task, TaskPriority } from '../api/types';
+import type { PlannerStorage, Task, TaskPriority, TaskStatus } from '../api/types';
 import { addDays, dayKey } from '../lib/dates';
 
 export const PRIORITY_LABEL: Record<TaskPriority, string> = {
@@ -15,6 +15,11 @@ export const SECTION_LABEL: Record<TaskSection, string> = {
 };
 
 export const isOpen = (t: Task) => t.status !== 'DONE' && t.status !== 'CANCELLED';
+
+export const BOARD_COLUMNS: [TaskStatus, string][] = [
+  ['BACKLOG', 'Бэклог'], ['PLANNED', 'Запланированы'], ['IN_PROGRESS', 'В работе'],
+  ['IN_HOLD', 'Приостановлены'], ['DONE', 'Выполнены'], ['CANCELLED', 'Отменены'],
+];
 
 /** По сроку: ближайшие первыми, задачи без срока в конце. */
 export function byDeadline(a: Task, b: Task): number {
@@ -52,10 +57,11 @@ export function taskSection(task: Task, names?: Readonly<Record<string, string>>
 }
 
 export function matchesFilters(task: Task, view: TaskView, section: SectionFilter, tz: string,
-  categoryId = 'all', names?: Readonly<Record<string, string>>): boolean {
+  categoryId = 'all', names?: Readonly<Record<string, string>>, includeClosed = false): boolean {
   if (categoryId !== 'all' && (task.categoryId ?? 'none') !== categoryId) return false;
   if (section !== 'all' && taskSection(task, names) !== section) return false;
   if (view === 'done') return task.status === 'DONE';
+  if (view === 'all' && includeClosed) return true;
   if (!isOpen(task)) return false;
   if (view === 'all') return true;
   if (view === 'important') return task.priority === 'HIGH' || task.priority === 'URGENT';

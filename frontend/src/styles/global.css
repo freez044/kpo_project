@@ -120,3 +120,5 @@ h1 { font-size: 20px; }
 }
 .task-check:hover { border-color: var(--success); background: var(--accent-soft); }
 .task-time.overdue { color: var(--danger); }
+.attachment-panel { margin-block: 16px; }
+.attachment-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 8px; overflow-wrap: anywhere; }

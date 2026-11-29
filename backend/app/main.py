@@ -1,5 +1,6 @@
 #для запуска терминала: uv run uvicorn app.main:app --reload
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -30,6 +31,7 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
         from app.db.repositories.password_reset import PostgresPasswordResetStore
         from app.pg_accounts import PostgresAccounts
         from app.pg_orioks import PostgresOrioksPlanner, PostgresOrioksService
+        from app.routers.files import cleanup_files
 
         service = PostgresAccounts(settings, postgres_engine)
         resets = PasswordResetService(service, mailer, store=PostgresPasswordResetStore(postgres_engine))
@@ -47,13 +49,27 @@ def create_app(settings: AuthSettings | None = None, *, mailer=None, orioks_clie
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         service.initialize()
+        cleanup = None
         if postgres_engine is None:
             tasks.initialize()
             resets.initialize()
             orioks.initialize()
             planner.initialize()
             feedback.initialize()
-        yield
+        else:
+            async def cleanup_loop():
+                while True:
+                    await asyncio.sleep(30)
+                    await asyncio.to_thread(cleanup_files, postgres_engine, settings.attachment_path)
+
+            cleanup = asyncio.create_task(cleanup_loop())
+        try:
+            yield
+        finally:
+            if cleanup:
+                cleanup.cancel()
+                with suppress(asyncio.CancelledError):
+                    await cleanup
 
     app = FastAPI(title='Adaptive AI Planner', version='0.5.0', lifespan=lifespan)
     app.state.accounts = service

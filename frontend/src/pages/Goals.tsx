@@ -1,19 +1,33 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { Goal, Task } from '../api/types';
+import { goalDeletionPreview } from '../api/goals';
+import Attachments from '../components/Attachments';
 import Modal from '../components/Modal';
 import NewTaskModal from '../components/NewTaskModal';
 import TaskCard from '../components/TaskCard';
 import { useAuth } from '../auth/AuthContext';
 import { useGoals } from '../goals/GoalsContext';
 import { goalProgress } from '../goals/helpers';
+import { isoToZonedInput, zonedToIso } from '../lib/dates';
 import { useTasks } from '../tasks/TasksContext';
 import { taskSection } from '../tasks/helpers';
 import './Goals.css';
 
+const GOAL_STATUS = { ACTIVE: 'Активна', IN_HOLD: 'Приостановлена', COMPLETED: 'Достигнута', CANCELLED: 'Отменена' };
+
 function GoalEditor({ goal, onClose }: { goal: Goal | null; onClose: () => void }) {
   const { createGoal, renameGoal } = useGoals();
+  const { storage, categories } = useTasks();
+  const { user } = useAuth();
+  const zone = user?.timezone ?? 'Europe/Moscow';
   const [title, setTitle] = useState(goal?.title ?? '');
+  const [description, setDescription] = useState(goal?.description ?? '');
+  const [goalStatus, setGoalStatus] = useState<NonNullable<Goal['status']>>(goal?.status ?? 'ACTIVE');
+  const initialDeadline = goal?.deadline ? isoToZonedInput(goal.deadline, zone) : '';
+  const [deadline, setDeadline] = useState(initialDeadline);
+  const [duration, setDuration] = useState(goal?.durationMinutes?.toString() ?? '');
+  const [category, setCategory] = useState(goal?.categoryId ?? '');
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [error, setError] = useState('');
@@ -22,15 +36,29 @@ function GoalEditor({ goal, onClose }: { goal: Goal | null; onClose: () => void 
     if (pending.current || !title.trim()) return;
     pending.current = true; setBusy(true); setError('');
     try {
-      if (goal) await renameGoal(goal.id, title.trim());
-      else await createGoal(title.trim());
+      const options = storage === 'postgresql' ? { description, status: goalStatus,
+        deadline: deadline === initialDeadline ? goal?.deadline ?? null : deadline ? zonedToIso(deadline, zone) : null,
+        durationMinutes: duration ? Number(duration) : null, ...(categories ? { categoryId: category || null } : {}) } : undefined;
+      if (goal) await renameGoal(goal.id, title.trim(), options);
+      else await createGoal(title.trim(), options);
       onClose();
     } catch (err) { setError(err instanceof Error ? err.message : 'Не удалось сохранить цель.'); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <Modal open title={goal ? 'Переименовать цель' : 'Новая цель'} onClose={() => { if (!pending.current) onClose(); }}>
+  return <Modal open title={goal ? 'Изменить цель' : 'Новая цель'} onClose={() => { if (!pending.current) onClose(); }}>
     <form onSubmit={save}>
       <div className="field"><label htmlFor="goal-title">Название</label><input id="goal-title" autoFocus required maxLength={200} disabled={busy} value={title} onChange={event => setTitle(event.target.value)} /></div>
+      {storage === 'postgresql' && <>
+        <label className="field">Описание<textarea maxLength={10000} rows={3} disabled={busy} value={description} onChange={e => setDescription(e.target.value)} /></label>
+        <label className="field">Статус<select disabled={busy} value={goalStatus} onChange={e => setGoalStatus(e.target.value as NonNullable<Goal['status']>)}>
+          {Object.entries(GOAL_STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></label>
+        <label className="field">Срок<input type="datetime-local" disabled={busy} value={deadline} onChange={e => setDeadline(e.target.value)} /></label>
+        <label className="field">Длительность, минуты<input type="number" min={1} max={2147483647} disabled={busy} value={duration} onChange={e => setDuration(e.target.value)} /></label>
+        <label className="field">Категория<select disabled={busy || !categories} value={category} onChange={e => setCategory(e.target.value)}>
+          <option value="">Без категории</option>{categories?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>
+      </>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="goal-actions"><button className="btn btn-primary" disabled={busy || !title.trim()}>{busy ? 'Сохраняем…' : 'Сохранить'}</button><button className="btn" type="button" disabled={busy} onClick={onClose}>Отмена</button></div>
     </form>
@@ -53,8 +81,9 @@ export default function Goals() {
   const { user } = useAuth();
   const timezone = user?.timezone ?? 'Europe/Moscow';
   const { goals, loadError, reload, removeGoal } = useGoals();
-  const { tasks, loadError: tasksError, reload: reloadTasks, updateTask, storage } = useTasks();
-  const [editor, setEditor] = useState<{ goal: Goal | null } | null>(null);
+  const { tasks, loadError: tasksError, reload: reloadTasks, updateTask, storage, categoryNames } = useTasks();
+  const [params, setParams] = useSearchParams();
+  const [editor, setEditor] = useState<{ goal: Goal | null } | null>(() => params.has('new') ? { goal: null } : null);
   const [deleting, setDeleting] = useState<Goal | null>(null);
   const [creatingTaskFor, setCreatingTaskFor] = useState<string | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -62,6 +91,8 @@ export default function Goals() {
   const pending = useRef(false);
   const [error, setError] = useState('');
   const [deleteError, setDeleteError] = useState('');
+  const [deletion, setDeletion] = useState<{ tasksDetached: number; files: number } | null>(null);
+  const [opened, setOpened] = useState<Set<string>>(new Set());
   const available = (tasks ?? []).filter(task => !task.goalId);
 
   async function run(action: () => Promise<unknown>, report: (value: string) => void = setError) {
@@ -80,10 +111,21 @@ export default function Goals() {
     {error && <p className="form-error" role="alert">{error}</p>}
     {goals === null ? !loadError && <p className="empty">Загрузка целей…</p> : goals.length === 0 ? <section className="card"><p className="empty">Целей пока нет. Создайте первую и добавьте задачи, которые помогут её достичь.</p></section> : <div className="goals-list">{goals.map(goal => {
       const progress = tasks ? goalProgress(tasks, goal.id) : null;
-      return <details className="card goal-card" key={goal.id}>
+      return <details className="card goal-card" key={goal.id} onToggle={event => {
+        const open = event.currentTarget.open;
+        setOpened(previous => { const next = new Set(previous); if (open) next.add(goal.id); else next.delete(goal.id); return next; });
+      }}>
         <summary><span className="goal-heading">{goal.title}</span><span className="muted">{progress ? `${progress.done} из ${progress.total} (${progress.percent}%)` : 'Загрузка задач…'}</span></summary>
         {progress && <progress className="goal-progress" max={100} value={progress.percent} aria-label={`Прогресс цели ${goal.title}`} />}
-        <div className="goal-actions"><button className="btn btn-small" disabled={busy} onClick={() => setEditor({ goal })}>Переименовать</button><button className="btn btn-small" disabled={busy} onClick={() => { setDeleteError(''); setDeleting(goal); }}>Удалить цель</button></div>
+        {goal.description && <p style={{ whiteSpace: 'pre-wrap' }}>{goal.description}</p>}
+        {goal.status && <p className="muted">{GOAL_STATUS[goal.status]}{goal.categoryId && categoryNames[goal.categoryId] ? ` · ${categoryNames[goal.categoryId]}` : ''}
+          {goal.deadline && ` · до ${new Date(goal.deadline).toLocaleString('ru-RU', { timeZone: timezone })}`}
+          {goal.durationMinutes && ` · ${goal.durationMinutes} мин.`}</p>}
+        <div className="goal-actions"><button className="btn btn-small" disabled={busy} onClick={() => setEditor({ goal })}>{storage === 'postgresql' ? 'Изменить цель' : 'Переименовать'}</button>
+          <button className="btn btn-small" disabled={busy} onClick={() => void run(async () => {
+            setDeletion(storage === 'postgresql' ? await goalDeletionPreview(goal.id) : null);
+            setDeleteError(''); setDeleting(goal);
+          })}>Удалить цель</button></div>
         {progress && (progress.linked.length ? <ul className="task-list">{progress.linked.map(task => <li className="goal-task" key={task.id}>
           <ul className="task-list"><TaskCard task={task} timezone={timezone} showDate busy={busy} onEdit={() => setEditingTask(task)} onToggle={() => void run(() => updateTask(task.id, { status: task.status === 'DONE' ? 'BACKLOG' : 'DONE' }))} /></ul>
           {task.status === 'CANCELLED' && <span className="muted">Отменена — не учитывается в прогрессе</span>}
@@ -95,11 +137,16 @@ export default function Goals() {
         <div className="field"><label htmlFor={`goal-task-${goal.id}`}>Добавить существующую задачу</label><select id={`goal-task-${goal.id}`} value="" disabled={busy || tasks === null || available.length === 0} onChange={event => { if (event.target.value) void run(() => updateTask(event.target.value, { goalId: goal.id })); }}>
           <option value="">{available.length ? 'Выбрать задачу' : 'Нет задач без цели'}</option>{available.map(task => <option key={task.id} value={task.id}>{task.title}</option>)}
         </select></div>
+        {storage === 'postgresql' && opened.has(goal.id) && <Attachments kind="goals" id={goal.id} />}
       </details>;
     })}</div>}
-    {editor && <GoalEditor goal={editor.goal} onClose={() => setEditor(null)} />}
+    {editor && <GoalEditor goal={editor.goal} onClose={() => {
+      setEditor(null);
+      if (params.has('new')) setParams({}, { replace: true });
+    }} />}
     {deleting && <Modal open title="Удалить цель?" onClose={() => { if (!pending.current) setDeleting(null); }}>
       <p>Цель «{deleting.title}» будет удалена. Все связанные задачи останутся в планировщике без цели.</p>
+      {deletion && <p>Файлов цели будет удалено {deletion.files}. Задач без привязки к цели останется {deletion.tasksDetached}.</p>}
       {deleteError && <p className="form-error" role="alert">{deleteError}</p>}
       <div className="goal-actions"><button className="btn" disabled={busy} onClick={() => setDeleting(null)}>Отмена</button><button className="btn btn-primary" disabled={busy} onClick={() => void run(async () => { await removeGoal(deleting.id); setDeleting(null); }, setDeleteError)}>{busy ? 'Удаляем…' : 'Удалить цель'}</button></div>
     </Modal>}

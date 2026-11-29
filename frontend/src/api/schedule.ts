@@ -15,6 +15,17 @@ export interface CalendarData {
   scheduleItems: ScheduleItem[];
   events: (CalendarEntry & { description: string | null })[];
   lessons: (CalendarEntry & { room: string | null })[];
+  overlaps?: { firstId: string; secondId: string; overlapStart: string; overlapEnd: string }[];
+}
+
+export interface CalendarInput { title: string; startAt: string; endAt: string; description?: string; taskId?: string; }
+export function saveCalendarEntry(kind: 'event' | 'task', value: CalendarInput, id?: string) {
+  const route = kind === 'event' ? '/calendar-events' : '/schedule-items';
+  return request<CalendarEntry>(id ? `${route}/${encodeURIComponent(id)}` : route, { body: value, method: id ? 'PATCH' : 'POST' });
+}
+export function removeCalendarEntry(kind: 'event' | 'task', id: string) {
+  const route = kind === 'event' ? '/calendar-events' : '/schedule-items';
+  return request<void>(`${route}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export interface PlanningWindow {

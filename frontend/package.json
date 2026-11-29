@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test:goals": "node tests/goals.mjs",
     "test:schedule": "node --test tests/schedule.mjs",
-    "test:schedule-browser": "node tests/schedule-browser.mjs"
+    "test:schedule-browser": "node tests/schedule-browser.mjs",
+    "test:acceptance-browser": "node tests/acceptance-browser.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

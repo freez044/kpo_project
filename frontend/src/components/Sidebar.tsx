@@ -5,6 +5,8 @@ const links = [
   { to: '/', label: 'Главная', end: true },
   { to: '/tasks', label: 'Задачи', end: false },
   { to: '/goals', label: 'Цели', end: false },
+  { to: '/categories', label: 'Категории', end: false },
+  { to: '/notes', label: 'Заметки', end: false },
   { to: '/calendar', label: 'Календарь', end: false },
   { to: '/assistant', label: 'AI-помощник', end: false },
   { to: '/analytics', label: 'Аналитика', end: false },

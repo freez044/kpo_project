@@ -15,6 +15,8 @@ import Feedback from './pages/Feedback';
 import PasswordRecovery from './pages/PasswordRecovery';
 import OrioksPage from './pages/OrioksPage';
 import Goals from './pages/Goals';
+import Notes from './pages/Notes';
+import Categories from './pages/Categories';
 import { GoalsProvider } from './goals/GoalsContext';
 import { useAuth } from './auth/AuthContext';
 
@@ -52,6 +54,8 @@ export default function App() {
           <Route index element={<Dashboard />} />
           <Route path="tasks" element={<Tasks />} />
           <Route path="goals" element={<Goals />} />
+          <Route path="notes" element={<Notes />} />
+          <Route path="categories" element={<Categories />} />
           <Route path="calendar" element={<Calendar />} />
           <Route path="assistant" element={<Assistant />} />
           <Route path="analytics" element={<Analytics />} />

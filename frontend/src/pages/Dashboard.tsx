@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import NewTaskModal from '../components/NewTaskModal';
 import type { NewTaskDefaults } from '../components/NewTaskModal';
 import TaskCard from '../components/TaskCard';
@@ -17,6 +18,7 @@ import { byDeadline, isOpen } from '../tasks/helpers';
 import { useTasks } from '../tasks/TasksContext';
 import './Dashboard.css';
 import { GoalsSummary } from './Goals';
+import StudySummary, { TodayPlan } from './StudySummary';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
@@ -52,7 +54,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const tz = user?.timezone ?? 'Europe/Moscow';
 
-  const { tasks, loadError, reload, updateTask } = useTasks();
+  const { tasks, loadError, reload, updateTask, storage } = useTasks();
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   // блок, для которого открыто окно «Новая задача» (null — окно закрыто)
@@ -155,6 +157,12 @@ export default function Dashboard() {
     <div className="dashboard-grid">
       {/* левая колонка: блоки задач */}
       <div className="tasks-column">
+        <div className="schedule-buttons">
+          <Link className="btn btn-small" to="/tasks">Канбан-доска</Link>
+          <Link className="btn btn-small" to="/calendar">Календарь</Link>
+          <Link className="btn btn-small" to="/goals?new=1">Создать цель</Link>
+        </div>
+        {storage === 'postgresql' && <TodayPlan timezone={tz} />}
         {actionError && <p className="form-error">{actionError}</p>}
         {visibleBlocks.map((block) => (
           <section className="card" key={block.key}>
@@ -189,6 +197,7 @@ export default function Dashboard() {
       {/* правая колонка: график + мини-календарь */}
       <div className="side-column">
         <GoalsSummary />
+        {storage === 'postgresql' && <StudySummary timezone={tz} />}
         <section className="card">
           <div className="card-header">
             <h3>Загруженность на неделю</h3>

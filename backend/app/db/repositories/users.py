@@ -9,7 +9,7 @@ from app.db.models import User
 from app.db.repositories._base import Repository, checked_fields
 
 _PROFILE = frozenset({
-    'first_name', 'last_name', 'study_group', 'timezone', 'ai_history_enabled', 'password_hash',
+    'first_name', 'last_name', 'study_group', 'timezone', 'ai_history_enabled', 'password_hash', 'email',
 })
 _CREATABLE = _PROFILE | {'email'}
 

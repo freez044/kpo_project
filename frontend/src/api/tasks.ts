@@ -19,3 +19,8 @@ export const updateTask = (id: string, patch: TaskPatch) =>
   request<Task>(`/tasks/${id}`, { method: 'PATCH', body: patch });
 
 export const deleteTask = (id: string) => request<void>(`/tasks/${id}`, { method: 'DELETE' });
+export const taskDeletionPreview = (id: string) => request<{scheduleItems: number; files: number}>(`/tasks/${id}/deletion-preview`);
+export const saveCategory = (name: string, color: string | null, id?: string) => request<Category>(id ? `/categories/${id}` : '/categories', {
+  method: id ? 'PATCH' : 'POST', body: { name, color },
+});
+export const deleteCategory = (id: string) => request<void>(`/categories/${id}`, { method: 'DELETE' });

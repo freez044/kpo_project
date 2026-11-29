@@ -13,6 +13,7 @@ interface Props {
   /** Нажатие на кружок: выполнить задачу или вернуть выполненную в работу. */
   onToggle?: () => void;
   onEdit?: () => void;
+  onDragStart?: React.DragEventHandler<HTMLLIElement>;
 }
 
 function deadlineText(task: Task, tz: string, showDate: boolean): string {
@@ -26,9 +27,13 @@ function deadlineText(task: Task, tz: string, showDate: boolean): string {
  * слева цвет раздела (синий — учебная, жёлтый — моя), справа цвет важности.
  * Цвета продублированы подписями, чтобы смысл не зависел только от цвета.
  */
-export default function TaskCard({ task, timezone, showDate, busy, onToggle, onEdit }: Props) {
-  const done = task.status === 'DONE';
+export default function TaskCard(props: Props) {
   const { categoryNames } = useTasks();
+  return <TaskCardContent {...props} categoryNames={categoryNames} />;
+}
+
+export function TaskCardContent({ task, timezone, showDate, busy, onToggle, onEdit, onDragStart, categoryNames }: Props & { categoryNames: Readonly<Record<string, string>> }) {
+  const done = task.status === 'DONE';
   const section = taskSection(task, categoryNames);
   const classes = [
     'task-card',
@@ -38,7 +43,7 @@ export default function TaskCard({ task, timezone, showDate, busy, onToggle, onE
   ].join(' ');
 
   return (
-    <li className={classes}>
+    <li className={classes} draggable={Boolean(onDragStart)} onDragStart={onDragStart}>
       {onToggle && (
         <button
           className={done ? 'task-check checked' : 'task-check'}
@@ -58,6 +63,8 @@ export default function TaskCard({ task, timezone, showDate, busy, onToggle, onE
           </span>
         </span>
         {task.orioks?.reason && <span className="task-card-meta">{task.orioks.reason}</span>}
+        {onEdit && task.durationMinutes === null && <span className="task-card-meta">Укажите длительность</span>}
+        {onEdit && !task.deadline && <span className="task-card-meta">Укажите срок</span>}
         {onEdit && <button type="button" className="task-edit" onClick={onEdit}>Изменить</button>}
       </div>
     </li>

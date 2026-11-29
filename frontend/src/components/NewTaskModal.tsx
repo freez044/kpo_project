@@ -7,6 +7,7 @@ import type { TaskSection } from '../tasks/helpers';
 import { isoToZonedInput, zonedToIso } from '../lib/dates';
 import { useTasks } from '../tasks/TasksContext';
 import { useGoals } from '../goals/GoalsContext';
+import Attachments from './Attachments';
 import './NewTaskModal.css';
 
 export interface NewTaskDefaults {
@@ -28,13 +29,14 @@ interface Props {
   onCreated?: (task: Task) => void;
   task?: Task;
   onSaved?: (task: Task) => void;
+  onDelete?: () => Promise<void>;
 }
 
-export default function NewTaskModal({ open, title, timezone, defaults, onClose, onCreated, task, onSaved }: Props) {
+export default function NewTaskModal({ open, title, timezone, defaults, onClose, onCreated, task, onSaved, onDelete }: Props) {
   // Форма внутри Modal: пока окно закрыто, она не смонтирована, поэтому поля каждый раз начинаются заново.
   return (
     <Modal open={open} title={title} onClose={onClose}>
-      <NewTaskForm timezone={timezone} defaults={defaults} onClose={onClose} onCreated={onCreated} task={task} onSaved={onSaved} />
+      <NewTaskForm timezone={timezone} defaults={defaults} onClose={onClose} onCreated={onCreated} task={task} onSaved={onSaved} onDelete={onDelete} />
     </Modal>
   );
 }
@@ -51,7 +53,8 @@ function NewTaskForm({
   onCreated,
   task,
   onSaved,
-}: Pick<Props, 'timezone' | 'defaults' | 'onClose' | 'onCreated' | 'task' | 'onSaved'>) {
+  onDelete,
+}: Pick<Props, 'timezone' | 'defaults' | 'onClose' | 'onCreated' | 'task' | 'onSaved' | 'onDelete'>) {
   const { createTask, updateTask, storage, storageError, reloadStorage, categories, categoriesError, reloadCategories } = useTasks();
   const { goals, loadError: goalsError, reload: reloadGoals } = useGoals();
   const [goalId, setGoalId] = useState(task?.goalId ?? defaults.goalId ?? '');
@@ -194,11 +197,18 @@ function NewTaskForm({
           onChange={(e) => setDeadline(e.target.value)}
         />
       </div>
+      {isPostgres && task && <Attachments kind="tasks" id={task.id} />}
       {error && <p className="form-error">{error}</p>}
       {storageError && <p className="form-error" role="alert">{storageError} <button type="button" className="btn btn-small" onClick={() => void reloadStorage()}>Повторить</button></p>}
       <button type="submit" className="btn btn-primary btn-block" disabled={busy || storage === null}>
         {busy ? 'Сохраняем…' : task ? 'Сохранить' : 'Добавить'}
       </button>
+      {onDelete && <button type="button" className="btn btn-small" disabled={busy} onClick={async () => {
+        setBusy(true); setError(null);
+        try { await onDelete(); }
+        catch (err) { setError(err instanceof Error ? err.message : 'Не удалось удалить задачу.'); }
+        finally { setBusy(false); }
+      }}>Удалить задачу</button>}
     </form>
   );
 }
