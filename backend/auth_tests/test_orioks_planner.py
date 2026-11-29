@@ -4,7 +4,8 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 from app.main import create_app
-from app.orioks_planner import OrioksPlanner, PlannerSettings, Rule, MOSCOW
+from app.orioks_planner import OrioksPlanner, PlannerSettings, Rule, MOSCOW, resolved_schedule
+from app.orioks import Snapshot
 from test_accounts import settings, register, bearer
 from test_orioks import FakeOrioks, connect
 
@@ -201,3 +202,138 @@ def test_all_planning_routes_require_login(settings):
         assert client.get('/api/v1/orioks/planning').status_code == 401
         assert client.post('/api/v1/orioks/planning/preview', json={}).status_code == 401
         assert client.post('/api/v1/orioks/planning/schedule', json={}).status_code == 401
+
+
+def test_missing_schedule_is_actionable_and_loading_it_restores_dates(planning):
+    client, _, _ = planning
+    response = client.put('/api/v1/orioks/planning', json={
+        'semesterStart': '2026-09-07', 'semesterEnd': '2026-12-31',
+        'rules': [{'disciplineId': 42}],
+    })
+    assert response.status_code == 200
+    assert response.json()['schedule'] is None
+    response = client.post('/api/v1/orioks/planning/preview', json={})
+    assert response.status_code == 409
+    assert response.json()['error']['code'] == 'ORIOKS_SCHEDULE_REQUIRED'
+    assert client.post('/api/v1/orioks/planning/schedule', json={}).status_code == 200
+    response = client.post('/api/v1/orioks/planning/preview', json={})
+    assert response.status_code == 200
+    assert response.json()['items'][0]['plannedDate'] == '2026-09-16'
+    assert response.json()['items'][0]['deadline']
+
+
+def test_semester_mismatch_is_not_reported_as_successful_empty_dates(planning):
+    client, _, _ = planning
+    setup(client)
+    response = client.put('/api/v1/orioks/planning', json={
+        'semesterStart': '2026-09-02', 'semesterEnd': '2026-12-31',
+        'rules': [{'disciplineId': 42}],
+    })
+    assert response.status_code == 200
+    response = client.post('/api/v1/orioks/planning/preview', json={})
+    assert response.status_code == 409
+    assert response.json()['error']['code'] == 'ORIOKS_SEMESTER_MISMATCH'
+
+
+def test_manual_rules_calculate_without_downloaded_schedule(planning):
+    client, _, _ = planning
+    response = client.put('/api/v1/orioks/planning', json={
+        'semesterStart': '2026-09-07', 'semesterEnd': '2026-12-31',
+        'rules': [{'disciplineId': 42, 'mode': 'manual',
+                   'firstLabDate': '2026-09-16', 'startTime': '09:00',
+                   'endTime': '12:10', 'intervalWeeks': 2}],
+    })
+    assert response.status_code == 200
+    assert response.json()['schedule'] is None
+    response = client.post('/api/v1/orioks/planning/preview', json={})
+    assert response.status_code == 200
+    item = response.json()['items'][0]
+    assert item['plannedDate'] == '2026-09-16'
+    assert datetime.fromisoformat(item['deadline']).date() == date(2026, 9, 30)
+
+
+def test_cached_pair_count_annotation_matches_and_preview_still_applies(planning):
+    client, _, user_id = planning
+    setup(client)
+    with client.app.state.accounts.transaction() as db:
+        row = db.execute('SELECT schedule FROM orioks_planning WHERE user_id=?', (user_id,)).fetchone()
+        schedule = json.loads(row[0])
+        schedule['scheduleNames'] = ['Базы данных (4 пары)']
+        for slot in schedule['slots']:
+            slot.update(scheduleName='Базы данных (4 пары)', disciplineId=None)
+        db.execute('UPDATE orioks_planning SET schedule=? WHERE user_id=?', (json.dumps(schedule), user_id))
+    assert client.get('/api/v1/orioks/planning').json()['schedule']['matchedSubjectIds'] == [42]
+    preview = client.post('/api/v1/orioks/planning/preview', json={}).json()
+    assert preview['items'][0]['plannedDate'] == '2026-09-16'
+    assert preview['items'][0]['deadline']
+    assert apply(client, preview).json()['createdCount'] == 1
+
+
+def test_pair_count_matching_never_guesses_ambiguous_subject():
+    snapshot = Snapshot.model_validate({'student': {'full_name':'Test','group':'Test'}, 'syncedAt':'test', 'disciplines': [
+        {'id':1,'name':'Базы данных','max_grade':100},
+        {'id':2,'name':'Базы данных (4 пары)','max_grade':100}]})
+    schedule = {'slots':[{'disciplineId':None,'scheduleName':'Базы данных (4 пары)','pair':1,'end':'10:30:00'}], 'scheduleNames':['Базы данных (4 пары)']}
+    result = resolved_schedule(snapshot, schedule)
+    assert result['matchedSubjectIds'] == []
+    assert result['slots'][0]['disciplineId'] is None
+    assert schedule['slots'][0]['disciplineId'] is None
+
+
+def test_single_cached_pair_reports_missing_block_without_inventing_deadline(planning):
+    client, _, user_id = planning
+    setup(client)
+    with client.app.state.accounts.transaction() as db:
+        schedule = json.loads(db.execute('SELECT schedule FROM orioks_planning WHERE user_id=?', (user_id,)).fetchone()[0])
+        schedule['slots'] = [slot for slot in schedule['slots'] if slot['pair'] == 1]
+        db.execute('UPDATE orioks_planning SET schedule=? WHERE user_id=?', (json.dumps(schedule), user_id))
+    item = client.post('/api/v1/orioks/planning/preview', json={}).json()['items'][0]
+    assert item['plannedDate'] is None and item['deadline'] is None
+    assert 'двух последовательных пар' in item['reason']
+
+
+def test_single_row_with_explicit_duration_restores_previous_calculation(planning):
+    client, _, user_id = planning
+    setup(client)
+    with client.app.state.accounts.transaction() as db:
+        schedule = json.loads(db.execute('SELECT schedule FROM orioks_planning WHERE user_id=?', (user_id,)).fetchone()[0])
+        schedule['slots'] = [dict(slot, disciplineId=None, scheduleName='Базы данных (4 пары)') for slot in schedule['slots'] if slot['pair']==1]
+        schedule['scheduleNames'] = ['Базы данных (4 пары)']
+        schedule['timetable'] = {'4':['14:30','16:00']}
+        db.execute('UPDATE orioks_planning SET schedule=? WHERE user_id=?', (json.dumps(schedule), user_id))
+    preview = client.post('/api/v1/orioks/planning/preview', json={}).json()
+    item = preview['items'][0]
+    assert datetime.fromisoformat(item['plannedDueAt']) == datetime(2026,9,16,16,0,tzinfo=MOSCOW)
+    assert datetime.fromisoformat(item['deadline']) == datetime(2026,9,30,16,0,tzinfo=MOSCOW)
+    assert item['deadlineSource'] == 'SCHEDULE_RULE'
+    assert apply(client, preview).status_code == 200
+
+
+def test_unavailable_duration_end_is_explicitly_an_estimate(planning):
+    client, _, user_id = planning
+    setup(client)
+    with client.app.state.accounts.transaction() as db:
+        schedule = json.loads(db.execute('SELECT schedule FROM orioks_planning WHERE user_id=?', (user_id,)).fetchone()[0])
+        schedule['slots'] = [dict(slot, disciplineId=None, scheduleName='Базы данных (6 пар)') for slot in schedule['slots'] if slot['pair']==1]
+        schedule['scheduleNames'] = ['Базы данных (6 пар)']
+        schedule['timetable'] = {}
+        db.execute('UPDATE orioks_planning SET schedule=? WHERE user_id=?', (json.dumps(schedule), user_id))
+    item = client.post('/api/v1/orioks/planning/preview', json={}).json()['items'][0]
+    assert item['deadlineSource'] == 'SCHEDULE_DAY_ESTIMATE'
+    assert datetime.fromisoformat(item['deadline']).time().isoformat() == '23:59:59'
+    assert 'оценка' in item['reason']
+
+
+def test_reference_week_uses_next_lab_and_other_events_are_labelled_estimates(planning):
+    client, _, user_id = planning
+    setup(client)
+    with client.app.state.accounts.transaction() as db:
+        snapshot = json.loads(db.execute('SELECT snapshot FROM orioks_connections WHERE user_id=?', (user_id,)).fetchone()[0])
+        snapshot['disciplines'][0]['events'][0]['week'] = 1
+        snapshot['disciplines'][0]['events'].append({'alias':'А/П.1','name':'Посещаемость','type':'Посещаемость','week':2,'max_grade':1})
+        db.execute('UPDATE orioks_connections SET snapshot=? WHERE user_id=?', (json.dumps(snapshot), user_id))
+    items = client.post('/api/v1/orioks/planning/preview', json={}).json()['items']
+    assert items[0]['plannedDate'] == '2026-09-16'
+    assert len(items) == 3
+    assert items[2]['deadlineSource'] == 'WEEK_ESTIMATE'
+    assert 'Оценка' in items[2]['reason']

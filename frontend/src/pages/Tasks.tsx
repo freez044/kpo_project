@@ -36,13 +36,14 @@ const EMPTY_TEXT: Record<TaskView, string> = {
 export default function Tasks() {
   const { user } = useAuth();
   const tz = user?.timezone ?? 'Europe/Moscow';
-  const { tasks, loadError, reload, updateTask } = useTasks();
+  const { tasks, loadError, reload, updateTask, removeTask } = useTasks();
 
   const [view, setView] = useState<TaskView>('all');
   const [section, setSection] = useState<SectionFilter>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Task | null>(null);
 
   const visible = useMemo(
     () => sortForView((tasks ?? []).filter((t) => matchesFilters(t, view, section, tz)), view),
@@ -78,6 +79,14 @@ export default function Tasks() {
     } finally {
       setBusyId(null);
     }
+  }
+
+  async function remove(task: Task) {
+    if (!window.confirm(`Удалить задачу «${task.title}»? Это действие нельзя отменить.`)) return;
+    setBusyId(task.id); setActionError(null);
+    try { await removeTask(task.id); setEditing(null); }
+    catch (err) { setActionError(err instanceof ApiError ? err.message : 'Не удалось удалить задачу'); }
+    finally { setBusyId(null); }
   }
 
   return (
@@ -152,6 +161,7 @@ export default function Tasks() {
                 showDate
                 busy={busyId === t.id}
                 onToggle={() => void toggle(t)}
+                onEdit={() => setEditing(t)}
               />
             ))}
           </ul>
@@ -166,6 +176,15 @@ export default function Tasks() {
         onClose={() => setModalOpen(false)}
         onCreated={handleCreated}
       />
+      <NewTaskModal
+        open={editing !== null}
+        title="Редактирование задачи"
+        timezone={tz}
+        defaults={{ priority: editing?.priority ?? 'MEDIUM', section: 'PERSONAL', deadline: '' }}
+        task={editing ?? undefined}
+        onClose={() => setEditing(null)}
+      />
+      {editing && <button className="btn" disabled={busyId === editing.id} onClick={() => void remove(editing)}>Удалить открытую задачу</button>}
     </div>
   );
 }

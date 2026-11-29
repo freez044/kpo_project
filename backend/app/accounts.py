@@ -92,6 +92,40 @@ class PublicUser(BaseModel):
     timezone: str
 
 
+class ProfilePatch(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    firstName: str | None = Field(default=None, min_length=1, max_length=100)
+    lastName: str | None = Field(default=None, min_length=1, max_length=100)
+    studyGroup: str | None = Field(default=None, max_length=50)
+    timezone: str | None = Field(default=None, max_length=64)
+
+    @field_validator('firstName', 'lastName', 'studyGroup', mode='before')
+    @classmethod
+    def trim_fields(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            if value == '':
+                return None
+        return value
+
+    @field_validator('firstName', 'lastName')
+    @classmethod
+    def names_required_when_present(cls, value):
+        if value is None:
+            raise ValueError('Поле не может быть пустым')
+        return value
+
+    @field_validator('timezone')
+    @classmethod
+    def valid_timezone(cls, value):
+        if value is not None:
+            try:
+                ZoneInfo(value)
+            except (ZoneInfoNotFoundError, ValueError):
+                raise ValueError('Неизвестный часовой пояс')
+        return value
+
+
 class AuthResult(BaseModel):
     accessToken: str
     expiresIn: int
@@ -239,6 +273,19 @@ class AccountService:
                 raise unauthorized()
         return self.public(user)
 
+    def update_profile(self, user_id, patch: ProfilePatch):
+        values = patch.model_dump(exclude_unset=True)
+        if not values:
+            with self.transaction() as db:
+                row = db.execute('SELECT * FROM users WHERE id=?', (user_id,)).fetchone()
+                return self.public(row)
+        columns = {'firstName': 'first_name', 'lastName': 'last_name', 'studyGroup': 'study_group', 'timezone': 'timezone'}
+        with self.transaction() as db:
+            assignment = ', '.join(f'{columns[key]}=?' for key in values)
+            db.execute(f'UPDATE users SET {assignment} WHERE id=?', (*values.values(), user_id))
+            row = db.execute('SELECT * FROM users WHERE id=?', (user_id,)).fetchone()
+            return self.public(row)
+
     def logout(self, token):
         if token:
             with self.transaction() as db:
@@ -279,5 +326,9 @@ def create_router(service: AccountService):
     @router.get('/me', response_model=PublicUser)
     def me(user: Annotated[PublicUser, Depends(authenticated)]):
         return user
+
+    @router.patch('/me', response_model=PublicUser)
+    def update_me(data: ProfilePatch, user: Annotated[PublicUser, Depends(authenticated)]):
+        return service.update_profile(user.id, data)
 
     return router

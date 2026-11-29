@@ -12,12 +12,19 @@ import Assistant from './pages/Assistant';
 import Analytics from './pages/Analytics';
 import Profile from './pages/Profile';
 import Feedback from './pages/Feedback';
+import PasswordRecovery from './pages/PasswordRecovery';
+import OrioksPage from './pages/OrioksPage';
+import Goals from './pages/Goals';
+import { GoalsProvider } from './goals/GoalsContext';
+import { useAuth } from './auth/AuthContext';
 
 // Общий каркас: боковое меню + шапка + место, куда подставляется текущая страница
 function Layout() {
+  const { user } = useAuth();
   return (
     // Список задач общий для всех страниц и сбрасывается при выходе из аккаунта
-    <TasksProvider>
+    <TasksProvider key={user?.id}>
+      <GoalsProvider>
       <div className="app-shell">
         <Sidebar />
         <div className="app-main">
@@ -27,6 +34,7 @@ function Layout() {
           </main>
         </div>
       </div>
+      </GoalsProvider>
     </TasksProvider>
   );
 }
@@ -36,17 +44,20 @@ export default function App() {
     <Routes>
       <Route path="login" element={<Login />} />
       <Route path="register" element={<Register />} />
+      <Route path="password-recovery" element={<PasswordRecovery />} />
 
       {/* всё остальное — только для вошедшего пользователя */}
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
           <Route path="tasks" element={<Tasks />} />
+          <Route path="goals" element={<Goals />} />
           <Route path="calendar" element={<Calendar />} />
           <Route path="assistant" element={<Assistant />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="profile" element={<Profile />} />
           <Route path="feedback" element={<Feedback />} />
+          <Route path="orioks" element={<OrioksPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Route>

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from app.accounts import AccountService, AccountError, PublicUser, unauthorized
+from app.goals import initialize_goals, owned_goal
 
 
 class Status(StrEnum):
@@ -34,6 +35,7 @@ class TaskFields(BaseModel):
     description: str = Field(default='', max_length=10000)
     deadline: AwareDatetime | None = None
     plannedDate: date | None = None
+    goalId: UUID | None = None
     category: str | None = Field(default=None, max_length=100)
     priority: Priority = Priority.MEDIUM
     status: Status = Status.PLANNED
@@ -54,6 +56,7 @@ class TaskPatch(BaseModel):
     description: str | None = Field(default=None, max_length=10000)
     deadline: AwareDatetime | None = None
     plannedDate: date | None = None
+    goalId: UUID | None = None
     category: str | None = Field(default=None, max_length=100)
     priority: Priority | None = None
     status: Status | None = None
@@ -109,8 +112,9 @@ class TaskService:
                 CREATE INDEX IF NOT EXISTS tasks_owner_plan_idx ON tasks(user_id, planned_date);
                 CREATE INDEX IF NOT EXISTS tasks_owner_deadline_idx ON tasks(user_id, deadline);
             ''')
+            initialize_goals(db)
             columns = {row['name'] for row in db.execute('PRAGMA table_info(tasks)')}
-            for name, declaration in [('source', "TEXT NOT NULL DEFAULT 'MANUAL'"), ('source_key', 'TEXT'), ('orioks_metadata', 'TEXT')]:
+            for name, declaration in [('source', "TEXT NOT NULL DEFAULT 'MANUAL'"), ('source_key', 'TEXT'), ('orioks_metadata', 'TEXT'), ('goal_id', 'TEXT REFERENCES goals(id) ON DELETE SET NULL')]:
                 if name not in columns:
                     db.execute(f'ALTER TABLE tasks ADD COLUMN {name} {declaration}')
             db.execute('CREATE UNIQUE INDEX IF NOT EXISTS tasks_owner_source_key ON tasks(user_id,source_key) WHERE source_key IS NOT NULL')
@@ -123,7 +127,7 @@ class TaskService:
             now = datetime.now(timezone.utc)
             planned_due = datetime.fromisoformat(metadata['plannedDueAt']) if metadata.get('plannedDueAt') else None
             metadata['stage'] = ('FINISHED' if row['status'] in ('DONE', 'CANCELLED') else 'PENALTY' if deadline and now > deadline else 'GRACE' if deadline and planned_due and now > planned_due else 'BEFORE_FIRST' if planned_due else 'UNKNOWN')
-        return TaskRead(id=row['id'], title=row['title'], description=row['description'], deadline=deadline, plannedDate=row['planned_date'], category=row['category'], priority=row['priority'], status=row['status'], completedAt=row['completed_at'], createdAt=row['created_at'], updatedAt=row['updated_at'], source=row['source'], orioks=metadata, isOverdue=bool(deadline and deadline < datetime.now(timezone.utc) and row['status'] not in ('DONE', 'CANCELLED')))
+        return TaskRead(id=row['id'], goalId=row['goal_id'], title=row['title'], description=row['description'], deadline=deadline, plannedDate=row['planned_date'], category=row['category'], priority=row['priority'], status=row['status'], completedAt=row['completed_at'], createdAt=row['created_at'], updatedAt=row['updated_at'], source=row['source'], orioks=metadata, isOverdue=bool(deadline and deadline < datetime.now(timezone.utc) and row['status'] not in ('DONE', 'CANCELLED')))
 
     def list(self, user_id):
         with self.accounts.transaction() as db:
@@ -148,18 +152,23 @@ class TaskService:
         if 'plannedDate' not in data.model_fields_set:
             planned = datetime.now(ZoneInfo(user.timezone)).date()
         with self.accounts.transaction() as db:
-            db.execute('INSERT INTO tasks (id,user_id,title,description,deadline,planned_date,category,priority,status,completed_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', (task_id, user.id, data.title, data.description, data.deadline.astimezone(timezone.utc).isoformat() if data.deadline else None, planned.isoformat() if planned else None, data.category, data.priority.value, data.status.value, now if data.status == Status.DONE else None, now, now))
+            if data.goalId is not None:
+                owned_goal(db, data.goalId, user.id)
+            db.execute('INSERT INTO tasks (id,user_id,title,description,deadline,planned_date,category,priority,status,completed_at,created_at,updated_at,goal_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', (task_id, user.id, data.title, data.description, data.deadline.astimezone(timezone.utc).isoformat() if data.deadline else None, planned.isoformat() if planned else None, data.category, data.priority.value, data.status.value, now if data.status == Status.DONE else None, now, now, str(data.goalId) if data.goalId else None))
             return self.serialize(self.owned(db, task_id, user.id))
 
     def update(self, task_id, data, user_id):
         values = data.model_dump(exclude_unset=True)
-        columns = {'title': 'title', 'description': 'description', 'deadline': 'deadline', 'plannedDate': 'planned_date', 'category': 'category', 'priority': 'priority', 'status': 'status'}
+        columns = {'title': 'title', 'description': 'description', 'deadline': 'deadline', 'plannedDate': 'planned_date', 'goalId': 'goal_id', 'category': 'category', 'priority': 'priority', 'status': 'status'}
         with self.accounts.transaction() as db:
             old = self.owned(db, task_id, user_id)
             if not values:
                 return self.serialize(old)
             updates = {}
             for key, value in values.items():
+                if key == 'goalId' and value is not None:
+                    owned_goal(db, value, user_id)
+                    value = str(value)
                 if isinstance(value, datetime):
                     value = value.astimezone(timezone.utc).isoformat()
                 elif isinstance(value, date):

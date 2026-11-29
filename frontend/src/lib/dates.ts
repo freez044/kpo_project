@@ -83,6 +83,13 @@ export function zonedToIso(local: string, tz: string): string {
   return new Date(result).toISOString();
 }
 
+/** Момент API → значение datetime-local в часовом поясе профиля. */
+export function isoToZonedInput(iso: string, tz: string): string {
+  const parts = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso));
+  const get = (name: string) => parts.find(part => part.type === name)!.value;
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+}
+
 /** Список часовых поясов для выбора; текущий пояс браузера и выбранный всегда в списке. */
 export function timezoneOptions(...extra: string[]): string[] {
   const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };

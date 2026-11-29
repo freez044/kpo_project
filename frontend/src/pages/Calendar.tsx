@@ -1,61 +1,22 @@
+import { useMemo, useState } from 'react';
+import NewTaskModal from '../components/NewTaskModal';
+import TaskCard from '../components/TaskCard';
+import { useAuth } from '../auth/AuthContext';
+import { addDays, todayKey, weekdayIndex } from '../lib/dates';
+import { useTasks } from '../tasks/TasksContext';
 import './Calendar.css';
 
-const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-const hours = ['9:00', '11:00', '14:00', '16:00'];
-
-type EventKind = 'lesson' | 'task';
-
-// ключ: `${номер строки времени}-${номер дня недели}`
-const events: Record<string, { title: string; kind: EventKind }> = {
-  '0-0': { title: 'Матанализ, лекция', kind: 'lesson' },
-  '0-2': { title: 'Физика, лекция', kind: 'lesson' },
-  '0-4': { title: 'Программирование, лаб.', kind: 'lesson' },
-  '1-1': { title: 'Английский язык', kind: 'lesson' },
-  '1-3': { title: 'Подготовка к семинару', kind: 'task' },
-  '2-0': { title: 'Сдать лабораторную №4', kind: 'task' },
-  '2-2': { title: 'Семинар по физике', kind: 'lesson' },
-  '3-4': { title: 'Отчёт по практике', kind: 'task' },
-};
-
+const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 export default function Calendar() {
-  return (
-    <div>
-      <div className="card-header">
-        <h1>Неделя: 29 сентября — 5 октября</h1>
-        <div className="calendar-actions">
-          <button className="btn btn-small">← Прошлая неделя</button>
-          <button className="btn btn-small">Следующая неделя →</button>
-          <button className="btn btn-primary btn-small">+ Новая задача</button>
-        </div>
-      </div>
-
-      <div className="legend calendar-legend">
-        <span><i style={{ background: 'var(--accent)' }}></i>пары / занятия (из ОРИОКС)</span>
-        <span><i style={{ background: '#e8a33d' }}></i>личные задачи</span>
-      </div>
-
-      <div className="week-grid">
-        <div className="cell head"></div>
-        {days.map((d) => (
-          <div className="cell head" key={d}>{d}</div>
-        ))}
-
-        {hours.map((h, row) => (
-          <div className="week-row" key={h}>
-            <div className="cell time-col">{h}</div>
-            {days.map((d, col) => {
-              const ev = events[`${row}-${col}`];
-              return (
-                <div className="cell" key={d}>
-                  {ev && (
-                    <div className={ev.kind === 'task' ? 'event-chip task' : 'event-chip'}>{ev.title}</div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  const { user } = useAuth(); const tz = user?.timezone ?? 'Europe/Moscow';
+  const { tasks } = useTasks(); const [offset, setOffset] = useState(0); const [adding, setAdding] = useState<string | null>(null);
+  const start = addDays(todayKey(tz), -weekdayIndex(todayKey(tz)) + offset * 7);
+  const days = DAYS.map((label, i) => ({ label, date: addDays(start, i) }));
+  const grouped = useMemo(() => Object.fromEntries(days.map(({ date }) => [date, (tasks ?? []).filter(t => t.plannedDate === date || (!t.plannedDate && t.deadline?.slice(0, 10) === date))])), [days, tasks]);
+  return <div>
+    <div className="card-header"><h1>Календарь задач</h1><div className="calendar-actions"><button className="btn btn-small" onClick={() => setOffset(v => v - 1)}>← Прошлая</button><button className="btn btn-small" onClick={() => setOffset(0)}>Сегодня</button><button className="btn btn-small" onClick={() => setOffset(v => v + 1)}>Следующая →</button></div></div>
+    <p className="muted">Показываются дата в плане и, если её нет, дата дедлайна. Расписание пар ОРИОКС здесь не хранится.</p>
+    <div className="week-grid calendar-tasks">{days.map(({ label, date }) => <section className="cell" key={date}><strong>{label} {date.slice(8)}</strong><button className="btn btn-small" onClick={() => setAdding(date)}>+ задача</button>{grouped[date].length ? <ul className="task-list">{grouped[date].map(t => <TaskCard key={t.id} task={t} timezone={tz} showDate={false} />)}</ul> : <p className="empty">Нет задач</p>}</section>)}</div>
+    <NewTaskModal open={adding !== null} title="Новая задача" timezone={tz} defaults={{ priority: 'MEDIUM', section: 'PERSONAL', deadline: '', plannedDate: adding ?? undefined }} onClose={() => setAdding(null)} />
+  </div>;
 }

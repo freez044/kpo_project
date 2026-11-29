@@ -1,6 +1,6 @@
 import type { Task } from '../api/types';
 import { formatDayMonth, formatTime } from '../lib/dates';
-import { PRIORITY_LABEL, SECTION_LABEL } from '../tasks/helpers';
+import { PRIORITY_LABEL, SECTION_LABEL, taskSection } from '../tasks/helpers';
 import './TaskCard.css';
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
   busy?: boolean;
   /** Нажатие на кружок: выполнить задачу или вернуть выполненную в работу. */
   onToggle?: () => void;
+  onEdit?: () => void;
 }
 
 function deadlineText(task: Task, tz: string, showDate: boolean): string {
@@ -24,11 +25,12 @@ function deadlineText(task: Task, tz: string, showDate: boolean): string {
  * слева цвет раздела (синий — учебная, жёлтый — моя), справа цвет важности.
  * Цвета продублированы подписями, чтобы смысл не зависел только от цвета.
  */
-export default function TaskCard({ task, timezone, showDate, busy, onToggle }: Props) {
+export default function TaskCard({ task, timezone, showDate, busy, onToggle, onEdit }: Props) {
   const done = task.status === 'DONE';
+  const section = taskSection(task);
   const classes = [
     'task-card',
-    task.section === 'STUDY' ? 'sec-study' : 'sec-personal',
+    section === 'STUDY' ? 'sec-study' : 'sec-personal',
     `prio-${task.priority.toLowerCase()}`,
     done ? 'is-done' : '',
   ].join(' ');
@@ -47,12 +49,14 @@ export default function TaskCard({ task, timezone, showDate, busy, onToggle }: P
       <div className="task-card-body">
         <span className="task-card-title">{task.title}</span>
         <span className="task-card-meta">
-          <span>{SECTION_LABEL[task.section]}</span>
+          <span>{task.category || SECTION_LABEL[section]}{task.source === 'ORIOKS' ? ' · ОРИОКС' : ''}</span>
           <span className={task.isOverdue ? 'overdue' : undefined}>
             {PRIORITY_LABEL[task.priority]} · {task.isOverdue ? 'просрочено, ' : ''}
-            {deadlineText(task, timezone, showDate)}
+            {task.orioks?.deadlineSource === 'WEEK_ESTIMATE' ? 'оценка по учебной неделе: ' : task.orioks?.deadlineSource === 'SCHEDULE_DAY_ESTIMATE' ? 'оценка до конца дня: ' : ''}{deadlineText(task, timezone, showDate)}
           </span>
         </span>
+        {task.orioks?.reason && <span className="task-card-meta">{task.orioks.reason}</span>}
+        {onEdit && <button type="button" className="task-edit" onClick={onEdit}>Изменить</button>}
       </div>
     </li>
   );

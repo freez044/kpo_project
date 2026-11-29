@@ -1,0 +1,30 @@
+.orioks-planning { margin-top: 16px; }
+.orioks-planning h2 { font-size: 16px; }
+.orioks-planning .section-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.orioks-planning .planning-lead, .orioks-planning .planning-note { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.orioks-planning fieldset { min-width: 0; padding: 0; border: 0; margin: 16px 0 0; }
+.orioks-planning label { display: block; margin: 12px 0; font-size: 13px; }
+.orioks-planning input:not([type=checkbox]), .orioks-planning select { display: block; width: 100%; min-width: 0; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+.orioks-planning input[type=checkbox] { accent-color: var(--accent); flex-shrink: 0; }
+.orioks-planning .planning-dates, .orioks-planning .planning-result { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.orioks-planning .planning-rules { display: grid; gap: 10px; margin: 16px 0; }
+.orioks-planning .planning-rule { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); }
+.orioks-planning .planning-rule > summary { padding: 12px; cursor: pointer; }
+.orioks-planning .planning-rule > summary label { display: inline-flex; align-items: center; gap: 8px; margin: 0 12px 0 0; }
+.orioks-planning .planning-rule small { color: var(--muted); }
+.orioks-planning .planning-rule-body { border-top: 1px solid var(--border); padding: 0 12px 12px; }
+.orioks-planning .planning-warning { padding: 10px; border-left: 3px solid var(--warning); background: var(--bg); font-size: 13px; }
+.orioks-planning .planning-preview { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.orioks-planning .preview-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.orioks-planning .planning-item { padding: 16px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.orioks-planning .planning-item-title { display: flex; align-items: flex-start; gap: 8px; }
+.orioks-planning .planning-result span { padding: 12px; background: var(--bg); border-radius: var(--radius); color: var(--muted); font-size: 13px; }
+.orioks-planning .planning-result strong { display: block; color: var(--text); margin-top: 6px; }
+.orioks-planning .deadline-origin, .orioks-planning .imported-label { color: var(--muted); font-size: 12px; }
+.orioks-planning .manual-deadlines { margin-top: 12px; }
+.orioks-planning .manual-deadlines summary { cursor: pointer; font-size: 13px; }
+.orioks-planning .import-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+@media (max-width: 600px) {
+  .orioks-planning .planning-dates, .orioks-planning .planning-result { grid-template-columns: 1fr; gap: 8px; }
+  .orioks-planning .import-bar { flex-direction: column; align-items: stretch; }
+}
