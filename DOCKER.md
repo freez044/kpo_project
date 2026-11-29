@@ -14,7 +14,7 @@ docker compose up --build -d --wait
 docker compose ps -a
 ```
 
-Откройте <http://127.0.0.1:8080>. Сквозной сценарий от создания задачи до проверки календаря описан в [инструкции frontend](frontend/README.md#проверка-расписания). `GET /api/v1/health` должен вернуть `accountsStorage: postgresql`. Для диагностики выполните `docker compose logs --tail=100 migrate backend ai`. Чтобы изменить внешний порт, задайте `FRONTEND_PORT`. Миграции должны успешно завершиться до старта Planner API.
+Для восстановления пароля задайте переменные `AUTH_SMTP_*` по [инструкции SMTP](MAIL_SETUP.md). Откройте <http://127.0.0.1:8080>. Сквозной сценарий от создания задачи до проверки календаря описан в [инструкции frontend](frontend/README.md#проверка-расписания). `GET /api/v1/health` должен вернуть `accountsStorage: postgresql`. Для диагностики выполните `docker compose logs --tail=100 migrate backend ai`. Чтобы изменить внешний порт, задайте `FRONTEND_PORT`. Миграции должны успешно завершиться до старта Planner API.
 
 `postgres_data` хранит PostgreSQL. `postgres_planner_files` хранит ключ подписи сеансов и файлы. Оба тома сохраняются после обычного `docker compose down`. Для резервной копии сохраните базу, ключ и вложения. SQLite-аккаунты и задачи автоматически в PostgreSQL не переносятся.
 

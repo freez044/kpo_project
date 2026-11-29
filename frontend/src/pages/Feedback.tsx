@@ -4,12 +4,12 @@ import './Feedback.css';
 
 export default function Feedback() {
   const [subject, setSubject] = useState(''); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false); const [status, setStatus] = useState<string | null>(null);
-  const handleSubmit = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setStatus(null); try { await request('/feedback', { method: 'POST', body: { subject, message } }); setSubject(''); setMessage(''); setStatus('Обращение сохранено. Канал ответа не настроен, но сообщение доступно команде проекта.'); } catch (err) { setStatus(err instanceof ApiError ? err.message : 'Не удалось отправить обращение'); } finally { setBusy(false); } };
+  const handleSubmit = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setStatus(null); try { await request('/feedback', { method: 'POST', body: { subject, message } }); setSubject(''); setMessage(''); setStatus('Обращение сохранено. Канал ответа пока не настроен.'); } catch (err) { setStatus(err instanceof ApiError ? err.message : 'Не удалось отправить обращение'); } finally { setBusy(false); } };
 
   return (
     <div>
       <h1>Помощь</h1>
-      <p className="feedback-lead">Опишите проблему — обращение будет сохранено в защищённом локальном хранилище.</p>
+      <p className="feedback-lead">Опишите проблему. Обращение будет сохранено в вашем аккаунте.</p>
 
       <form className="card feedback-form" onSubmit={handleSubmit}>
         <div className="field">

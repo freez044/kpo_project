@@ -71,7 +71,7 @@ def export_account(db, storage_root, owner, profile):
     import json
 
     tables = ('categories', 'goals', 'tasks', 'notes', 'calendar_events', 'schedule_items',
-              'academic_lessons', 'academic_assignments', 'ai_proposals')
+              'academic_lessons', 'academic_assignments', 'ai_proposals', 'feedback')
     data = {'profile': profile}
     for table in tables:
         rows = db.execute(text(f'SELECT * FROM planner.{table} WHERE user_id=:owner'),
