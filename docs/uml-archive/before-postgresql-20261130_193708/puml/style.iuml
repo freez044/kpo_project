@@ -1,0 +1,23 @@
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam dpi 150
+skinparam backgroundColor white
+skinparam ArrowColor #42536A
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam roundcorner 8
+skinparam NoteBackgroundColor #FFF4D6
+skinparam NoteBorderColor #D7B46A
+skinparam ClassBackgroundColor #F0F5FA
+skinparam ClassBorderColor #52718E
+skinparam ParticipantBackgroundColor #EDF4FA
+skinparam ParticipantBorderColor #52718E
+skinparam ActorBorderColor #42536A
+skinparam UsecaseBackgroundColor #EDF4FA
+skinparam UsecaseBorderColor #52718E
+skinparam ActivityBackgroundColor #EDF4FA
+skinparam ActivityBorderColor #52718E
+skinparam SequenceMessageAlign center
+hide footbox

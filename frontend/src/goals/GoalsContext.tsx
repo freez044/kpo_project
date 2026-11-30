@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as api from '../api/goals';
-import type { Goal } from '../api/types';
+import type { Goal, GoalInput } from '../api/types';
 import { useTasks } from '../tasks/TasksContext';
 
 interface GoalsValue {
   goals: Goal[] | null;
   loadError: string | null;
   reload: () => Promise<void>;
-  createGoal: (title: string) => Promise<Goal>;
+  createGoal: (title: string | GoalInput) => Promise<Goal>;
   renameGoal: (id: string, title: string) => Promise<Goal>;
+  updateGoal: (id: string, input: Partial<GoalInput>) => Promise<Goal>;
   removeGoal: (id: string) => Promise<void>;
 }
 
@@ -34,6 +35,11 @@ export function GoalsProvider({ children }: { children: ReactNode }) {
     },
     async renameGoal(id, title) {
       const goal = await api.renameGoal(id, title);
+      setGoals(current => (current ?? []).map(item => item.id === id ? goal : item));
+      return goal;
+    },
+    async updateGoal(id, input) {
+      const goal = await api.updateGoal(id, input);
       setGoals(current => (current ?? []).map(item => item.id === id ? goal : item));
       return goal;
     },

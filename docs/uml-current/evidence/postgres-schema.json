@@ -1,0 +1,1182 @@
+{
+  "tables": {
+    "academic_assignments": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "external_id",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "discipline",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "title",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "control_type",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "week",
+        "data_type": "smallint",
+        "udt_name": "int2",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "deadline",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "max_grade",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "is_done",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "fetched_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      }
+    ],
+    "academic_lessons": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "title",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "discipline",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "lesson_type",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "room",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "teacher",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "source",
+        "data_type": "USER-DEFINED",
+        "udt_name": "lesson_source",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "start_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "end_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      }
+    ],
+    "ai_proposals": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "goal_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "kind",
+        "data_type": "USER-DEFINED",
+        "udt_name": "proposal_kind",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "request_text",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "context",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "response_data",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "final_data",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "status",
+        "data_type": "USER-DEFINED",
+        "udt_name": "proposal_status",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "model",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "latency_ms",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "decided_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "schedule_key",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES"
+      }
+    ],
+    "calendar_events": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "title",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "description",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "start_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "end_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      }
+    ],
+    "categories": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "name",
+        "data_type": "USER-DEFINED",
+        "udt_name": "citext",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "color",
+        "data_type": "character",
+        "udt_name": "bpchar",
+        "is_nullable": "YES"
+      }
+    ],
+    "feedback": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "subject",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "message",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      }
+    ],
+    "file_attachments": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "task_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "goal_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "original_name",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "mime_type",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "size_bytes",
+        "data_type": "bigint",
+        "udt_name": "int8",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "storage_key",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "sha256",
+        "data_type": "character",
+        "udt_name": "bpchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      }
+    ],
+    "file_deletion_queue": [
+      {
+        "column_name": "storage_key",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "enqueued_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      }
+    ],
+    "goals": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "title",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "description",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "status",
+        "data_type": "USER-DEFINED",
+        "udt_name": "goal_status",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "deadline",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "category_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "duration_minutes",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      }
+    ],
+    "notes": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "title",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "body",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      }
+    ],
+    "orioks_connections": [
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "token_encrypted",
+        "data_type": "bytea",
+        "udt_name": "bytea",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "group_id",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "semester_start",
+        "data_type": "date",
+        "udt_name": "date",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "connected_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "last_sync_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "last_sync_error",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "snapshot",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "needs_reconnect",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO"
+      }
+    ],
+    "orioks_operations": [
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "lease_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "lease_until",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "window_start",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "attempts",
+        "data_type": "smallint",
+        "udt_name": "int2",
+        "is_nullable": "NO"
+      }
+    ],
+    "orioks_pending_connections": [
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "token_encrypted",
+        "data_type": "bytea",
+        "udt_name": "bytea",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "needs_reconnect",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "last_sync_error",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES"
+      }
+    ],
+    "orioks_planning": [
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "settings",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "schedule",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "YES"
+      }
+    ],
+    "orioks_previews": [
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "fingerprint",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "items",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "expires_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "decision",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "submission",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "result",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "YES"
+      }
+    ],
+    "password_reset_limits": [
+      {
+        "column_name": "key",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "window_start",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "count",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "next_allowed",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      }
+    ],
+    "password_resets": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "code_hash",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "expires_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "attempts",
+        "data_type": "smallint",
+        "udt_name": "int2",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "delivered",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "used_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      }
+    ],
+    "schedule_items": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "task_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "title",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "start_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "end_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      }
+    ],
+    "sessions": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "refresh_token_hash",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_agent",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "last_used_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "expires_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "revoked_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      }
+    ],
+    "tasks": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "title",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "description",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "status",
+        "data_type": "USER-DEFINED",
+        "udt_name": "task_status",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "priority",
+        "data_type": "USER-DEFINED",
+        "udt_name": "task_priority",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "deadline",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "goal_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "category_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "duration_minutes",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "sort_order",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "source",
+        "data_type": "USER-DEFINED",
+        "udt_name": "task_source",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "completed_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "orioks_event_key",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "orioks_metadata",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "YES"
+      }
+    ],
+    "users": [
+      {
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "email",
+        "data_type": "USER-DEFINED",
+        "udt_name": "citext",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "password_hash",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "first_name",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "last_name",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "study_group",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "timezone",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "ai_history_enabled",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "failed_login_count",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "locked_until",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES"
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "workday_start",
+        "data_type": "time without time zone",
+        "udt_name": "time",
+        "is_nullable": "NO"
+      },
+      {
+        "column_name": "workday_end",
+        "data_type": "time without time zone",
+        "udt_name": "time",
+        "is_nullable": "NO"
+      }
+    ]
+  },
+  "foreign_keys": [
+    {
+      "conname": "academic_assignments_user_id_fkey",
+      "source": "academic_assignments",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "academic_lessons_user_id_fkey",
+      "source": "academic_lessons",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "ai_proposals_goal_fk",
+      "source": "ai_proposals",
+      "target": "goals",
+      "definition": "FOREIGN KEY (goal_id, user_id) REFERENCES planner.goals(id, user_id) ON DELETE SET NULL (goal_id)"
+    },
+    {
+      "conname": "ai_proposals_user_id_fkey",
+      "source": "ai_proposals",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "calendar_events_user_id_fkey",
+      "source": "calendar_events",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "categories_user_id_fkey",
+      "source": "categories",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "feedback_user_id_fkey",
+      "source": "feedback",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "file_attachments_goal_fk",
+      "source": "file_attachments",
+      "target": "goals",
+      "definition": "FOREIGN KEY (goal_id, user_id) REFERENCES planner.goals(id, user_id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "file_attachments_task_fk",
+      "source": "file_attachments",
+      "target": "tasks",
+      "definition": "FOREIGN KEY (task_id, user_id) REFERENCES planner.tasks(id, user_id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "file_attachments_user_id_fkey",
+      "source": "file_attachments",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "goals_category_fk",
+      "source": "goals",
+      "target": "categories",
+      "definition": "FOREIGN KEY (category_id, user_id) REFERENCES planner.categories(id, user_id) ON DELETE SET NULL (category_id)"
+    },
+    {
+      "conname": "goals_user_id_fkey",
+      "source": "goals",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "notes_user_id_fkey",
+      "source": "notes",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "orioks_connections_user_id_fkey",
+      "source": "orioks_connections",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "orioks_operations_user_id_fkey",
+      "source": "orioks_operations",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "orioks_pending_connections_user_id_fkey",
+      "source": "orioks_pending_connections",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "orioks_planning_user_id_fkey",
+      "source": "orioks_planning",
+      "target": "orioks_connections",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.orioks_connections(user_id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "orioks_previews_user_id_fkey",
+      "source": "orioks_previews",
+      "target": "orioks_connections",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.orioks_connections(user_id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "password_resets_user_id_fkey",
+      "source": "password_resets",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "schedule_items_task_fk",
+      "source": "schedule_items",
+      "target": "tasks",
+      "definition": "FOREIGN KEY (task_id, user_id) REFERENCES planner.tasks(id, user_id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "schedule_items_user_id_fkey",
+      "source": "schedule_items",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "sessions_user_id_fkey",
+      "source": "sessions",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "tasks_category_fk",
+      "source": "tasks",
+      "target": "categories",
+      "definition": "FOREIGN KEY (category_id, user_id) REFERENCES planner.categories(id, user_id) ON DELETE SET NULL (category_id)"
+    },
+    {
+      "conname": "tasks_goal_fk",
+      "source": "tasks",
+      "target": "goals",
+      "definition": "FOREIGN KEY (goal_id, user_id) REFERENCES planner.goals(id, user_id) ON DELETE SET NULL (goal_id)"
+    },
+    {
+      "conname": "tasks_user_id_fkey",
+      "source": "tasks",
+      "target": "users",
+      "definition": "FOREIGN KEY (user_id) REFERENCES planner.users(id) ON DELETE CASCADE"
+    }
+  ]
+}

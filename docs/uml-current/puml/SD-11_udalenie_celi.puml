@@ -1,0 +1,34 @@
+@startuml SD-11_udalenie_celi
+!include style.iuml
+title SD-11. Удаление цели с сохранением задач
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant Goals as UI
+participant "Planner router" as API
+participant GoalRepository as R
+database PostgreSQL as DB
+participant cleanup_files as F
+
+U -> UI : удалить цель
+UI -> API : GET /api/v1/goals/{goal_id}/deletion-preview
+API -> R : deletion_preview(owner, goal)
+R -> DB : задачи к отвязке + собственные файлы
+API --> UI : tasksDetached, files
+UI -> UI : адаптировать tasksDetached в счётчик tasks
+alt пользователь отменил
+ UI -> UI : ничего не менять
+else подтвердил
+ UI -> API : DELETE /api/v1/goals/{goal_id}
+ API -> R : delete(owner, goal)
+ R -> DB : удалить цель; отвязать задачи; каскад файлов цели
+ API --> UI : 204
+ API -> F : очистить очередь байтов
+ UI -> UI : убрать цель; обновить связи задач
+end
+note over R,DB
+ Задачи не удаляются.
+ В PostgreSQL удаление очищает цель/порядок согласно SQL-функции.
+ SQLite сохраняет свой прежний sort_order при отвязке.
+end note
+@enduml

@@ -1,0 +1,29 @@
+@startuml AD-04_podtverzhdenie_importa
+!include style.iuml
+title AD-04. Подтверждение импорта учебных задач
+caption Объединённая реализация · 30.11.2026 · оба режима
+start
+
+:Получить preview по снимку, расписанию и правилам;
+:Выбрать мероприятия и ручные уточнения сроков;
+:Отправить previewId, eventKeys и overrides;
+:Начать транзакцию владельца;
+if (Preview существует, не истёк и fingerprint совпадает?) then (да)
+ :Проверить принадлежность ключей и порядок сроков;
+ if (Данные корректны?) then (да)
+  :Создать выбранные недублирующиеся задачи;
+  :В PostgreSQL обновить явно выбранные updateEventKeys;
+  :Commit; вернуть счётчики и id;
+ else (нет)
+  :Rollback; 422;
+ endif
+else (нет)
+ :Rollback; 409 PREVIEW_EXPIRED / PREVIEW_CHANGED;
+endif
+note right
+ SQLite не поддерживает updateEventKeys.
+ Новый preview требуется после изменения исходных данных.
+end note
+
+stop
+@enduml

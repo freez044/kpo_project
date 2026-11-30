@@ -1,0 +1,46 @@
+@startuml SD-08_vosstanovlenie_parolya
+!include style.iuml
+title SD-08. Восстановление пароля по коду
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "PasswordResetService" as PS
+participant "SMTPMailer / SMTP" as M
+database "SQLite" as DB
+
+U -> UI : Указать email
+UI -> API : POST /auth/password/request
+API -> PS : prepare(email, ip)
+alt SMTP не настроен
+ API --> UI : 503 MAIL_UNAVAILABLE
+else превышен лимит
+ API --> UI : 429 TOO_MANY_ATTEMPTS
+else запрос допустим
+ PS -> DB : Проверить лимиты; найти пользователя
+ opt пользователь существует
+  PS -> DB : Заменить challenge; HMAC кода; срок 10 минут
+ end
+ API --> UI : 202; одинаковое сообщение для любого email
+ opt challenge создан
+  API -> PS : BackgroundTasks: deliver(challenge,email,code)
+  PS -> M : send_code()
+  M --> U : Письмо, если доставка успешна
+  PS -> DB : delivered=1 / used_at при ошибке
+ end
+end
+U -> UI : Код из 6 цифр; новый пароль
+UI -> API : POST /auth/password/reset
+API -> PS : confirm(data, ip)
+PS -> PS : Argon2id нового пароля
+PS -> DB : Проверить challenge, срок, доставку и попытки
+alt код пригоден и совпал
+ PS -> DB : Одна транзакция: пароль; отзыв всех сессий; used_at
+ API --> UI : 204; удалить refresh-cookie
+ UI --> U : Пароль изменён; перейти ко входу
+else код неверный или истёк
+ PS -> DB : Увеличить attempts, если challenge пригоден
+ API --> UI : 400 INVALID_RESET_CODE
+end
+@enduml

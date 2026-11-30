@@ -1,0 +1,23 @@
+@startuml LD-01_potok_vyzovov
+!include style.iuml
+title LD-01. Фактическое распределение ответственности
+caption Текущая локальная реализация · 30.11.2026
+top to bottom direction
+rectangle "React-страницы и Contexts\nформы, фильтры, подтверждения, ошибки\nпрогресс целей и график дедлайнов" as UI
+rectangle "HTTP-клиент\nBearer в памяти; refresh-cookie; повтор после 401\nвыбор real / mock" as AC
+rectangle "Vite proxy / Nginx → FastAPI\nпроверка Origin, токена, UUID и тела запроса" as API
+rectangle "Классы сервисов и функции роутеров\nпроверка владельца, CRUD, completedAt / isOverdue\nрасчёт сроков и подтверждённый импорт ОРИОКС" as LOGIC
+rectangle "AccountService.transaction()\nsqlite3; BEGIN IMMEDIATE; commit / rollback\nPRAGMA foreign_keys=ON" as TX
+database "SQLite\n14 таблиц; BLOB-файлы задач" as DB
+rectangle "OrioksClient / SMTPMailer\nсерверные внешние вызовы" as EXT
+UI --> AC
+AC --> API : real
+API --> LOGIC
+LOGIC --> TX
+TX --> DB
+LOGIC --> EXT
+note right of UI
+ Календарь группирует задачи по датам.
+ Лабораторные раскрываются по правилам повторения.
+end note
+@enduml

@@ -1,28 +1,17 @@
-.sidebar {
-  width: 220px;
-  flex-shrink: 0;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  padding: 16px 12px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-}
-
-.sidebar-logo { font-weight: 700; font-size: 18px; padding: 8px 12px 16px; }
-
-.sidebar-nav { display: flex; flex-direction: column; gap: 4px; }
-
-.nav-link {
-  padding: 8px 12px;
-  border-radius: var(--radius);
-  color: var(--muted);
-  font-size: 14px;
-}
+.sidebar { width: 232px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); padding: 32px 16px 24px; position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; }
+.sidebar-logo { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 19px; letter-spacing: -.6px; padding: 0 12px 36px; }
+.brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 16px; }
+.sidebar-caption { padding: 0 12px 12px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
+.sidebar-nav { display: flex; flex-direction: column; gap: 5px; }
+.nav-link { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px; color: var(--muted); font-size: 13px; transition: background .15s, color .15s; }
+.nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
 .nav-link:hover { background: var(--bg); color: var(--text); }
 .nav-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-
+.sidebar-footer { margin-top: auto; padding: 24px 12px 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
 @media (max-width: 860px) {
-  .sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
-  .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+  .sidebar { width: 100%; height: auto; position: static; padding: 20px; border-right: none; border-bottom: 1px solid var(--border); }
+  .sidebar-logo { padding: 0 0 16px; }
+  .sidebar-caption, .sidebar-footer { display: none; }
+  .sidebar-nav { flex-direction: row; overflow-x: auto; gap: 4px; }
+  .nav-link { white-space: nowrap; padding: 10px; }
 }

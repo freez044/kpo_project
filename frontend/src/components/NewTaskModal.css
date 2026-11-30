@@ -13,5 +13,36 @@
   cursor: pointer;
 }
 .segmented-option:hover { border-color: var(--muted); }
-.segmented-option.sec-study.active { background: var(--section-study); border-color: transparent; font-weight: 600; }
-.segmented-option.sec-personal.active { background: var(--section-personal); border-color: transparent; font-weight: 600; }
+.segmented-option.sec-study.active { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+.segmented-option.sec-personal.active { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+
+.modal.task-editor-modal { width: 640px; max-width: 100%; padding: 24px; }
+.task-editor-modal .modal-header { margin-bottom: 20px; }
+.task-editor { min-width: 0; }
+.task-editor-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.task-editor .field { margin-bottom: 16px; }
+.task-editor textarea { min-height: 68px; }
+.task-editor-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.task-editor-optional { color: var(--muted); font-size: 10px; font-weight: 400; }
+.task-editor-hint { margin: -4px 0 16px; font-size: 11px; color: var(--muted); }
+.task-editor-section { margin: 0; border-top: 1px solid var(--border); }
+.task-editor-section > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 14px 0; cursor: pointer; font-size: 12px; font-weight: 500; list-style: none; }
+.task-editor-section > summary::-webkit-details-marker { display: none; }
+.task-editor-section > summary::before { content: '›'; font-size: 18px; line-height: 1; width: 10px; color: var(--muted); }
+.task-editor-section[open] > summary::before { transform: rotate(90deg); }
+.task-editor-section > summary small { font-size: 11px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+.task-editor-section-body { padding: 2px 0 16px; }
+.task-editor-manage { font-size: 11px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.task-editor-section .task-attachments { margin: 0; padding: 0 0 12px; border: 0; }
+.task-editor-section .task-attachments > .card-header { display: none; }
+.task-editor-actions { position: sticky; bottom: -24px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 16px 0 4px; border-top: 1px solid var(--border); background: var(--surface); }
+.task-editor-delete > .btn { color: var(--danger); background: transparent; border-color: transparent; padding-inline: 0; }
+.task-editor-save { display: flex; gap: 8px; margin-left: auto; }
+@media (max-width: 560px) {
+  .modal.task-editor-modal { padding: 20px; }
+  .task-editor-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .task-editor-actions { bottom: -20px; }
+  .task-editor-delete { order: 2; }
+  .task-editor-save { width: 100%; }
+  .task-editor-save .btn { flex: 1; }
+}

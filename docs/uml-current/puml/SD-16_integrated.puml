@@ -1,0 +1,34 @@
+@startuml SD-16_integrated
+!include style.iuml
+title SD-16. Календарь, события и интервалы задач
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant "Calendar / CalendarEditor" as UI
+participant "Planner router" as API
+database PostgreSQL as DB
+
+U -> UI : день / неделя
+UI -> UI : границы гражданского дня в timezone профиля
+UI -> API : GET /api/v1/calendar?from=start&to=end
+API -> DB : calendar_events + schedule_items + academic_lessons
+API -> DB : calendar_overlaps(owner, start, end)
+API --> UI : events, scheduleItems, lessons, overlaps
+UI -> UI : показать полуоткрытые интервалы и пересечения
+U -> UI : добавить событие / интервал задачи
+alt событие
+ UI -> API : POST /api/v1/calendar-events
+ API -> DB : INSERT событие владельца
+else интервал задачи
+ UI -> API : POST /api/v1/schedule-items
+ API -> DB : INSERT с собственным task_id
+ API -> DB : получить пересечения
+end
+API --> UI : 201; созданная запись
+UI -> UI : обновить календарь
+note over UI,DB
+ startAt < endAt; период запроса до 366 дней.
+ Пересечение отображается; не всякое пересечение запрещает запись.
+ Изменение / удаление выполняются PATCH / DELETE соответствующей записи.
+end note
+@enduml

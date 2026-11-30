@@ -40,6 +40,22 @@ def is_attendance(event):
                 any(re.search(r'\bпосещаемость\b', normalized(label or '')) for label in (event.type, event.name)))
 
 
+def event_keys(subject, namespace):
+    identities = [
+        'alias:' + normalized(event.alias) if event.alias else
+        'name:' + normalized(event.name) + ':' + normalized(event.type) if event.name else None
+        for event in subject.events
+    ]
+    counts = Counter(identities)
+    return [hashlib.sha256(f'{namespace}:{subject.id}:{identity}'.encode()).hexdigest()
+            if identity and counts[identity] == 1 else None for identity in identities]
+
+
+def semester_namespace(snapshot, fallback):
+    student = snapshot.student
+    return f'{student.year}:{student.semester}' if student.year and student.semester else fallback
+
+
 def resolved_schedule(snapshot, schedule):
     if not schedule:
         return None
@@ -98,7 +114,7 @@ class PlannerSettings(BaseModel):
 
     @model_validator(mode='after')
     def valid_dates(self):
-        if not 0 < (self.semesterEnd - self.semesterStart).days <= 250:
+        if not 2000 <= self.semesterStart.year <= 2200 or not 0 < (self.semesterEnd - self.semesterStart).days <= 250:
             raise ValueError('Проверьте границы учебного семестра')
         if len({rule.disciplineId for rule in self.rules}) != len(self.rules):
             raise ValueError('Повторяющиеся правила предмета')
@@ -119,6 +135,102 @@ class ApplyInput(BaseModel):
     previewId: uuid.UUID
     eventKeys: list[str] = Field(min_length=1, max_length=2000)
     overrides: list[ImportOverride] = Field(default=[], max_length=2000)
+    updateEventKeys: list[str] = Field(default=[], max_length=2000)
+
+
+class PreviewDecision(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    previewId: uuid.UUID
+
+
+def schedule_identity(get, snapshot):
+    semester = get('/schedule')
+    start = date.fromisoformat(semester['semester_start'])
+    end = date.fromisoformat(semester['session_start']) - timedelta(days=1) if semester.get('session_start') else None
+    if not 2000 <= start.year <= 2200 or (end is not None and not 0 < (end - start).days <= 250):
+        raise ValueError('invalid semester')
+    groups = get('/schedule/groups')
+    matches = [group for group in groups if normalized(str(group['name'])) == normalized(snapshot.student.group)]
+    if not matches:
+        aliases = group_aliases(snapshot.student.group)
+        matches = [group for group in groups if aliases & group_aliases(str(group['name']))]
+    if len(matches) != 1:
+        raise AccountError(409, 'ORIOKS_GROUP_AMBIGUOUS', 'Не удалось однозначно найти расписание вашей группы. Используйте ручные правила занятий.')
+    identifier = int(matches[0]['id'])
+    if not 0 < identifier <= 2_147_483_647:
+        raise ValueError('invalid group')
+    return identifier, start, end
+
+
+def fetch_schedule(get, snapshot, group_id, start, end, *, calendar=False):
+    timetable = get('/schedule/timetable')
+    raw = get(f'/schedule/groups/{group_id}')
+    if not isinstance(timetable, dict) or len(timetable) > 100 or (isinstance(raw, list) and len(raw) > 5000):
+        raise ValueError('invalid schedule')
+    for times in timetable.values():
+        first, last = [time.fromisoformat(value) for value in times]
+        if first.tzinfo or last.tzinfo or first >= last:
+            raise ValueError('invalid lesson duration')
+    lookup = defaultdict(list)
+    for subject in snapshot.disciplines:
+        lookup[normalized(subject.name)].append(subject.id)
+    slots, calendar_slots, records = [], [], []
+    unmatched, schedule_names = set(), set()
+    missing_times = 0
+    if isinstance(raw, list):
+        for lesson in raw:
+            recurrence, first_week = int(lesson['week_recurrence']), int(lesson['week'])
+            weekday, pair = int(lesson['day']), int(lesson['class'])
+            if recurrence not in (1, 2, 4) or not 0 <= first_week < 4 or not 0 <= weekday < 7:
+                raise ValueError('unsupported recurrence')
+            for week_type in range(4):
+                if (week_type - first_week) % recurrence == 0:
+                    records.append((week_type, weekday, pair, lesson))
+    elif isinstance(raw, dict):
+        for week_type in range(4):
+            for weekday, day_name in enumerate(WEEKDAYS):
+                for pair, lesson in raw.get(str(week_type), {}).get(day_name, {}).items():
+                    records.append((week_type, weekday, int(pair), lesson))
+    else:
+        raise ValueError('unexpected schedule format')
+    if len(records) > 10000:
+        raise ValueError('too many schedule records')
+    for week_type, weekday, number, lesson in records:
+        lesson_type = str(lesson.get('type', ''))
+        laboratory = bool(re.search(r'лаборатор|^лаб(?:[.\s]|$)|^лр$|laboratory|^lab$', lesson_type, re.I))
+        if not laboratory and not calendar:
+            continue
+        name = lesson['name'].strip()
+        if not name or len(name) > 500:
+            raise ValueError('invalid lesson name')
+        ids = lookup.get(normalized(name), [])
+        if laboratory:
+            schedule_names.add(name)
+            if len(ids) != 1:
+                unmatched.add(name)
+        if str(number) not in timetable:
+            missing_times += 1
+            continue
+        begin, finish = [time.fromisoformat(value) for value in timetable[str(number)]]
+        slot = {'disciplineId': ids[0] if len(ids) == 1 else None, 'scheduleName': name, 'weekType': week_type,
+                'weekday': weekday, 'pair': number, 'start': begin.isoformat(), 'end': finish.isoformat(),
+                'teacher': str(lesson.get('teacher') or ''), 'classroom': str(lesson.get('classroom') or lesson.get('location') or '')}
+        if laboratory:
+            slots.append(slot)
+        if calendar:
+            calendar_slots.append({**slot, 'lessonType': lesson_type, 'laboratory': laboratory})
+    result = {'semesterStart': start.isoformat(), 'semesterEnd': end.isoformat() if end else None,
+              'slots': slots, 'timetable': timetable, 'scheduleNames': sorted(schedule_names),
+              'matchedSubjectIds': sorted({slot['disciplineId'] for slot in slots if slot['disciplineId'] is not None}),
+              'unmatchedCount': len(unmatched), 'missingTimeCount': missing_times,
+              'updatedAt': datetime.now(timezone.utc).isoformat()}
+    if calendar:
+        result['calendarSlots'] = calendar_slots
+    return result
+
+
+def invalid_schedule():
+    return AccountError(502, 'ORIOKS_SCHEDULE_INVALID', 'Формат расписания отличается от ожидаемого. Старая копия сохранена. Можно задать занятия вручную.')
 
 
 class OrioksPlanner:
@@ -176,62 +288,10 @@ class OrioksPlanner:
             token = self.orioks.decrypt(user_id, row['token_encrypted'])
             get = lambda path: self.orioks.client.get(path, token=token, deadline=deadline)
             try:
-                semester = get('/schedule')
-                start = date.fromisoformat(semester['semester_start'])
-                end = date.fromisoformat(semester['session_start']) - timedelta(days=1) if semester.get('session_start') else None
-                groups = get('/schedule/groups')
-                matches = [group for group in groups if normalized(str(group['name'])) == normalized(snapshot.student.group)]
-                if not matches:
-                    aliases = group_aliases(snapshot.student.group)
-                    matches = [group for group in groups if aliases & group_aliases(str(group['name']))]
-                if len(matches) != 1:
-                    raise AccountError(409, 'ORIOKS_GROUP_AMBIGUOUS', 'Не удалось однозначно найти расписание вашей группы. Используйте ручные правила занятий.')
-                group_id = int(matches[0]['id'])
-                if group_id < 1:
-                    raise ValueError('invalid group')
-                timetable = get('/schedule/timetable')
-                raw = get(f'/schedule/groups/{group_id}')
-                lookup = defaultdict(list)
-                for subject in snapshot.disciplines:
-                    lookup[normalized(subject.name)].append(subject.id)
-                slots = []
-                unmatched = set()
-                schedule_names = set()
-                records = []
-                missing_times = 0
-                if isinstance(raw, list):
-                    for lesson in raw:
-                        recurrence, first_week = int(lesson['week_recurrence']), int(lesson['week'])
-                        weekday, pair = int(lesson['day']), int(lesson['class'])
-                        if recurrence not in (1, 2, 4) or not 0 <= first_week < 4 or not 0 <= weekday < 7:
-                            raise ValueError('unsupported recurrence')
-                        for week_type in range(4):
-                            if (week_type - first_week) % recurrence == 0:
-                                records.append((week_type, weekday, pair, lesson))
-                elif isinstance(raw, dict):
-                    for week_type in range(4):
-                        for weekday, day_name in enumerate(WEEKDAYS):
-                            for pair, lesson in raw.get(str(week_type), {}).get(day_name, {}).items():
-                                records.append((week_type, weekday, int(pair), lesson))
-                else:
-                    raise ValueError('unexpected schedule format')
-                for week_type, weekday, number, lesson in records:
-                    if not re.search(r'лаборатор|^лаб(?:[.\s]|$)|^лр$|laboratory|^lab$', str(lesson.get('type', '')), re.I):
-                        continue
-                    schedule_names.add(lesson['name'])
-                    ids = lookup.get(normalized(lesson['name']), [])
-                    if len(ids) != 1:
-                        unmatched.add(lesson['name'])
-                    if str(number) not in timetable:
-                        missing_times += 1
-                        continue
-                    begin, finish = [time.fromisoformat(value) for value in timetable[str(number)]]
-                    if finish <= begin:
-                        raise ValueError('invalid lesson duration')
-                    slots.append({'disciplineId': ids[0] if len(ids) == 1 else None, 'scheduleName': lesson['name'], 'weekType': week_type, 'weekday': weekday, 'pair': number, 'start': begin.isoformat(), 'end': finish.isoformat(), 'teacher': str(lesson.get('teacher', '')), 'classroom': str(lesson.get('classroom', lesson.get('location', '')))})
-                schedule = {'semesterStart': start.isoformat(), 'semesterEnd': end.isoformat() if end and end > start else None, 'slots': slots, 'timetable': timetable, 'scheduleNames': sorted(schedule_names), 'matchedSubjectIds': sorted({slot['disciplineId'] for slot in slots if slot['disciplineId'] is not None}), 'unmatchedCount': len(unmatched), 'missingTimeCount': missing_times, 'updatedAt': datetime.now(timezone.utc).isoformat()}
-            except (ValueError, TypeError, KeyError, AttributeError):
-                raise AccountError(502, 'ORIOKS_SCHEDULE_INVALID', 'Формат расписания отличается от ожидаемого. Старая копия сохранена; можно задать занятия вручную.') from None
+                group, start, end = schedule_identity(get, snapshot)
+                schedule = fetch_schedule(get, snapshot, group, start, end)
+            except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+                raise invalid_schedule() from None
             with self.accounts.transaction() as db:
                 db.execute('INSERT INTO orioks_planning (user_id,schedule) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET schedule=excluded.schedule', (user_id, json.dumps(schedule)))
         return self.state(user_id)
@@ -290,9 +350,8 @@ class OrioksPlanner:
     def fingerprint(snapshot, state):
         return hashlib.sha256(json.dumps({'snapshot': snapshot.model_dump(mode='json'), 'state': state, 'calculationVersion': 2}, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
-    def preview(self, user_id):
-        snapshot = self.snapshot(user_id)
-        state = self.state(user_id)
+    @staticmethod
+    def calculate_items(snapshot, state, existing, *, semester_key=None):
         if not state['settings']:
             raise AccountError(409, 'ORIOKS_SETTINGS_REQUIRED', 'Сначала сохраните границы семестра и правила предметов.')
         settings = PlannerSettings.model_validate(state['settings'])
@@ -302,23 +361,14 @@ class OrioksPlanner:
             if state['schedule']['semesterStart'] != settings.semesterStart.isoformat():
                 raise AccountError(409, 'ORIOKS_SEMESTER_MISMATCH', 'Начало первой учебной недели не совпадает с загруженным расписанием. Проверьте дату начала семестра или выберите ручной источник занятий.')
         rules = {rule.disciplineId: rule for rule in settings.rules}
-        with self.accounts.transaction() as db:
-            existing = {row['source_key']: row['id'] for row in db.execute('SELECT id,source_key FROM tasks WHERE user_id=? AND source_key IS NOT NULL', (user_id,))}
         items = []
-        namespace = f'{snapshot.student.year}:{snapshot.student.semester}' if snapshot.student.year and snapshot.student.semester else settings.semesterStart.isoformat()
+        namespace = semester_namespace(snapshot, semester_key or settings.semesterStart.isoformat())
         for subject in snapshot.disciplines:
-            identities = []
-            for event in subject.events:
-                identity = 'alias:' + normalized(event.alias) if event.alias else 'name:' + normalized(event.name) + ':' + normalized(event.type) if event.name else None
-                identities.append(identity)
-            counts = Counter(identities)
             rule = rules.get(subject.id)
-            blocks = self.blocks(settings, rule, state['schedule']) if rule else []
-            for index, event in enumerate(subject.events):
+            blocks = OrioksPlanner.blocks(settings, rule, state['schedule']) if rule else []
+            for event, key in zip(subject.events, event_keys(subject, namespace), strict=True):
                 if is_attendance(event):
                     continue
-                identity = identities[index]
-                key = hashlib.sha256(f'{namespace}:{subject.id}:{identity}'.encode()).hexdigest() if identity and counts[identity] == 1 else None
                 lab = bool(re.search('лаборатор', event.type, re.I))
                 reason = None
                 planned_due = None
@@ -360,13 +410,29 @@ class OrioksPlanner:
                 if key is None:
                     reason = ((reason + ' ') if reason else '') + 'В ОРИОКС нет уникального названия или обозначения мероприятия. Автоматический импорт небезопасен.'
                 items.append({'eventKey': key, 'disciplineId': subject.id, 'discipline': subject.name, 'title': f'{subject.name} — {event.alias or event.name or event.type}'[:200], 'name': event.name, 'type': event.type, 'week': event.week, 'grade': event.current_grade, 'plannedDate': planned_due.date().isoformat() if planned_due else None, 'plannedDueAt': planned_due.isoformat() if planned_due else None, 'deadline': deadline.isoformat() if deadline else None, 'deadlineSource': source, 'reason': reason, 'existingTaskId': existing.get(key), 'selectedByDefault': bool(key and key not in existing and deadline and event.current_grade in (None, -1, 0)), 'graceSessions': rule.graceSessions if rule else None})
+        return items
+
+    def preview(self, user_id):
+        snapshot = self.snapshot(user_id)
+        state = self.state(user_id)
+        with self.accounts.transaction() as db:
+            existing = {row['source_key']: row['id'] for row in db.execute('SELECT id,source_key FROM tasks WHERE user_id=? AND source_key IS NOT NULL', (user_id,))}
+        items = self.calculate_items(snapshot, state, existing)
         preview_id = str(uuid.uuid4())
         with self.accounts.transaction() as db:
             db.execute('DELETE FROM orioks_previews WHERE user_id=?', (user_id,))
             db.execute('INSERT INTO orioks_previews VALUES (?,?,?,?,?)', (preview_id, user_id, self.fingerprint(snapshot, state), json.dumps(items, ensure_ascii=False), datetime.now().timestamp() + 900))
         return {'previewId': preview_id, 'items': items, 'snapshotAt': snapshot.syncedAt, 'expiresIn': 900}
 
+    def reject(self, user_id, data):
+        with self.accounts.transaction() as db:
+            result = db.execute('DELETE FROM orioks_previews WHERE id=? AND user_id=?', (str(data.previewId), user_id))
+            if not result.rowcount:
+                raise AccountError(409, 'PREVIEW_EXPIRED', 'Предпросмотр устарел. Рассчитайте сроки заново.')
+
     def apply(self, user_id, data):
+        if data.updateEventKeys:
+            raise AccountError(422, 'VALIDATION_ERROR', 'В локальном режиме измените сроки в карточке задачи.')
         # All tasks are created in one transaction; unique owner/source index makes retries safe.
         with self.accounts.transaction() as db:
             preview = db.execute('SELECT * FROM orioks_previews WHERE id=? AND user_id=?', (str(data.previewId), user_id)).fetchone()
@@ -391,29 +457,33 @@ class OrioksPlanner:
                 if db.execute('SELECT id FROM tasks WHERE user_id=? AND source_key=?', (user_id, key)).fetchone():
                     skipped += 1
                     continue
-                planned_date, deadline = item['plannedDate'], item['deadline']
-                source = item['deadlineSource']
-                planned_due = item['plannedDueAt']
-                override = overrides.get(key)
-                if override:
-                    if 'plannedDate' in override.model_fields_set:
-                        planned_date = override.plannedDate.isoformat() if override.plannedDate else None
-                        planned_due = datetime.combine(override.plannedDate, time(23, 59, 59), MOSCOW).isoformat() if override.plannedDate else None
-                        source = 'MANUAL'
-                    if 'deadlineDate' in override.model_fields_set:
-                        deadline = datetime.combine(override.deadlineDate, time(23, 59, 59), MOSCOW).isoformat() if override.deadlineDate else None
-                        source = 'MANUAL'
-                if deadline and planned_due and datetime.fromisoformat(deadline) < datetime.fromisoformat(planned_due):
-                    raise AccountError(422, 'VALIDATION_ERROR', 'Срок без снижения не может быть раньше плановой сдачи.')
-                metadata = {'discipline': item['discipline'], 'week': item['week'], 'plannedDueAt': planned_due, 'noPenaltyUntil': deadline, 'deadlineSource': source, 'graceSessions': item['graceSessions'], 'snapshotAt': snapshot.syncedAt, 'reason': item['reason']}
+                planned_date, deadline, metadata, description = task_import(item, overrides.get(key), snapshot)
                 task_id = str(uuid.uuid4())
                 now = datetime.now(timezone.utc).isoformat()
-                description = f"Импортировано из ОРИОКС. {item['type']}, учебная неделя {item['week']}." + (f"\n{item['name']}" if item['name'] else '')
-                if item['reason']:
-                    description += '\nСрок требует проверки: ' + item['reason']
                 db.execute('INSERT INTO tasks (id,user_id,title,description,deadline,planned_date,category,priority,status,created_at,updated_at,source,source_key,orioks_metadata) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (task_id, user_id, item['title'], description, datetime.fromisoformat(deadline).astimezone(timezone.utc).isoformat() if deadline else None, planned_date, 'Учёба', 'MEDIUM', 'PLANNED' if planned_date else 'BACKLOG', now, now, 'ORIOKS', key, json.dumps(metadata, ensure_ascii=False)))
                 created.append(task_id)
         return {'createdCount': len(created), 'skippedCount': skipped, 'taskIds': created}
+
+
+def task_import(item, override, snapshot):
+    planned_date, deadline = item['plannedDate'], item['deadline']
+    source = item['deadlineSource']
+    planned_due = item['plannedDueAt']
+    if override:
+        if 'plannedDate' in override.model_fields_set:
+            planned_date = override.plannedDate.isoformat() if override.plannedDate else None
+            planned_due = datetime.combine(override.plannedDate, time(23, 59, 59), MOSCOW).isoformat() if override.plannedDate else None
+            source = 'MANUAL'
+        if 'deadlineDate' in override.model_fields_set:
+            deadline = datetime.combine(override.deadlineDate, time(23, 59, 59), MOSCOW).isoformat() if override.deadlineDate else None
+            source = 'MANUAL'
+    if deadline and planned_due and datetime.fromisoformat(deadline) < datetime.fromisoformat(planned_due):
+        raise AccountError(422, 'VALIDATION_ERROR', 'Срок без снижения не может быть раньше плановой сдачи.')
+    metadata = {'discipline': item['discipline'], 'week': item['week'], 'plannedDueAt': planned_due, 'noPenaltyUntil': deadline, 'deadlineSource': source, 'graceSessions': item['graceSessions'], 'snapshotAt': snapshot.syncedAt, 'reason': item['reason']}
+    description = f"Импортировано из ОРИОКС. {item['type']}, учебная неделя {item['week']}." + (f"\n{item['name']}" if item['name'] else '')
+    if item['reason']:
+        description += '\nСрок требует проверки: ' + item['reason']
+    return planned_date, deadline, metadata, description
 
 
 def create_planner_router(service):
@@ -438,5 +508,8 @@ def create_planner_router(service):
     @router.post('/apply')
     def apply(data: ApplyInput, user=Depends(authenticated)):
         return service.apply(user.id, data)
+    @router.post('/reject', status_code=204)
+    def reject(data: PreviewDecision, user=Depends(authenticated)):
+        service.reject(user.id, data)
     return router
 

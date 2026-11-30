@@ -1,0 +1,33 @@
+@startuml SD-14_kategorii
+!include style.iuml
+title SD-14. Категории и связанные задачи
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+database "SQLite" as DB
+
+U -> UI : Создать / изменить категорию
+UI -> API : POST /categories или PATCH /categories/{id}
+API -> API : CategoryInput: name, color
+API -> DB : BEGIN; name_key=name.casefold(); INSERT / UPDATE
+alt дубликат имени
+ DB --> API : IntegrityError; rollback
+ API --> UI : 409 CATEGORY_EXISTS
+else сохранено
+ opt переименование
+  API -> DB : Обновить tasks.category по category_id
+ end
+ DB --> API : commit
+ API --> UI : 201 / 200 Category
+end
+U -> UI : Удалить категорию; подтвердить
+UI -> API : DELETE /categories/{id}
+API -> DB : BEGIN; проверить владельца;
+API -> DB : Очистить tasks.category; DELETE categories
+DB -> DB : FK SET NULL: category_id задач и целей
+DB --> API : commit
+API --> UI : 204
+UI -> API : Перезагрузить categories, tasks, goals
+@enduml

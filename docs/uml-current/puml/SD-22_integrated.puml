@@ -1,0 +1,39 @@
+@startuml SD-22_integrated
+!include style.iuml
+title SD-22. Команда ИИ и декомпозиция цели
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant Assistant as UI
+participant "Planner router" as API
+participant AssistantService as S
+database PostgreSQL as DB
+participant "ИИ-сервис" as AI
+
+U -> UI : команда либо выбрать цель для декомпозиции
+alt команда
+ UI -> API : POST /api/v1/ai/command
+else декомпозиция
+ UI -> API : POST /api/v1/ai/decompose
+end
+API -> S : generate(owner, request_id, prompt / goal_id)
+S -> DB : собственный контекст и профиль
+S -> AI : assistant(context)
+AI -> AI : mock-интерпретация либо LLM; строгий формат
+AI --> S : классификация / предложенная декомпозиция
+alt намерение SCHEDULE / RESCHEDULE
+ S -> S : делегировать ScheduleService.generate
+else другая поддержанная команда / декомпозиция
+ S -> DB : сохранить PENDING ai_proposals
+end
+API --> UI : предложение для просмотра
+U -> UI : принять / изменить / отклонить
+UI -> API : POST /api/v1/ai/proposals/{proposal_id}/apply
+API -> DB : проверить актуальность контекста и владельца
+API -> DB : применить подтверждённые изменения транзакционно
+API --> UI : результат / 409 при устаревании
+note over U,DB
+ Неподдержанный ответ не становится произвольным SQL или действием.
+ Сохранение истории зависит от aiHistoryEnabled.
+end note
+@enduml

@@ -1,0 +1,33 @@
+@startuml SD-11_udalenie_celi
+!include style.iuml
+title SD-11. Удаление цели с сохранением задач
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+database "SQLite" as DB
+
+U -> UI : Удалить цель
+UI -> API : GET /goals/{id}/deletion-preview
+API -> DB : Проверить владельца; COUNT связанных задач
+API --> UI : 200 {tasks:N,files:0}
+UI --> U : Задачи останутся без цели
+alt подтвердить
+ U -> UI : Удалить цель
+ UI -> API : DELETE /goals/{id}
+ API -> DB : BEGIN; проверить владельца; DELETE goals
+ DB -> DB : FK SET NULL: tasks.goal_id
+ note right of DB
+  Текущее поведение: sort_order задачи сохраняется.
+  У целей нет вложений в локальной модели.
+ end note
+ DB --> API : commit
+ API --> UI : 204
+ UI -> UI : Удалить цель из GoalsContext
+ UI -> API : Перезагрузить список задач
+ API --> UI : Задачи без goalId
+else закрыть
+ U -> UI : Отмена
+end
+@enduml

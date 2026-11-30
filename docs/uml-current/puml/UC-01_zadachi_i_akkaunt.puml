@@ -1,0 +1,51 @@
+@startuml UC-01_zadachi_i_akkaunt
+!include style.iuml
+title UC-01. Учётная запись и личный планировщик
+caption Объединённая реализация · 30.11.2026 · оба режима
+left to right direction
+actor "Гость" as G
+actor "Вошедший пользователь" as U
+rectangle "Adaptive AI Planner" {
+ usecase "Регистрация" as REG
+ usecase "Вход / выход" as LOGIN
+ usecase "Восстановление пароля" as RESET
+ usecase "Профиль и часовой пояс" as PROFILE
+ usecase "Задачи: создать / открыть /\nизменить / удалить" as TASK
+ usecase "Просмотреть канбан" as BOARD
+ usecase "Изменить статус задачи" as STATUS
+ usecase "Фильтрация канбана" as FILTER
+ usecase "Цели и связи задач" as GOAL
+ usecase "Прогресс цели" as PROGRESS
+ usecase "Категории" as CAT
+ usecase "Файлы задачи" as FILE
+ usecase "Главная и аналитика" as HOME
+ usecase "Удалить аккаунт с паролем" as DELETE
+ usecase "Смена email / пароля,\nрабочие часы, ZIP-экспорт" as PGPROFILE
+ usecase "Файлы цели и наследование" as PGFILE
+}
+G --> REG
+G --> LOGIN
+G --> RESET
+U --> LOGIN
+U --> PROFILE
+U --> TASK
+U --> BOARD
+U --> STATUS
+U --> GOAL
+U --> PROGRESS
+U --> CAT
+U --> FILE
+U --> HOME
+U --> DELETE
+U --> PGPROFILE
+U --> PGFILE
+FILTER .> BOARD : <<extend>>
+STATUS .> BOARD : <<extend>>
+note bottom of PGPROFILE
+ Только режим PostgreSQL.
+end note
+note bottom of PGFILE
+ PostgreSQL: файлы задачи + файлы её цели.
+ SQLite: собственные файлы задачи в BLOB.
+end note
+@enduml

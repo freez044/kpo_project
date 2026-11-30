@@ -1,0 +1,3292 @@
+{
+  "timestamp_utc": "2026-11-30T16:02:56.762106+00:00",
+  "exitstatus": 0,
+  "collected": 303,
+  "results": [
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_01_register_me_normalization_and_password_storage",
+      "case_id": "TC-AUTH-01",
+      "title": "Регистрация нормализует email и хранит только хеши секретов",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.07256570000026841,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_02_duplicate_email_is_case_insensitive",
+      "case_id": "TC-AUTH-02",
+      "title": "Повторный email с другим регистром отклоняется",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.11995670000032987,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_03_validation_does_not_reflect_passwords[password-short]",
+      "case_id": "TC-AUTH-03",
+      "title": "Некорректные поля регистрации отклоняются без раскрытия пароля",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.007987599994521588,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_03_validation_does_not_reflect_passwords[firstName-spaces3]",
+      "case_id": "TC-AUTH-03",
+      "title": "Некорректные поля регистрации отклоняются без раскрытия пароля",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.006785000005038455,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_03_validation_does_not_reflect_passwords[email-broken]",
+      "case_id": "TC-AUTH-03",
+      "title": "Некорректные поля регистрации отклоняются без раскрытия пароля",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.008711200003745034,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_03_validation_does_not_reflect_passwords[timezone-No_SuchZone]",
+      "case_id": "TC-AUTH-03",
+      "title": "Некорректные поля регистрации отклоняются без раскрытия пароля",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.006698800003505312,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_04_login_wrong_credentials_and_lockout_persist",
+      "case_id": "TC-AUTH-04",
+      "title": "Пять ошибок входа блокируют аккаунт и после перезапуска",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.5286659999983385,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_05_unknown_user_has_same_error",
+      "case_id": "TC-AUTH-05",
+      "title": "Вход неизвестного пользователя не раскрывает наличие аккаунта",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.05979650000517722,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_06_refresh_rotation_logout_and_access_revocation",
+      "case_id": "TC-AUTH-06",
+      "title": "Ротация refresh и выход отзывают нужные токены",
+      "uml": [
+        "SD-07"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.09968049998860806,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_07_accounts_and_multiple_device_sessions_are_separate",
+      "case_id": "TC-AUTH-07",
+      "title": "Аккаунты и сеансы разных устройств изолированы",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.28810879999946337,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_08_restart_restores_accounts_and_session",
+      "case_id": "TC-AUTH-08",
+      "title": "Сеанс и профиль сохраняются после перезапуска сервера",
+      "uml": [
+        "SD-07"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.19436089998634998,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_09_missing_expired_and_tampered_tokens",
+      "case_id": "TC-AUTH-09",
+      "title": "Отсутствующий просроченный и поддельный токены отклоняются",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.0773658000107389,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_10_browser_cross_origin_requests_rejected",
+      "case_id": "TC-AUTH-10",
+      "title": "Изменяющий запрос с чужого сайта блокируется",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.06362580000131857,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_11_old_unowned_task_api_not_exposed",
+      "case_id": "TC-AUTH-11",
+      "title": "Старый общий маршрут задач недоступен",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.020140799999353476,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_01_authentication.py::test_tc_auth_12_concurrent_refresh_only_one_succeeds",
+      "case_id": "TC-AUTH-12",
+      "title": "Один refresh-токен нельзя одновременно обменять дважды",
+      "uml": [
+        "SD-07"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.07381380000151694,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_01_create_edit_list_and_completion",
+      "case_id": "TC-TASK-01",
+      "title": "Задача создаётся редактируется завершается и открывается повторно",
+      "uml": [
+        "SD-02",
+        "SD-04",
+        "AD-02"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.14771299999847542,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_02_owner_is_enforced_on_every_operation",
+      "case_id": "TC-TASK-02",
+      "title": "Проверка владельца действует на каждую операцию с задачей",
+      "uml": [
+        "SD-02",
+        "SD-03",
+        "SD-04"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.2237502000061795,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_03_delete_is_permanent_and_scoped",
+      "case_id": "TC-TASK-03",
+      "title": "Удалённая задача больше не доступна и повторно не удаляется",
+      "uml": [
+        "SD-03"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.03923209999629762,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_04_invalid_data_never_persists[title-spaces2]",
+      "case_id": "TC-TASK-04",
+      "title": "Недопустимые поля задачи отклоняются без сохранения",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.01733690001128707,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_04_invalid_data_never_persists[title-null]",
+      "case_id": "TC-TASK-04",
+      "title": "Недопустимые поля задачи отклоняются без сохранения",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.01930739999806974,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_04_invalid_data_never_persists[title-len201]",
+      "case_id": "TC-TASK-04",
+      "title": "Недопустимые поля задачи отклоняются без сохранения",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.01866469999367837,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_04_invalid_data_never_persists[description-null]",
+      "case_id": "TC-TASK-04",
+      "title": "Недопустимые поля задачи отклоняются без сохранения",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.01704980000795331,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_04_invalid_data_never_persists[description-len10001]",
+      "case_id": "TC-TASK-04",
+      "title": "Недопустимые поля задачи отклоняются без сохранения",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.02271649999602232,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_04_invalid_data_never_persists[priority-HIGHEST]",
+      "case_id": "TC-TASK-04",
+      "title": "Недопустимые поля задачи отклоняются без сохранения",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.02196159999584779,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_04_invalid_data_never_persists[status-unknown]",
+      "case_id": "TC-TASK-04",
+      "title": "Недопустимые поля задачи отклоняются без сохранения",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.02075660000264179,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_04_invalid_data_never_persists[deadline-2026-12-01T10_00_00]",
+      "case_id": "TC-TASK-04",
+      "title": "Недопустимые поля задачи отклоняются без сохранения",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.03550840000389144,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_04_invalid_data_never_persists[plannedDate-tomorrow]",
+      "case_id": "TC-TASK-04",
+      "title": "Недопустимые поля задачи отклоняются без сохранения",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.017864399997051805,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_04_invalid_data_never_persists[category-spaces2]",
+      "case_id": "TC-TASK-04",
+      "title": "Недопустимые поля задачи отклоняются без сохранения",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.02276789999450557,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_05_null_required_patch_fields_rejected[field-title]",
+      "case_id": "TC-TASK-05",
+      "title": "PATCH не позволяет очистить обязательные поля задачи",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.03525299999455456,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_05_null_required_patch_fields_rejected[field-description]",
+      "case_id": "TC-TASK-05",
+      "title": "PATCH не позволяет очистить обязательные поля задачи",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.032057399992481805,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_05_null_required_patch_fields_rejected[field-priority]",
+      "case_id": "TC-TASK-05",
+      "title": "PATCH не позволяет очистить обязательные поля задачи",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.03144809999503195,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_05_null_required_patch_fields_rejected[field-status]",
+      "case_id": "TC-TASK-05",
+      "title": "PATCH не позволяет очистить обязательные поля задачи",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.028657000002567656,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_06_clear_optional_fields_and_timezone_normalization",
+      "case_id": "TC-TASK-06",
+      "title": "Необязательные поля очищаются а дедлайн нормализуется по времени",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.032671799999661744,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_07_dashboard_real_dates_overdue_and_upcoming",
+      "case_id": "TC-TASK-07",
+      "title": "Главная верно разделяет сегодняшние просроченные и ближайшие задачи",
+      "uml": [
+        "SD-09"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.07033050000609364,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_08_persistence_after_restart",
+      "case_id": "TC-TASK-08",
+      "title": "Личная задача сохраняется после перезапуска",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.11994800000684336,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_09_all_task_routes_require_login",
+      "case_id": "TC-TASK-09",
+      "title": "Все маршруты задач требуют входа",
+      "uml": [
+        "SD-02",
+        "SD-03",
+        "SD-04",
+        "SD-09"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.028737400003592484,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_02_personal_tasks.py::test_tc_task_10_kanban_moves_preserve_task_details_and_survive_reload",
+      "case_id": "TC-TASK-10",
+      "title": "Шесть статусов HIGH-задачи сохраняются без потери остальных полей",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.1977508999989368,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_01_goal_create_rename_and_delete_keeps_linked_tasks",
+      "case_id": "TC-GOAL-01",
+      "title": "Создание переименование и удаление цели сохраняют её задачи",
+      "uml": [
+        "SD-05",
+        "SD-11"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.06631589999597054,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_02_link_unlink_move_and_omitted_patch_preserves_goal",
+      "case_id": "TC-GOAL-02",
+      "title": "Задачу можно связать перенести и убрать из цели",
+      "uml": [
+        "SD-05"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.07567999999446329,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_03_foreign_goal_and_foreign_task_are_inaccessible",
+      "case_id": "TC-GOAL-03",
+      "title": "Чужую цель и задачу нельзя читать изменять или связывать",
+      "uml": [
+        "SD-05",
+        "SD-11"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.2676361000048928,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_04_invalid_goal_titles[title-empty]",
+      "case_id": "TC-GOAL-04",
+      "title": "Пустое слишком длинное и null-название цели отклоняются",
+      "uml": [
+        "SD-05"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.016369099990697578,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_04_invalid_goal_titles[title-spaces3]",
+      "case_id": "TC-GOAL-04",
+      "title": "Пустое слишком длинное и null-название цели отклоняются",
+      "uml": [
+        "SD-05"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.01718559999426361,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_04_invalid_goal_titles[title-len201]",
+      "case_id": "TC-GOAL-04",
+      "title": "Пустое слишком длинное и null-название цели отклоняются",
+      "uml": [
+        "SD-05"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.014050199999473989,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_04_invalid_goal_titles[title-null]",
+      "case_id": "TC-GOAL-04",
+      "title": "Пустое слишком длинное и null-название цели отклоняются",
+      "uml": [
+        "SD-05"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.015531199998804368,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_05_unknown_goal_and_invalid_id_do_not_change_task",
+      "case_id": "TC-GOAL-05",
+      "title": "Неизвестный или некорректный goalId не изменяет задачу",
+      "uml": [
+        "SD-05"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.11792590000550263,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_06_goal_routes_require_login",
+      "case_id": "TC-GOAL-06",
+      "title": "Операции с целями требуют входа",
+      "uml": [
+        "SD-05",
+        "SD-11"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.03018299999530427,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_07_goals_and_task_links_survive_app_restart",
+      "case_id": "TC-GOAL-07",
+      "title": "Цели и связи задач переживают перезапуск приложения",
+      "uml": [
+        "SD-05"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.40773980000813026,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_03_goals_and_task_links.py::test_tc_goal_08_migration_preserves_existing_task_and_is_repeatable",
+      "case_id": "TC-GOAL-08",
+      "title": "Повторная инициализация SQLite сохраняет старые задачи",
+      "uml": [
+        "CL-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.3164009000029182,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_04_cross_feature_scenarios.py::test_tc_link_01_categories_rename_delete_and_owner_isolation",
+      "case_id": "TC-LINK-01",
+      "title": "Категории уникальны изолированы и корректно отвязываются при удалении",
+      "uml": [
+        "SD-14"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.2737143999984255,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_04_cross_feature_scenarios.py::test_tc_link_02_goal_fields_persist_and_patch_preserves_omitted_values",
+      "case_id": "TC-LINK-02",
+      "title": "Поля цели сохраняются а пропущенные поля PATCH не меняются",
+      "uml": [
+        "SD-05"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.25076419999822974,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_04_cross_feature_scenarios.py::test_tc_link_03_task_fields_server_filters_and_order",
+      "case_id": "TC-LINK-03",
+      "title": "Поля фильтры и порядок задач обрабатываются сервером",
+      "uml": [
+        "SD-02",
+        "UC-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.10516200000711251,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_04_cross_feature_scenarios.py::test_tc_link_04_previews_are_owned_and_count_actual_links",
+      "case_id": "TC-LINK-04",
+      "title": "Предпросмотр удаления считает связи только собственных объектов",
+      "uml": [
+        "SD-03",
+        "SD-11"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.22129440000571776,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_04_cross_feature_scenarios.py::test_tc_link_05_ai_setting_and_account_deletion_remove_data_and_sessions",
+      "case_id": "TC-LINK-05",
+      "title": "Настройка истории сохраняется а удаление аккаунта отзывает данные и сессии",
+      "uml": [
+        "AD-05"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.19545410000137053,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_04_cross_feature_scenarios.py::test_tc_link_06_account_deletion_revokes_orioks_key",
+      "case_id": "TC-LINK-06",
+      "title": "Удаление аккаунта отзывает внешний ключ ОРИОКС",
+      "uml": [
+        "AD-05",
+        "SD-13"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.19669189999694936,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_05_task_attachments.py::test_tc_file_01_upload_download_restart_and_delete",
+      "case_id": "TC-FILE-01",
+      "title": "Байты вложения сохраняются после загрузки и перезапуска",
+      "uml": [
+        "SD-12"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.15827929999795742,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_05_task_attachments.py::test_tc_file_02_files_require_authentication_and_task_ownership",
+      "case_id": "TC-FILE-02",
+      "title": "Чужие файлы и загрузка без входа недоступны",
+      "uml": [
+        "SD-12"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.30378279999422375,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_05_task_attachments.py::test_tc_file_03_limits_and_malformed_upload_do_not_persist",
+      "case_id": "TC-FILE-03",
+      "title": "Ошибочная multipart-форма и превышение лимитов не сохраняют файл",
+      "uml": [
+        "SD-12"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.09383149999484885,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_05_task_attachments.py::test_tc_file_04_task_and_account_deletion_remove_blob_content",
+      "case_id": "TC-FILE-04",
+      "title": "Удаление задачи и аккаунта удаляет содержимое вложений",
+      "uml": [
+        "SD-12",
+        "SD-03",
+        "AD-05"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.12665650001144968,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_06_profile_and_feedback.py::test_tc_profile_01_profile_patch_persists_and_rejects_service_fields",
+      "case_id": "TC-PROFILE-01",
+      "title": "Профиль сохраняет разрешённые изменения и отклоняет email в PATCH",
+      "uml": [
+        "UC-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.09044210000138264,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_06_profile_and_feedback.py::test_tc_profile_02_feedback_is_authenticated_validated_and_stored",
+      "case_id": "TC-PROFILE-02",
+      "title": "Обращение требует входа проверяет поля и ограничивает частоту",
+      "uml": [
+        "SD-15"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.08052970000426285,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_01_reset_changes_password_revokes_sessions_preserves_user_data",
+      "case_id": "TC-RESET-01",
+      "title": "Сброс пароля отзывает сессии но сохраняет пользовательские задачи",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.33696420000342187,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_02_unknown_email_has_same_response_and_no_email",
+      "case_id": "TC-RESET-02",
+      "title": "Неизвестный email даёт тот же ответ без отправки письма",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.14988219999941066,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_03_codes_not_plaintext_in_database",
+      "case_id": "TC-RESET-03",
+      "title": "Коды восстановления хранятся только как HMAC",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.07954410000820644,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_04_expired_code_rejected",
+      "case_id": "TC-RESET-04",
+      "title": "Истёкший код восстановления отклоняется",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.1422109000122873,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_05_five_wrong_attempts_consume_code_without_locking_login",
+      "case_id": "TC-RESET-05",
+      "title": "Пять ошибок исчерпывают код но не блокируют обычный вход",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.4906825000070967,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_06_resend_invalidates_old_code_and_rate_limits",
+      "case_id": "TC-RESET-06",
+      "title": "Повторная отправка заменяет старый код и учитывает лимиты",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.24516880000010133,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_07_email_bound_to_user",
+      "case_id": "TC-RESET-07",
+      "title": "Код восстановления нельзя применить к другому email",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.26962690000073053,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_08_delivery_failure_is_not_exposed_and_code_not_active",
+      "case_id": "TC-RESET-08",
+      "title": "Ошибка доставки скрывает подробности и не активирует код",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.09315990000322927,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_09_no_mail_configuration_returns_clear_error",
+      "case_id": "TC-RESET-09",
+      "title": "Без SMTP восстановление возвращает понятную ошибку",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.2423041000001831,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_10_reset_code_survives_restart",
+      "case_id": "TC-RESET-10",
+      "title": "Код восстановления пригоден после перезапуска сервера",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.2697667000029469,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_11_concurrent_code_use_only_once",
+      "case_id": "TC-RESET-11",
+      "title": "Одноразовый код нельзя одновременно применить дважды",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.18471550001413561,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_12_invalid_reset_fields[email-student_example_com-code-12345-newPassword-len26]",
+      "case_id": "TC-RESET-12",
+      "title": "Неверный формат кода и короткий новый пароль отклоняются",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.007196000005933456,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_12_invalid_reset_fields[email-student_example_com-code-unicode6-newPassword-len26]",
+      "case_id": "TC-RESET-12",
+      "title": "Неверный формат кода и короткий новый пароль отклоняются",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.007503799992264248,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_12_invalid_reset_fields[email-student_example_com-code-123456-newPassword-short]",
+      "case_id": "TC-RESET-12",
+      "title": "Неверный формат кода и короткий новый пароль отклоняются",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.007118499997886829,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_07_password_recovery.py::test_tc_reset_13_smtp_requires_tls_before_credentials",
+      "case_id": "TC-RESET-13",
+      "title": "SMTP устанавливает TLS до передачи учётных данных",
+      "uml": [
+        "SD-08",
+        "AD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.026490699994610623,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_01_connection_snapshot_secrets_and_no_task_creation",
+      "case_id": "TC-ORI-01",
+      "title": "Подключение ОРИОКС сохраняет снимок скрывает секреты и не создаёт задачи",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.06199819999164902,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_02_refresh_and_restart_do_not_issue_another_token",
+      "case_id": "TC-ORI-02",
+      "title": "Обновление ОРИОКС и перезапуск не выпускают новый внешний токен",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.20856539999658708,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_03_connect_saves_token_even_if_initial_snapshot_fails",
+      "case_id": "TC-ORI-03",
+      "title": "Ключ ОРИОКС сохраняется при ошибке первой загрузки снимка",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.05241950000345241,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_04_failed_sync_keeps_previous_snapshot[mode-fail_events]",
+      "case_id": "TC-ORI-04",
+      "title": "Ошибка обновления не уничтожает последний снимок ОРИОКС",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.05639800000062678,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_04_failed_sync_keeps_previous_snapshot[mode-malformed]",
+      "case_id": "TC-ORI-04",
+      "title": "Ошибка обновления не уничтожает последний снимок ОРИОКС",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.060227399997529574,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_04_failed_sync_keeps_previous_snapshot[mode-revoked]",
+      "case_id": "TC-ORI-04",
+      "title": "Ошибка обновления не уничтожает последний снимок ОРИОКС",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.052271699998527765,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_05_other_users_cannot_see_or_disconnect_connection",
+      "case_id": "TC-ORI-05",
+      "title": "Другой пользователь не видит и не отключает чужой ОРИОКС",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.2243317999964347,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_06_disconnect_revokes_only_current_integration_key",
+      "case_id": "TC-ORI-06",
+      "title": "Отключение отзывает только ключ текущего подключения",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.08067740000842605,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_07_active_operation_prevents_concurrent_token_creation",
+      "case_id": "TC-ORI-07",
+      "title": "Занятая операция запрещает одновременный выпуск ключей",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.01954150000528898,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_08_auth_failure_and_rate_limit",
+      "case_id": "TC-ORI-08",
+      "title": "Ошибки входа ОРИОКС и ограничение попыток обрабатываются явно",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.1347957999969367,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_09_encryption_is_bound_to_local_user",
+      "case_id": "TC-ORI-09",
+      "title": "Шифрованный ключ нельзя расшифровать для другого пользователя",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.0334558000031393,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_10_all_routes_require_authentication",
+      "case_id": "TC-ORI-10",
+      "title": "Все маршруты подключения ОРИОКС требуют входа",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.2172232000011718,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_08_orioks_connection.py::test_tc_ori_11_fixed_origin_headers_and_redirect_rejection",
+      "case_id": "TC-ORI-11",
+      "title": "Клиент ОРИОКС использует фиксированный адрес и запрещает перенаправления",
+      "uml": [
+        "SD-13"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.013342400008696131,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_01_real_flat_schedule_two_pairs_one_lab_next_session_deadline",
+      "case_id": "TC-PLAN-01",
+      "title": "Две пары образуют лабораторный блок со сроком на следующем занятии",
+      "uml": [
+        "SD-10",
+        "SD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.14616920000116806,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_02_reimport_never_duplicates_or_overwrites_personal_edits",
+      "case_id": "TC-PLAN-02",
+      "title": "Повторный импорт не создаёт дубли и не затирает ручные правки",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.09799590001057368,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_03_excluded_session_moves_deadline_to_next_actual_session",
+      "case_id": "TC-PLAN-03",
+      "title": "Отменённое занятие сдвигает срок на следующее фактическое",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.048434299998916686,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_04_manual_schedule_and_zero_grace",
+      "case_id": "TC-PLAN-04",
+      "title": "Ручное расписание поддерживает нулевую отсрочку",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.052063499999349006,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_05_missing_next_session_does_not_invent_date",
+      "case_id": "TC-PLAN-05",
+      "title": "При отсутствии следующего занятия срок не выдумывается",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.06588449999981094,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_06_ambiguous_block_and_single_pair_not_guessed",
+      "case_id": "TC-PLAN-06",
+      "title": "Неоднозначный блок и одна пара не дают выдуманного срока",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.00023729998792987317,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_07_changed_rules_or_snapshot_invalidates_preview",
+      "case_id": "TC-PLAN-07",
+      "title": "Изменение правил или снимка делает предпросмотр неприменимым",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.09992320000310428,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_08_partial_batch_rolls_back_all_tasks",
+      "case_id": "TC-PLAN-08",
+      "title": "Ошибка внутри импорта откатывает всю пачку задач",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.07189079999807291,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_09_manual_deadline_is_labelled_and_edit_preserves_provenance",
+      "case_id": "TC-PLAN-09",
+      "title": "Ручной дедлайн получает метку и сохраняет происхождение",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.07461710000643507,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_10_owner_scope_and_unknown_selected_event",
+      "case_id": "TC-PLAN-10",
+      "title": "Чужой предпросмотр и неизвестное мероприятие отклоняются",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.2339207000040915,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_11_schedule_name_mapping_and_legacy_format",
+      "case_id": "TC-PLAN-11",
+      "title": "Названия предметов сопоставляются и поддерживается старый формат расписания",
+      "uml": [
+        "SD-10",
+        "SD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.04297759999462869,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_12_duplicate_aliases_are_not_importable",
+      "case_id": "TC-PLAN-12",
+      "title": "Мероприятия с повторяющимися обозначениями не импортируются",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.06166349998966325,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_13_task_stage_uses_both_deadlines",
+      "case_id": "TC-PLAN-13",
+      "title": "Стадия учебной задачи учитывает плановую сдачу и срок без снижения",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.08054950000951067,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_14_all_planning_routes_require_login",
+      "case_id": "TC-PLAN-14",
+      "title": "Маршруты планирования ОРИОКС требуют входа",
+      "uml": [
+        "SD-10",
+        "SD-06"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.23271169999497943,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_15_missing_schedule_is_actionable_and_loading_it_restores_dates",
+      "case_id": "TC-PLAN-15",
+      "title": "При отсутствии расписания даётся ошибка а загрузка восстанавливает расчёт",
+      "uml": [
+        "SD-10",
+        "SD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.05054369999561459,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_16_semester_mismatch_is_not_reported_as_successful_empty_dates",
+      "case_id": "TC-PLAN-16",
+      "title": "Разные начала семестра дают явную ошибку расчёта",
+      "uml": [
+        "SD-10",
+        "SD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.0720625999965705,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_17_manual_rules_calculate_without_downloaded_schedule",
+      "case_id": "TC-PLAN-17",
+      "title": "Ручные правила работают без загруженного расписания",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.026496699996641837,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_18_cached_pair_count_annotation_matches_and_preview_still_applies",
+      "case_id": "TC-PLAN-18",
+      "title": "Обозначение числа пар в кеше учитывается без поломки предпросмотра",
+      "uml": [
+        "SD-10",
+        "SD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.07992019999073818,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_19_pair_count_matching_never_guesses_ambiguous_subject",
+      "case_id": "TC-PLAN-19",
+      "title": "Неоднозначный предмет не сопоставляется догадкой",
+      "uml": [
+        "SD-10",
+        "SD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.00035859999479725957,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_20_single_cached_pair_reports_missing_block_without_inventing_deadline",
+      "case_id": "TC-PLAN-20",
+      "title": "Одна пара в кеше явно сообщает об отсутствии полного блока",
+      "uml": [
+        "SD-10",
+        "SD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.07406119999359362,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_21_single_row_with_explicit_duration_restores_previous_calculation",
+      "case_id": "TC-PLAN-21",
+      "title": "Одна строка с длительностью блока даёт корректный расчёт",
+      "uml": [
+        "SD-10",
+        "SD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.08238690000143833,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_22_unavailable_duration_end_is_explicitly_an_estimate",
+      "case_id": "TC-PLAN-22",
+      "title": "Неизвестное время конца занятия явно помечается оценкой",
+      "uml": [
+        "SD-10",
+        "SD-06"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.05763540000771172,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_09_orioks_planning.py::test_tc_plan_23_reference_week_uses_next_lab_and_other_events_are_labelled_estimates",
+      "case_id": "TC-PLAN-23",
+      "title": "Опорная неделя выбирает следующую лабораторную а иные сроки помечаются оценками",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.06630330000189133,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_10_local_data_transfer.py::test_tc_move_01_import_preserves_database_and_keys_without_touching_source",
+      "case_id": "TC-MOVE-01",
+      "title": "Перенос сохраняет БД и ключи без изменения источника",
+      "uml": [
+        "CD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.025264800002332777,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_10_local_data_transfer.py::test_tc_move_02_import_refuses_existing_volume_and_preserves_it",
+      "case_id": "TC-MOVE-02",
+      "title": "Непустое назначение переноса не перезаписывается",
+      "uml": [
+        "CD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.021775500004878268,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_10_local_data_transfer.py::test_tc_move_03_import_requires_orioks_key_for_saved_connections",
+      "case_id": "TC-MOVE-03",
+      "title": "Для переноса подключений необходим ключ шифрования ОРИОКС",
+      "uml": [
+        "CD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.01236839999910444,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_10_local_data_transfer.py::test_tc_move_04_import_requires_jwt_key_and_separate_target",
+      "case_id": "TC-MOVE-04",
+      "title": "Перенос требует JWT-ключ и отдельную папку назначения",
+      "uml": [
+        "CD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.012084000001777895,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_10_local_data_transfer.py::test_tc_move_05_imported_app_keeps_goals_tasks_sessions_and_orioks_key",
+      "case_id": "TC-MOVE-05",
+      "title": "После переноса работают цели задачи сессии и расшифрование ОРИОКС",
+      "uml": [
+        "CD-01"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.5257388000027277,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_01_task_title_accepted_boundaries[min-1]",
+      "case_id": "TC-DES-01",
+      "title": "Допустимые границы названия задачи",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.02343990000372287,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_01_task_title_accepted_boundaries[near-min-2]",
+      "case_id": "TC-DES-01",
+      "title": "Допустимые границы названия задачи",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.03020979999564588,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_01_task_title_accepted_boundaries[near-max-199]",
+      "case_id": "TC-DES-01",
+      "title": "Допустимые границы названия задачи",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.024519500002497807,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_01_task_title_accepted_boundaries[max-200]",
+      "case_id": "TC-DES-01",
+      "title": "Допустимые границы названия задачи",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.024512600008165464,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_02_task_description_accepted_boundaries[one-1]",
+      "case_id": "TC-DES-02",
+      "title": "Допустимые границы описания задачи",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.022987900010775775,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_02_task_description_accepted_boundaries[near-max-9999]",
+      "case_id": "TC-DES-02",
+      "title": "Допустимые границы описания задачи",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.025435699993977323,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_02_task_description_accepted_boundaries[max-10000]",
+      "case_id": "TC-DES-02",
+      "title": "Допустимые границы описания задачи",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.024728799995500594,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_03_task_duration_boundaries[min-1]",
+      "case_id": "TC-DES-03",
+      "title": "Границы длительности задачи",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.024152300000423566,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_03_task_duration_boundaries[max-1440]",
+      "case_id": "TC-DES-03",
+      "title": "Границы длительности задачи",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.02510890000849031,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_03_task_duration_boundaries[above-max-1441]",
+      "case_id": "TC-DES-03",
+      "title": "Границы длительности задачи",
+      "uml": [
+        "SD-02"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.02966539999761153,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_04_future_terminal_tasks_are_not_overdue[status-DONE]",
+      "case_id": "TC-DES-04",
+      "title": "Будущие завершённые и отменённые задачи не просрочены",
+      "uml": [
+        "SD-09"
+      ],
+      "technique": "CE",
+      "outcome": "passed",
+      "duration": 0.024111699996865354,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_04_future_terminal_tasks_are_not_overdue[status-CANCELLED]",
+      "case_id": "TC-DES-04",
+      "title": "Будущие завершённые и отменённые задачи не просрочены",
+      "uml": [
+        "SD-09"
+      ],
+      "technique": "CE",
+      "outcome": "passed",
+      "duration": 0.025627100010751747,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[BACKLOG-LOW]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.040362600004300475,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[BACKLOG-MEDIUM]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.03454819999751635,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[BACKLOG-URGENT]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.03210219999891706,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[PLANNED-LOW]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.031197899996186607,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[PLANNED-MEDIUM]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.029880900008720346,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[PLANNED-URGENT]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.02965879999101162,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[IN_PROGRESS-LOW]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.03383909999683965,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[IN_PROGRESS-MEDIUM]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.03671749999921303,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[IN_PROGRESS-URGENT]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.032993999993777834,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[IN_HOLD-LOW]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.03363020000688266,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[IN_HOLD-MEDIUM]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.0319113000005018,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[IN_HOLD-URGENT]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.13418939999246504,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[DONE-LOW]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.029979599989019334,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[DONE-MEDIUM]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.03320840001106262,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[DONE-URGENT]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.03662400000030175,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[CANCELLED-LOW]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.03034050000132993,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[CANCELLED-MEDIUM]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.029965900001116097,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_05_remaining_status_priority_combinations[CANCELLED-URGENT]",
+      "case_id": "TC-DES-05",
+      "title": "Оставшиеся сочетания статуса и приоритета",
+      "uml": [
+        "SD-04"
+      ],
+      "technique": "EX",
+      "outcome": "passed",
+      "duration": 0.03419479999865871,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_06_expired_orioks_preview_cannot_create_tasks",
+      "case_id": "TC-DES-06",
+      "title": "Истёкший предпросмотр ОРИОКС не создаёт задачи",
+      "uml": [
+        "SD-10"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.06943850000970997,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_07_ambiguous_orioks_group_preserves_cached_schedule",
+      "case_id": "TC-DES-07",
+      "title": "Неоднозначная группа ОРИОКС сохраняет старый кеш",
+      "uml": [
+        "SD-06"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.04344519998994656,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_08_orioks_planning_requires_connected_snapshot[endpoint-schedule]",
+      "case_id": "TC-DES-08",
+      "title": "Планирование требует подключённый снимок ОРИОКС",
+      "uml": [
+        "SD-06",
+        "SD-10"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.017435899993870407,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_08_orioks_planning_requires_connected_snapshot[endpoint-preview]",
+      "case_id": "TC-DES-08",
+      "title": "Планирование требует подключённый снимок ОРИОКС",
+      "uml": [
+        "SD-06",
+        "SD-10"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.017898399994010106,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_09_real_attachment_size_boundary[exact-10-MiB]",
+      "case_id": "TC-DES-09",
+      "title": "Реальная граница размера вложения",
+      "uml": [
+        "SD-12"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.08236139999644365,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_09_real_attachment_size_boundary[over-10-MiB]",
+      "case_id": "TC-DES-09",
+      "title": "Реальная граница размера вложения",
+      "uml": [
+        "SD-12"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.05307520000496879,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_10_attachment_filename_boundaries[max-name-255]",
+      "case_id": "TC-DES-10",
+      "title": "Границы длины имени файла",
+      "uml": [
+        "SD-12"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.03276470000855625,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_10_attachment_filename_boundaries[long-name-256]",
+      "case_id": "TC-DES-10",
+      "title": "Границы длины имени файла",
+      "uml": [
+        "SD-12"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.030353599999216385,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_11_registration_name_boundaries[near-max-99]",
+      "case_id": "TC-DES-11",
+      "title": "Верхняя граница имени при регистрации",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.059303399990312755,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_11_registration_name_boundaries[max-100]",
+      "case_id": "TC-DES-11",
+      "title": "Верхняя граница имени при регистрации",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.06534749999991618,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_11_registration_name_boundaries[long-101]",
+      "case_id": "TC-DES-11",
+      "title": "Верхняя граница имени при регистрации",
+      "uml": [
+        "SD-01"
+      ],
+      "technique": "BVA",
+      "outcome": "passed",
+      "duration": 0.0061139000026742,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_11_test_design_gaps.py::test_tc_des_12_null_timezone_returns_validation_error",
+      "case_id": "TC-DES-12",
+      "title": "Null timezone должен давать ошибку валидации",
+      "uml": [
+        "UC-01"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.25991950000752695,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_merge_orioks_selection.py::test_sqlite_keeps_direct_orioks_without_service_configuration",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.013131300001987256,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_merge_orioks_selection.py::test_postgres_keeps_the_service_gateway_boundary",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.012629399992874824,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_merge_orioks_selection.py::test_explicit_gateway_is_supported_in_sqlite",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.013078400006634183,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_orioks_gateway.py::test_backend_gateway_transport",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.013460999995004386,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_password_reset_policy.py::test_request_reserves_hashed_buckets_without_accessing_accounts",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.0002657000004546717,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_password_reset_policy.py::test_throttled_confirmation_does_not_hash_or_lookup_user",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.00029710000671911985,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "auth_tests/test_password_reset_policy.py::test_reissued_code_differs_even_if_random_draw_repeats",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.00023610000789631158,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_01_postgresql_migrations.py::test_tc_pgm_01_upgrade_creates_all_tables",
+      "case_id": "TC-PGM-01",
+      "title": "Миграция PostgreSQL создаёт полный состав таблиц",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.002661999998963438,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_01_postgresql_migrations.py::test_tc_pgm_02_upgrade_records_revision",
+      "case_id": "TC-PGM-02",
+      "title": "Миграция PostgreSQL записывает номер ревизии",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.0011166999902343377,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_01_postgresql_migrations.py::test_tc_pgm_03_models_match_database",
+      "case_id": "TC-PGM-03",
+      "title": "ORM соответствует схеме PostgreSQL без лишних изменений",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.07236310000007506,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_01_postgresql_migrations.py::test_tc_pgm_04_downgrade_and_upgrade_again",
+      "case_id": "TC-PGM-04",
+      "title": "Откат и повторная установка PostgreSQL воспроизводимы",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.27169920000596903,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_01_postgresql_migrations.py::test_existing_account_and_task_survive_workday_migration",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.283813400004874,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_01_create_fills_defaults",
+      "case_id": "TC-PGT-01",
+      "title": "Репозиторий PostgreSQL заполняет значения задачи по умолчанию",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.0032497000065632164,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_02_get_other_users_task_is_not_found",
+      "case_id": "TC-PGT-02",
+      "title": "Репозиторий не выдаёт чужую задачу",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.0034116000024368986,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_03_list_returns_only_own_tasks",
+      "case_id": "TC-PGT-03",
+      "title": "Репозиторий возвращает только задачи владельца",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.004049399998621084,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_04_list_filters",
+      "case_id": "TC-PGT-04",
+      "title": "Репозиторий фильтрует задачи по заданным полям",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.01884540000173729,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_05_list_orders_goal_tasks_by_sort_order",
+      "case_id": "TC-PGT-05",
+      "title": "Репозиторий сортирует задачи цели по sort_order",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.004999500000849366,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_06_update_changes_only_given_fields_and_clears_with_none",
+      "case_id": "TC-PGT-06",
+      "title": "Репозиторий частично обновляет и очищает необязательные поля",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.0067918999993707985,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_07_update_returns_trigger_values",
+      "case_id": "TC-PGT-07",
+      "title": "Репозиторий возвращает значения обновлённые триггером",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.005182299995794892,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_08_change_status_sets_and_clears_completed_at",
+      "case_id": "TC-PGT-08",
+      "title": "Триггер PostgreSQL управляет временем завершения",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.005012699999497272,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_09_update_other_users_task_is_not_found",
+      "case_id": "TC-PGT-09",
+      "title": "Репозиторий отклоняет обновление чужой задачи",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.003526200001942925,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_10_cannot_link_task_to_other_users_goal",
+      "case_id": "TC-PGT-10",
+      "title": "Репозиторий запрещает связь с чужой целью",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "EG",
+      "outcome": "passed",
+      "duration": 0.00890820000495296,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_11_check_violation_is_validation_error_and_session_survives",
+      "case_id": "TC-PGT-11",
+      "title": "Ошибка CHECK переводится в ошибку валидации без поломки сеанса",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.003093699997407384,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_12_unknown_field_is_rejected",
+      "case_id": "TC-PGT-12",
+      "title": "Репозиторий отклоняет неизвестное поле",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.0017609999922569841,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_13_delete",
+      "case_id": "TC-PGT-13",
+      "title": "Репозиторий удаляет только собственную задачу",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.006577300009666942,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_02_postgresql_task_repository.py::test_tc_pgt_14_deletion_preview_counts_schedule_items",
+      "case_id": "TC-PGT-14",
+      "title": "Предпросмотр PostgreSQL считает интервалы задачи",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.005445599992526695,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_03_postgresql_core_repositories.py::test_tc_pgc_01_user_create_and_find_by_email_ignores_case",
+      "case_id": "TC-PGC-01",
+      "title": "Поиск пользователя PostgreSQL не зависит от регистра email",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.22413119999691844,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_03_postgresql_core_repositories.py::test_tc_pgc_02_user_email_taken_is_conflict",
+      "case_id": "TC-PGC-02",
+      "title": "Повторный email PostgreSQL даёт конфликт",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.4170587999979034,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_03_postgresql_core_repositories.py::test_tc_pgc_03_user_invalid_timezone",
+      "case_id": "TC-PGC-03",
+      "title": "PostgreSQL отклоняет несуществующий часовой пояс",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "EP",
+      "outcome": "passed",
+      "duration": 0.20311190000211354,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_03_postgresql_core_repositories.py::test_tc_pgc_04_user_update_and_delete_cascade",
+      "case_id": "TC-PGC-04",
+      "title": "Удаление пользователя PostgreSQL каскадно удаляет данные",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.00752360001206398,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_03_postgresql_core_repositories.py::test_tc_pgc_05_category_name_unique_ignoring_case",
+      "case_id": "TC-PGC-05",
+      "title": "PostgreSQL запрещает категории с одинаковыми именами без учёта регистра",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.004133100010221824,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_03_postgresql_core_repositories.py::test_tc_pgc_06_category_color_format",
+      "case_id": "TC-PGC-06",
+      "title": "PostgreSQL проверяет формат цвета категории",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.0015161000046646222,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_03_postgresql_core_repositories.py::test_tc_pgc_07_category_list_update_and_isolation",
+      "case_id": "TC-PGC-07",
+      "title": "Категории PostgreSQL сортируются обновляются и изолируются",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.00893490000453312,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_03_postgresql_core_repositories.py::test_tc_pgc_08_category_delete_clears_it_on_tasks_and_goals",
+      "case_id": "TC-PGC-08",
+      "title": "Удаление категории PostgreSQL очищает ссылки задач и целей",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.00941630000306759,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_03_postgresql_core_repositories.py::test_tc_pgc_09_goal_list_by_status",
+      "case_id": "TC-PGC-09",
+      "title": "Репозиторий PostgreSQL фильтрует цели по статусу",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.007435600011376664,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_03_postgresql_core_repositories.py::test_tc_pgc_10_goal_progress_and_deletion",
+      "case_id": "TC-PGC-10",
+      "title": "Репозиторий PostgreSQL считает прогресс и сохраняет задачи при удалении цели",
+      "uml": [
+        "вне действующего SQLite-пути"
+      ],
+      "technique": "SC",
+      "outcome": "passed",
+      "duration": 0.012613200000487268,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_assistant.py::test_mock_create_edit_apply_and_repeat",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.36354839999694377,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_assistant.py::test_event_defaults_and_stale_task_command",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.39756929999566637,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_assistant.py::test_ambiguity_unsupported_and_injection_are_read_only",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.43042269999568816,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_assistant.py::test_model_cannot_invent_types_targets_or_access_another_account",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.6622414000012213,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_assistant.py::test_decompose_change_remove_add_confirmation_and_isolation",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.8557189999992261,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_assistant.py::test_goal_staleness_rejection_and_service_outage",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.4422541999956593,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_assistant.py::test_history_export_toggle_and_account_removal",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.754114399998798,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_assistant.py::test_rescheduling_replaces_only_confirmed_task_intervals",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.4037361999944551,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_client.py::test_internal_failure_maps_to_a_sanitized_planner_error[status-502-failure-provider_connection-public_status-502-code-AI_PROVIDER_UNAVAILABLE]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.013157900000805967,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_client.py::test_internal_failure_maps_to_a_sanitized_planner_error[status-502-failure-provider_auth-public_status-502-code-AI_PROVIDER_AUTH]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.012555500012240373,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_client.py::test_internal_failure_maps_to_a_sanitized_planner_error[status-502-failure-invalid_proposal-public_status-502-code-AI_BAD_RESPONSE]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.012492500012740493,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_client.py::test_internal_failure_maps_to_a_sanitized_planner_error[status-503-failure-null-public_status-503-code-AI_UNAVAILABLE]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.013049200002569705,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_client.py::test_internal_failure_maps_to_a_sanitized_planner_error[status-504-failure-timeout-public_status-504-code-AI_TIMEOUT]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.012549299994134344,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_client.py::test_internal_failure_maps_to_a_sanitized_planner_error[status-429-failure-rate_limit-public_status-429-code-AI_RATE_LIMIT]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.012654000005568378,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_ai_client.py::test_internal_failure_maps_to_a_sanitized_planner_error[status-null-failure-null-public_status-503-code-AI_UNAVAILABLE]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.01269069999398198,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_attachments_inherit_goal_files_and_delete_the_owned_bytes",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.904266400000779,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_format_checks_reject_fake_content[name-script_svg-data-b'<svg/>'-code-UNSUPPORTED_FILE_TYPE]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.00017829998978413641,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_format_checks_reject_fake_content[name-script_txt-data-b'\\x00\\xff'-code-FILE_CONTENT_INVALID]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.00025010001263581216,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_format_checks_reject_fake_content[name-fake_pdf-data-b'%PDF-1.7\\nfake'-code-FILE_CONTENT_INVALID]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.00023689999943599105,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_format_checks_reject_fake_content[name-fake_png-data-b'\\x89PNG\\r\\n\\x1a\\n'-code-FILE_CONTENT_INVALID]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.0001475000026402995,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_format_checks_reject_fake_content[name-fake_jpeg-data-b'\\xff\\xd8fake\\xff\\xd9'-code-FILE_CONTENT_INVALID]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.00013469999248627573,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_format_checks_reject_fake_content[name-fake_docx-data-b'PK\\x03\\x04junk'-code-FILE_CONTENT_INVALID]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.00016260000120382756,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_size_and_actual_docx_structure",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.3639383999980055,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_real_png_and_pdf_container_structure",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.0003073999978369102,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_calendar_conflicts_and_offline_snapshot_are_owner_scoped",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.7068278999940958,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_final_acceptance.py::test_email_change_requires_password_and_updates_login",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.554866000005859,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_integration_ui_contracts.py::test_pg_merge_task_files_list_preserves_owner_and_inherited_files",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.6687857999932021,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_integration_ui_contracts.py::test_pg_merge_dashboard_supplies_date_and_completed_count",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.6334712999960175,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_planner_api.py::test_postgres_planner_flow",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.9456921000091825,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_recovery_changes_password_and_revokes_every_device",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.6759221999964211,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_recovery_responses_do_not_disclose_account_or_delivery",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.43742919999931473,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_expired_code_and_five_wrong_guesses",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 1.0898145999963162,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_reissue_and_cooldown_are_atomic_across_concurrent_requests",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.4557981999969343,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_ip_limit_counts_unknown_addresses_and_cleans_expired_buckets",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.29897479999635834,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_password_reset_can_only_commit_once",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.40402450000692625,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_failed_confirmation_rolls_back_password_and_session_revocation",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.4838110999990022,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_feedback_validates_and_isolates_account_data_and_cascades_on_deletion",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.7161527999996906,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_concurrent_feedback_is_throttled_per_account",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.3501289999985602,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_password_reset_and_feedback_roles_use_least_privilege",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.0031279999966500327,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_account_support.py::test_confirmation_rate_bucket_handles_out_of_order_requests",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.09457640000618994,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_pending_resume_encrypted_token_and_owner_binding",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.4042648000031477,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_sync_failure_keeps_last_complete_snapshot_assignments_and_lessons",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.6514305000018794,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_schedule_preview_import_and_replay_without_duplicate_tasks[nested-False]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.4970054000004893,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_schedule_preview_import_and_replay_without_duplicate_tasks[nested-True]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.498906300010276,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_explicit_update_respects_task_edits_and_uses_new_deadline",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.5768256000010297,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_stale_rejected_and_foreign_previews_have_no_effect",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.863514299999224,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_parallel_connection_and_confirmation_serialise_per_owner",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.5177555000118446,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_invalid_task_in_batch_rolls_back_other_tasks",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.4492787000053795,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_unknown_semester_end_waits_for_settings_before_publishing_real_intervals",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.45099430000118446,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_failed_connect_attempts_are_limited_across_requests",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.3613358000002336,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_lessons_and_imported_deadlines_reach_ai_without_credentials",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.49251209999783896,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_imported_lesson_conflicts_with_preexisting_ai_draft",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.48576859998865984,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_disconnect_clears_derived_data_but_keeps_personal_tasks[outage-False-expected-204]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.4824157999973977,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_disconnect_clears_derived_data_but_keeps_personal_tasks[outage-True-expected-200]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.48227619999670424,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_postgres_orioks.py::test_account_deletion_and_role_permissions",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.5012556000001496,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_schedule_is_account_scoped_and_concurrent_confirmation_is_idempotent",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.7991915000020526,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_apply_detects_calendar_conflict_and_stale_task_without_partial_writes",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.42919169999368023,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_apply_edits_and_private_history",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.5207649000076344,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_failures_keep_created_objects_and_invalid_responses_are_not_stored",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.379353500000434,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_background_creation_also_works_for_desktop_sync",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.3509885999956168,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_reschedule_after_rejection_with_categorized_task_and_event",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.4162251999950968,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_estimated_duration_is_saved_only_with_confirmation[duration-30]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.39149609999731183,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_estimated_duration_is_saved_only_with_confirmation[duration-45]",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.4000333000003593,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_working_time_in_profile_zone_and_conflicting_model_result",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.7325222000072245,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_no_tasks_no_time_and_no_estimate_do_not_leave_empty_drafts",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.38464059999387246,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_schedule_proposals.py::test_past_windows_late_model_and_expired_slot",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.3854176000022562,
+      "phase": "call",
+      "detail": ""
+    },
+    {
+      "nodeid": "tests/test_sync.py::test_desktop_and_web_sync",
+      "case_id": null,
+      "title": null,
+      "uml": [],
+      "technique": null,
+      "outcome": "passed",
+      "duration": 0.8992037999996683,
+      "phase": "call",
+      "detail": ""
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Локальное, привязанное к владельцу хранилище обращений."""
+"""API обращений и локальное хранилище SQLite."""
 import time
 import uuid
 from typing import Annotated
@@ -9,19 +9,22 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.accounts import AccountError, AccountService, PublicUser, unauthorized
 
+FEEDBACK_COOLDOWN = 30
+
+
+def feedback_limited():
+    return AccountError(429, 'RATE_LIMITED', 'Повторное обращение можно отправить через несколько секунд.')
+
 
 class FeedbackInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
     subject: str = Field(min_length=3, max_length=200)
     message: str = Field(min_length=10, max_length=5000)
 
-    @field_validator('subject', 'message')
+    @field_validator('subject', 'message', mode='before')
     @classmethod
-    def not_blank(cls, value):
-        value = value.strip()
-        if not value:
-            raise ValueError('Поле не может быть пустым')
-        return value
+    def strip_text(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
 
 class FeedbackService:
@@ -40,8 +43,8 @@ class FeedbackService:
         now = time.time()
         with self.accounts.transaction() as db:
             recent = db.execute('SELECT created_at FROM feedback WHERE user_id=? ORDER BY created_at DESC LIMIT 1', (user_id,)).fetchone()
-            if recent and now - recent['created_at'] < 30:
-                raise AccountError(429, 'RATE_LIMITED', 'Повторное обращение можно отправить через несколько секунд.')
+            if recent and now - recent['created_at'] < FEEDBACK_COOLDOWN:
+                raise feedback_limited()
             item_id = str(uuid.uuid4())
             db.execute('INSERT INTO feedback (id,user_id,subject,message,created_at) VALUES (?,?,?,?,?)', (item_id, user_id, data.subject, data.message, now))
         return {'id': item_id, 'createdAt': now}

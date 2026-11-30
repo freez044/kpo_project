@@ -1,0 +1,41 @@
+@startuml SD-07_vosstanovlenie_seansa
+!include style.iuml
+title SD-07. Загрузка страницы и восстановление сеанса
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "API client" as AC
+participant "AccountService" as AS
+database "SQLite" as DB
+
+U -> UI : Открыть или перезагрузить страницу
+UI -> AC : refreshSession()
+AC -> API : POST /auth/refresh; cookie
+API -> AS : refresh(cookie)
+alt сессия действительна
+ AS -> DB : Заменить хеш refresh в существующей сессии
+ API --> AC : 200: user, accessToken; новая cookie
+ AC -> AC : Сохранить accessToken только в памяти
+ AC --> UI : authenticated
+ UI -> API : GET /tasks; GET /goals; GET /categories
+ API --> UI : Данные пользователя
+else сессии нет или запрос не удался
+ API --> AC : 401 либо сетевая ошибка
+ AC --> UI : Ошибка восстановления
+ UI --> U : Страница входа
+end
+== Истёк токен при обычном запросе ==
+AC -> API : Запрос с Bearer
+API --> AC : 401 UNAUTHORIZED
+AC -> API : POST /auth/refresh
+alt refresh успешен
+ API --> AC : Новые токены
+ AC -> API : Повторить исходный запрос один раз
+else refresh дал 401
+ AC --> UI : onSessionLost(); вход
+else сетевая ошибка refresh
+ AC --> UI : Ошибка запроса; сеанс не сбрасывается обработчиком
+end
+@enduml

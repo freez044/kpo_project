@@ -1,0 +1,26 @@
+@startuml SD-04_kanban_status
+!include style.iuml
+title SD-04. Статус канбана и completedAt
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant "Канбан / форма задачи" as UI
+participant "Planner router" as API
+participant TaskRepository as R
+database PostgreSQL as DB
+
+U -> UI : выбрать статус / перенести карточку
+UI -> API : PATCH /api/v1/tasks/{task_id}
+API -> API : проверить enum и владельца
+API -> R : update(owner, id, patch)
+R -> DB : UPDATE ... RETURNING
+DB -> DB : триггеры completed_at и updated_at
+DB --> R : свежая запись
+API --> UI : 200; task_json
+UI -> UI : заменить задачу; пересчитать колонки и прогресс
+note over UI,DB
+ Допускаются все шесть enum-статусов, фиксированной FSM нет.
+ DONE устанавливает completed_at; выход из DONE очищает его.
+ Остальные поля при PATCH не теряются.
+end note
+@enduml

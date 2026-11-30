@@ -6,13 +6,20 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import { ApiError } from '../api/client';
 import * as api from '../api/tasks';
-import type { Task, TaskCreateInput, TaskPatch } from '../api/types';
+import type { Category, PlannerStorage, Task, TaskCreateInput, TaskPatch } from '../api/types';
 
 interface TasksValue {
   /** null — ещё загружаются */
   tasks: Task[] | null;
   loadError: string | null;
   reload: () => Promise<void>;
+  storage: PlannerStorage | null;
+  storageError: string | null;
+  reloadStorage: () => Promise<void>;
+  categories: Category[] | null;
+  categoryNames: Readonly<Record<string, string>>;
+  categoriesError: string | null;
+  reloadCategories: () => Promise<void>;
   createTask: (input: TaskCreateInput) => Promise<Task>;
   updateTask: (id: string, patch: TaskPatch) => Promise<Task>;
   removeTask: (id: string) => Promise<void>;
@@ -23,6 +30,11 @@ const TasksContext = createContext<TasksValue | null>(null);
 export function TasksProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [storage, setStorage] = useState<PlannerStorage | null>(null);
+  const [storageError, setStorageError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Category[] | null>(null);
+  const [categoriesError, setCategoriesError] = useState<string | null>(null);
+  const categoryNames = useMemo(() => Object.fromEntries((categories ?? []).map(({ id, name }) => [id, name])), [categories]);
 
   const reload = useCallback(async () => {
     setLoadError(null);
@@ -33,15 +45,45 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const reloadStorage = useCallback(async () => {
+    setStorageError(null);
+    try {
+      setStorage(await api.getTaskStorage());
+    } catch (err) {
+      setStorageError(err instanceof ApiError ? err.message : 'Не удалось определить режим хранения.');
+    }
+  }, []);
+
+  const reloadCategories = useCallback(async () => {
+    setCategoriesError(null);
+    try {
+      setCategories(await api.listCategories());
+    } catch (err) {
+      setCategoriesError(err instanceof ApiError ? err.message : 'Не удалось загрузить категории.');
+    }
+  }, []);
+
   useEffect(() => {
     void reload();
-  }, [reload]);
+    void reloadStorage();
+  }, [reload, reloadStorage]);
+
+  useEffect(() => {
+    if (storage === 'postgresql') void reloadCategories();
+  }, [storage, reloadCategories]);
 
   const value = useMemo<TasksValue>(
     () => ({
       tasks,
       loadError,
       reload,
+      storage,
+      storageError,
+      reloadStorage,
+      categories,
+      categoryNames,
+      categoriesError,
+      reloadCategories,
       async createTask(input) {
         const task = await api.createTask(input);
         setTasks((prev) => [...(prev ?? []), task]);
@@ -57,7 +99,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         setTasks((prev) => (prev ?? []).filter((t) => t.id !== id));
       },
     }),
-    [tasks, loadError, reload],
+    [tasks, loadError, reload, storage, storageError, reloadStorage, categories, categoryNames, categoriesError, reloadCategories],
   );
 
   return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>;

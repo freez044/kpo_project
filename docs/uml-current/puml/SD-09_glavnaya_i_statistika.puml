@@ -1,0 +1,30 @@
+@startuml SD-09_glavnaya_i_statistika
+!include style.iuml
+title SD-09. Главная и аналитика задач
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant "Dashboard / Analytics" as UI
+participant "Planner router" as API
+database PostgreSQL as DB
+
+U -> UI : открыть главную
+UI -> API : GET /api/v1/dashboard
+API -> DB : профиль timezone; собственные задачи и assignments
+API -> API : today / overdue / upcoming; completedCount
+API --> UI : дата, списки, счётчик, учебные задания
+UI -> API : GET /api/v1/tasks
+API -> DB : задачи владельца
+API --> UI : Task[]
+UI -> UI : блоки дней и goalProgress
+U -> UI : открыть аналитику
+UI -> API : GET /api/v1/categories
+API -> DB : категории владельца
+API --> UI : id / name / color
+UI -> UI : статистика и группировка по categoryId
+note over UI,DB
+ Просрочка: deadline прошёл и status не DONE/CANCELLED.
+ PostgreSQL не содержит локального plannedDate.
+ В SQLite /dashboard использует также planned_date.
+end note
+@enduml

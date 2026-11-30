@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import NewTaskModal from '../components/NewTaskModal';
 import type { NewTaskDefaults } from '../components/NewTaskModal';
 import TaskCard from '../components/TaskCard';
 import { ApiError } from '../api/client';
-import type { Task } from '../api/types';
+import type { Task, Dashboard as DashboardSummary } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import {
   addDays,
@@ -17,6 +17,7 @@ import { byDeadline, isOpen } from '../tasks/helpers';
 import { useTasks } from '../tasks/TasksContext';
 import './Dashboard.css';
 import { GoalsSummary } from './Goals';
+import { getDashboard } from '../api/tasks';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
@@ -53,6 +54,15 @@ export default function Dashboard() {
   const tz = user?.timezone ?? 'Europe/Moscow';
 
   const { tasks, loadError, reload, updateTask } = useTasks();
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [summaryError, setSummaryError] = useState('');
+  const [summaryAttempt, setSummaryAttempt] = useState(0);
+  const summaryDay = todayKey(tz);
+  useEffect(() => {
+    let active = true; setSummaryError('');
+    getDashboard().then(value => { if (active) setSummary(value); }).catch(err => { if (active) setSummaryError(err.message); });
+    return () => { active = false; };
+  }, [tasks, tz, summaryDay, summaryAttempt]);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   // блок, для которого открыто окно «Новая задача» (null — окно закрыто)
@@ -64,41 +74,38 @@ export default function Dashboard() {
   const open = useMemo(() => (tasks ?? []).filter(isOpen), [tasks]);
 
   const blocks = useMemo<Block[]>(() => {
-    const withDeadline = open.filter((t) => t.deadline !== null).sort(byDeadline);
-    const day = (t: Task) => dayKey(t.deadline as string, tz);
+    const day = (t: Task) => t.plannedDate ?? (t.deadline ? dayKey(t.deadline, tz) : null);
     return [
       {
         key: 'overdue',
         title: 'Просрочено',
-        tasks: withDeadline.filter((t) => t.isOverdue),
+        tasks: summary?.overdue ?? [],
         showDate: true,
         defaults: null,
       },
       {
         key: 'today',
         title: 'Сегодня',
-        tasks: withDeadline.filter((t) => !t.isOverdue && day(t) === today),
+        tasks: summary?.today ?? [],
         showDate: false,
-        defaults: { priority: 'MEDIUM', section: 'STUDY', deadline: `${today}T23:59` },
+        defaults: { priority: 'MEDIUM', section: 'STUDY', plannedDate: today, deadline: `${today}T23:59` },
       },
       {
         key: 'tomorrow',
         title: 'Завтра',
-        tasks: withDeadline.filter((t) => !t.isOverdue && day(t) === tomorrow),
+        tasks: open.filter((t) => day(t) === tomorrow).sort(byDeadline),
         showDate: false,
-        defaults: { priority: 'MEDIUM', section: 'STUDY', deadline: `${tomorrow}T23:59` },
+        defaults: { priority: 'MEDIUM', section: 'STUDY', plannedDate: tomorrow, deadline: `${tomorrow}T23:59` },
       },
       {
         key: 'future',
-        title: 'Важное на будущее',
-        tasks: withDeadline.filter(
-          (t) => !t.isOverdue && day(t) > tomorrow && (t.priority === 'HIGH' || t.priority === 'URGENT'),
-        ),
+        title: 'Ближайшие 7 дней',
+        tasks: summary?.upcoming ?? [],
         showDate: true,
         defaults: { priority: 'HIGH', section: 'STUDY', deadline: `${addDays(today, 7)}T12:00` },
       },
     ];
-  }, [open, tz, today, tomorrow]);
+  }, [open, tz, today, tomorrow, summary]);
 
   // Просроченные показываем, только когда они есть; остальные блоки — всегда.
   const visibleBlocks = blocks.filter((b) => b.key !== 'overdue' || b.tasks.length > 0);
@@ -132,7 +139,7 @@ export default function Dashboard() {
     setBusyId(task.id);
     setActionError(null);
     try {
-      await updateTask(task.id, { status: 'DONE' });
+      await updateTask(task.id, { status: task.status === 'DONE' ? 'PLANNED' : 'DONE' });
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : 'Не удалось отметить задачу выполненной');
     } finally {
@@ -155,6 +162,9 @@ export default function Dashboard() {
     <div className="dashboard-grid">
       {/* левая колонка: блоки задач */}
       <div className="tasks-column">
+        {summaryError && <p className="form-error" role="alert">{summaryError} <button className="btn btn-small" onClick={() => setSummaryAttempt(value => value + 1)}>Повторить загрузку сводки</button></p>}
+        {!summary && !summaryError && <p className="muted">Загрузка сводки…</p>}
+        {summary && <p className="muted">Выполнено из запланированных на сегодня: {summary.completedCount} из {summary.today.length}</p>}
         {actionError && <p className="form-error">{actionError}</p>}
         {visibleBlocks.map((block) => (
           <section className="card" key={block.key}>
@@ -227,10 +237,10 @@ export default function Dashboard() {
             ))}
           </div>
           <div className="legend">
-            <span><i style={{ background: 'var(--border)' }}></i>нет задач</span>
-            <span><i style={{ background: '#9fd6b6' }}></i>1 задача</span>
-            <span><i style={{ background: 'var(--warning)' }}></i>2–3</span>
-            <span><i style={{ background: 'var(--danger)' }}></i>4 и больше</span>
+            <span><i style={{ background: 'var(--load-none)' }}></i>нет задач</span>
+            <span><i style={{ background: 'var(--load-low)' }}></i>1 задача</span>
+            <span><i style={{ background: 'var(--load-mid)' }}></i>2–3</span>
+            <span><i style={{ background: 'var(--load-high)' }}></i>4 и больше</span>
           </div>
         </section>
       </div>

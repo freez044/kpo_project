@@ -1,11 +1,11 @@
 .dashboard-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px;
 }
 
 .tasks-column,
-.side-column { display: flex; flex-direction: column; gap: 16px; }
+.side-column { display: flex; flex-direction: column; gap: 24px; }
 
 /* график загруженности */
 .load-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding-top: 8px; }
@@ -31,7 +31,7 @@
 .day-dot {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 50%;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -43,10 +43,10 @@
 .day-dot.today { outline: 2px solid var(--accent); outline-offset: 2px; }
 .calendar-month { font-size: 13px; text-transform: capitalize; }
 
-.load-none { background: var(--border); color: var(--muted); }
-.load-low { background: #9fd6b6; }
-.load-mid { background: var(--warning); }
-.load-high { background: var(--danger); }
+.load-none { background: var(--load-none); color: var(--muted); }
+.load-low { background: var(--load-low); color: #436c57; }
+.load-mid { background: var(--load-mid); color: #7d6032; }
+.load-high { background: var(--load-high); color: #94464e; }
 
 @media (max-width: 860px) {
   .dashboard-grid { grid-template-columns: 1fr; }

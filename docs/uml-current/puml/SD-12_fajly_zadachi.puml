@@ -1,0 +1,38 @@
+@startuml SD-12_fajly_zadachi
+!include style.iuml
+title SD-12. Файлы задачи и наследование файлов цели
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant "TaskAttachments / Attachments" as UI
+participant "Planner router" as API
+database PostgreSQL as DB
+participant "Файловый том" as FS
+
+U -> UI : открыть файлы задачи
+UI -> API : GET /api/v1/tasks/{task_id}/files
+API -> DB : проверить владельца; files задачи и её цели
+API --> UI : originalName / sizeBytes / mimeType
+UI -> UI : нормализовать поля для нашей карточки файлов
+U -> UI : прикрепить файл
+UI -> API : POST /api/v1/tasks/{task_id}/files
+API -> API : лимит 10 MiB; имя; MIME и содержимое
+API -> DB : метаданные и sha256 в транзакции
+API -> FS : UUID storage_key; записать байты
+alt запись / commit не удались
+ API -> FS : убрать созданный файл при rollback
+ API --> UI : контролируемая ошибка
+else успех
+ API --> UI : 201; метаданные
+end
+U -> UI : скачать
+UI -> API : GET /api/v1/files/{file_id}
+API -> DB : проверить владельца и storage_key
+API -> FS : читать файл
+API --> UI : FileResponse, attachment
+note over UI,DB
+ Файлы цели видны в задаче как унаследованные,
+ удаляются пользователем в разделе файлов цели.
+ SQLite хранит собственные файлы задач в BLOB.
+end note
+@enduml

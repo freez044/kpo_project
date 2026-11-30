@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import RequireAuth from './auth/RequireAuth';
@@ -15,26 +15,32 @@ import Feedback from './pages/Feedback';
 import PasswordRecovery from './pages/PasswordRecovery';
 import OrioksPage from './pages/OrioksPage';
 import Goals from './pages/Goals';
+import Notes from './pages/Notes';
+import Categories from './pages/Categories';
 import { GoalsProvider } from './goals/GoalsContext';
 import { useAuth } from './auth/AuthContext';
+import { CategoriesProvider } from './categories/CategoriesContext';
+import TaskDetails from './pages/TaskDetails';
+import Kanban from './pages/Kanban';
 
 // Общий каркас: боковое меню + шапка + место, куда подставляется текущая страница
 function Layout() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   return (
     // Список задач общий для всех страниц и сбрасывается при выходе из аккаунта
     <TasksProvider key={user?.id}>
-      <GoalsProvider>
+      <GoalsProvider><CategoriesProvider>
       <div className="app-shell">
         <Sidebar />
         <div className="app-main">
           <Header />
-          <main className="page">
+          <main className={`page${pathname === '/kanban' ? ' page-kanban' : ''}`}>
             <Outlet />
           </main>
         </div>
       </div>
-      </GoalsProvider>
+      </CategoriesProvider></GoalsProvider>
     </TasksProvider>
   );
 }
@@ -51,7 +57,11 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
           <Route path="tasks" element={<Tasks />} />
+          <Route path="kanban" element={<Kanban />} />
+          <Route path="tasks/:id" element={<TaskDetails />} />
+          <Route path="categories" element={<Categories />} />
           <Route path="goals" element={<Goals />} />
+          <Route path="notes" element={<Notes />} />
           <Route path="calendar" element={<Calendar />} />
           <Route path="assistant" element={<Assistant />} />
           <Route path="analytics" element={<Analytics />} />

@@ -1,0 +1,38 @@
+@startuml SD-02_sozdanie_zadachi
+!include style.iuml
+title SD-02. Создание задачи и фоновое предложение
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant NewTaskModal as UI
+participant "Planner router" as API
+participant TaskRepository as R
+database PostgreSQL as DB
+participant ScheduleService as AI
+
+U -> UI : заполнить задачу, категорию, цель, порядок
+UI -> API : POST /api/v1/tasks
+API -> API : JWT, живая сессия, валидная модель
+API -> DB : блокировка планировщика владельца
+API -> R : create(owner, fields)
+R -> DB : INSERT ... RETURNING; ограничения/триггеры
+alt некорректная связь / данные
+ DB --> API : ошибка; rollback
+ API --> UI : 422 / 409
+else успех
+ API -> AI : enqueue(background, owner, task_id)
+ API --> UI : 201; task_json
+ UI -> UI : обновить общий список
+ API -> AI : фоновое планирование, если настроено
+ note right of AI
+  Может сохранить PENDING-предложение.
+  Интервалы не применяются автоматически.
+ end note
+end
+note over UI,DB
+ PG не принимает plannedDate и текстовую category.
+ UI передаёт categoryId и durationMinutes.
+ API default BACKLOG; наша форма явно передаёт выбранный статус.
+ SQLite использует отдельный TaskService и plannedDate.
+end note
+@enduml

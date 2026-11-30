@@ -1,0 +1,35 @@
+@startuml SD-07_vosstanovlenie_seansa
+!include style.iuml
+title SD-07. Восстановление и отзыв сеанса
+caption Объединённая реализация · 30.11.2026 · оба режима
+autonumber
+actor Пользователь as U
+participant "AuthContext / api client" as UI
+participant "Auth router" as API
+participant "AccountService / PostgresAccounts" as S
+database "Выбранное хранилище" as DB
+
+U -> UI : открыть / перезагрузить страницу
+UI -> API : POST /api/v1/auth/refresh
+API -> S : refresh(HttpOnly cookie)
+S -> DB : найти действующую сессию по хешу refresh
+alt refresh недействителен
+ S --> API : UNAUTHORIZED
+ API --> UI : 401; удалить cookie
+ UI -> UI : перейти к входу
+else refresh действителен
+ S -> DB : новый hash refresh в том же session.id
+ S --> UI : JWT + user + новый refresh cookie
+ UI -> UI : access token в памяти; восстановить пользователя
+end
+note over UI,S
+ Параллельные вызовы в одной вкладке делят Promise refresh.
+ PostgreSQL сериализует ротацию SELECT FOR UPDATE.
+end note
+U -> UI : выход
+UI -> API : POST /api/v1/auth/logout
+API -> S : logout(refresh)
+S -> DB : revoked_at
+API --> UI : 204; удалить cookie
+UI -> UI : очистить токен и офлайн-снимок
+@enduml

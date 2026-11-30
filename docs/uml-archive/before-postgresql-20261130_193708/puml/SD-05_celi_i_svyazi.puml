@@ -1,0 +1,38 @@
+@startuml SD-05_celi_i_svyazi
+!include style.iuml
+title SD-05. Цели, связи с задачами и прогресс
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+database "SQLite" as DB
+
+U -> UI : Открыть цели
+UI -> API : GET /goals; GET /tasks
+API -> DB : Выбрать записи пользователя
+API --> UI : 200: цели и задачи
+UI -> UI : goalProgress(tasks, goalId)
+note right of UI
+ DONE / все задачи цели, кроме CANCELLED.
+ Нет учитываемых задач → 0%.
+end note
+opt создать или изменить цель
+ U -> UI : Заполнить GoalEditor
+ UI -> API : POST /goals или PATCH /goals/{id}
+ API -> DB : BEGIN; проверить categoryId; INSERT / UPDATE; commit
+ API --> UI : 201 / 200; Goal
+end
+opt добавить существующую задачу без цели
+ U -> UI : Выбрать задачу
+ UI -> API : PATCH /tasks/{id} {goalId}
+ API -> DB : Проверить владельцев; UPDATE tasks; commit
+ API --> UI : 200 TaskRead
+ UI -> UI : Пересчитать прогресс
+end
+opt убрать задачу из цели
+ UI -> API : PATCH /tasks/{id} {goalId:null}
+ API -> DB : UPDATE goal_id=NULL; commit
+ API --> UI : 200 TaskRead
+end
+@enduml

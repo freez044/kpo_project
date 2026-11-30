@@ -13,7 +13,7 @@
   padding: 24px;
 }
 
-.auth-card { width: 100%; max-width: 400px; padding: 24px; }
+.auth-card { width: 100%; max-width: 420px; padding: 36px; }
 .auth-card h1 { margin-bottom: 4px; }
 .auth-subtitle { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
 .auth-switch { margin: 16px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
@@ -22,3 +22,8 @@
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 .mock-note { margin: 0 0 16px; padding: 8px 10px; border-radius: var(--radius); background: var(--accent-soft); font-size: 12px; }
+
+.auth-card { box-shadow: 0 12px 40px rgba(25, 35, 45, .04); }
+.auth-card h1 { font-size: 28px; }
+.auth-switch a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 520px) { .auth-page { padding: 16px; } .auth-card { padding: 24px; } .field-row { grid-template-columns: 1fr; } }

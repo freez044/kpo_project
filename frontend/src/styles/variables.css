@@ -1,22 +1,24 @@
 :root {
-  --bg: #f7f7f8;
+  color-scheme: light;
+  --bg: #f6f7f8;
   --surface: #ffffff;
-  --border: #e2e4e8;
-  --text: #1b1e23;
-  --muted: #6b7280;
-  --accent: #2f6feb;
-  --accent-soft: #e8f0fe;
-  --danger: #e5484d;
-  --warning: #e8a33d;
-  --success: #2fa86a;
-  --radius: 10px;
-
-  /* раздел задачи (левая часть карточки) */
-  --section-study: #7fb2ff;
-  --section-personal: #ffe27a;
-  /* важность задачи (правая часть карточки) */
-  --prio-low: #86d9a8;
-  --prio-medium: #ffb454;
-  --prio-high: #ff8585;
-  --prio-urgent: #ec5b61;
+  --border: #e5e7eb;
+  --text: #24292f;
+  --muted: #69717d;
+  --accent: #303b48;
+  --accent-soft: #edf0f3;
+  --danger: #b44d52;
+  --warning: #a87832;
+  --success: #438368;
+  --radius: 12px;
+  --section-study: #8194ac;
+  --section-personal: #a59d8e;
+  --prio-low: #7e9c8e;
+  --prio-medium: #b59b70;
+  --prio-high: #bd8284;
+  --prio-urgent: #a74e55;
+  --load-none: #f1f3f5;
+  --load-low: #e3eee8;
+  --load-mid: #eee5d5;
+  --load-high: #efdadd;
 }

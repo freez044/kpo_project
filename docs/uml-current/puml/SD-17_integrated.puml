@@ -1,0 +1,39 @@
+@startuml SD-17_integrated
+!include style.iuml
+title SD-17. ИИ-планирование: предложение и применение
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant "Assistant / Calendar UI" as UI
+participant "Planner router" as API
+participant ScheduleService as S
+database PostgreSQL as DB
+participant "ИИ-сервис (mock / llm)" as AI
+
+U -> UI : запросить план на период
+UI -> API : POST /api/v1/ai/schedule-proposals
+API -> S : generate(owner, scope, idempotencyKey)
+S -> DB : снимок задач, рабочих часов и занятых интервалов
+S -> AI : AIClient.generate(context, request_id)
+AI -> AI : алгоритм mock либо вызов LLM и проверка ответа
+AI --> S : предложенные интервалы и оценки длительности
+S -> S : проверить окно, задачи, пересечения, актуальное время
+S -> DB : PENDING ai_proposals + контекст
+S --> UI : 201; предложение без изменения плана
+U -> UI : подтвердить / изменить интервалы
+UI -> API : POST /api/v1/ai/proposals/{proposal_id}/apply
+API -> DB : транзакция; блокировка владельца и предложения
+API -> S : apply(db, owner, id, finalData)
+S -> DB : повторно сверить задачи, рабочие часы, занятость
+alt предложение устарело / некорректно
+ S --> UI : 409 AI_PROPOSAL_STALE либо 422; rollback
+else актуально
+ S -> DB : применить интервалы; статус APPLIED / EDITED
+ API --> UI : результат; обновить календарь
+end
+note over UI,DB
+ Отказ: POST /api/v1/ai/proposals/{proposal_id}/reject.
+ Повтор одинакового решения допускается по правилам сервиса.
+ Автоматическая генерация после создания задачи не равна автоприменению.
+end note
+@enduml

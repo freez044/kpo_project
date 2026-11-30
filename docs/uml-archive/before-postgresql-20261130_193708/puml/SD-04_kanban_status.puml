@@ -1,0 +1,30 @@
+@startuml SD-04_kanban_status
+!include style.iuml
+title SD-04. Смена статуса задачи на канбане
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "TaskService" as TS
+database "SQLite" as DB
+
+U -> UI : Перенос карточки или выбор статуса
+UI -> UI : Заблокировать повторное сохранение
+UI -> API : PATCH /tasks/{id} {status}
+API -> TS : update(task_id, TaskPatch, user_id)
+TS -> DB : BEGIN; получить свою задачу
+alt новый статус отличается от старого
+ TS -> TS : DONE → completedAt=now;
+ note right of TS : Выход из DONE → completedAt=null
+end
+TS -> DB : UPDATE tasks; commit
+TS -> TS : serialize(): вычислить isOverdue
+API --> UI : 200 TaskRead
+UI -> UI : Обновить TasksContext; пересчитать goalProgress
+UI --> U : Карточка в нужной колонке
+note over UI, API
+ При сетевой ошибке показывается сообщение;
+ клиентское состояние не обновляется как сохранённое.
+end note
+@enduml

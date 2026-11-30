@@ -1,0 +1,32 @@
+@startuml SD-20_integrated
+!include style.iuml
+title SD-20. API оптимистической синхронизации
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor "Внешний клиент синхронизации" as C
+participant "Sync router" as API
+database PostgreSQL as DB
+participant ScheduleService as S
+
+C -> API : GET /api/v1/sync
+API -> DB : блокировка владельца; согласованный набор записей
+API -> API : канонический JSON; SHA-256 revision
+API --> C : accountId, records, revision; ETag
+C -> C : подготовить изменения своей копии
+C -> API : POST /api/v1/sync\nIf-Match: revision; Batch
+API -> DB : заблокировать планировщик; проверить текущую revision
+alt чужой account / нет If-Match / устаревшая revision
+ API --> C : 403 / 428 / 412; без применения
+else валидная версия
+ API -> API : одна операция на сущность/id; валидировать поля
+ API -> DB : все create/update/delete в одной транзакции
+ API -> S : enqueue для новых задач/целей
+ API --> C : новый снимок и ETag
+end
+note over C,DB
+ Шесть типов: categories, goals, tasks, notes,
+ calendarEvents, scheduleItems; до 250 изменений.
+ Отдельного установленного desktop-приложения в проекте нет.
+ Это реализованный API, а не очередь изменений веб-офлайна.
+end note
+@enduml

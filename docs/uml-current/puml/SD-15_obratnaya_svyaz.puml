@@ -1,0 +1,24 @@
+@startuml SD-15_obratnaya_svyaz
+!include style.iuml
+title SD-15. Обратная связь сохраняется в хранилище
+caption Объединённая реализация · 30.11.2026 · оба режима
+autonumber
+actor Пользователь as U
+participant Feedback as UI
+participant "Feedback router" as API
+participant "FeedbackService / PostgresFeedbackService" as S
+database "PostgreSQL / SQLite" as DB
+
+U -> UI : тема и текст обращения
+UI -> API : POST /api/v1/feedback
+API -> API : авторизация, trim, ограничения длины
+API -> S : save / create обращение владельца
+S -> DB : INSERT feedback
+DB --> S : id / created_at
+API --> UI : успешный ответ
+UI -> UI : подтверждение сохранения
+note over UI,DB
+ Обращение хранится в базе.
+ Отправка обращения сотруднику по email не реализована этим маршрутом.
+end note
+@enduml

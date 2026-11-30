@@ -1,0 +1,320 @@
+[
+  {
+    "id": "UC-01",
+    "name": "UC-01_zadachi_i_akkaunt",
+    "title": "UC-01. Учётная запись, задачи, цели и файлы",
+    "sources": [
+      "frontend/src/App.tsx",
+      "backend/app/accounts.py",
+      "backend/app/local_tasks.py",
+      "backend/app/goals.py",
+      "backend/app/categories.py",
+      "backend/app/attachments.py"
+    ],
+    "kind": ""
+  },
+  {
+    "id": "UC-02",
+    "name": "UC-02_orioks_i_kalendar",
+    "title": "UC-02. ОРИОКС, календарь задач и помощь",
+    "sources": [
+      "frontend/src/pages/OrioksPage.tsx",
+      "frontend/src/OrioksPlanning.tsx",
+      "frontend/src/pages/Calendar.tsx",
+      "frontend/src/components/LabSchedule.tsx",
+      "backend/app/orioks_planner.py",
+      "backend/app/feedback.py"
+    ],
+    "kind": ""
+  },
+  {
+    "id": "CL-01",
+    "name": "CL-01_osnovnye_dannye",
+    "title": "CL-01. Основные данные локальной SQLite",
+    "sources": [
+      "backend/app/accounts.py",
+      "backend/app/local_tasks.py",
+      "backend/app/goals.py",
+      "backend/app/categories.py",
+      "backend/app/attachments.py"
+    ],
+    "kind": ""
+  },
+  {
+    "id": "CL-03",
+    "name": "CL-03_sluzhebnye_dannye",
+    "title": "CL-03. Служебные таблицы SQLite",
+    "sources": [
+      "backend/app/orioks.py",
+      "backend/app/orioks_planner.py",
+      "backend/app/password_reset.py",
+      "backend/app/feedback.py"
+    ],
+    "kind": ""
+  },
+  {
+    "id": "CL-02",
+    "name": "CL-02_klassy_i_moduli",
+    "title": "CL-02. Классы и модули действующего backend",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/accounts.py",
+      "backend/app/local_tasks.py",
+      "backend/app/orioks.py",
+      "backend/app/orioks_planner.py",
+      "backend/app/password_reset.py",
+      "backend/app/feedback.py"
+    ],
+    "kind": ""
+  },
+  {
+    "id": "CD-01",
+    "name": "CD-01_komponenty",
+    "title": "CD-01. Компоненты действующего приложения",
+    "sources": [
+      "frontend/src/api/client.ts",
+      "frontend/src/App.tsx",
+      "backend/app/main.py",
+      "compose.yaml",
+      "frontend/docker/nginx.conf"
+    ],
+    "kind": ""
+  },
+  {
+    "id": "LD-01",
+    "name": "LD-01_potok_vyzovov",
+    "title": "LD-01. Фактическое распределение ответственности",
+    "sources": [
+      "frontend/src/goals/helpers.ts",
+      "frontend/src/pages/Dashboard.tsx",
+      "backend/app/main.py",
+      "backend/app/accounts.py",
+      "backend/app/local_tasks.py"
+    ],
+    "kind": ""
+  },
+  {
+    "id": "SD-01",
+    "name": "SD-01_registraciya_vhod",
+    "title": "SD-01. Регистрация, вход и ротация refresh",
+    "sources": [
+      "backend/app/accounts.py",
+      "frontend/src/api/client.ts"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-02",
+    "name": "SD-02_sozdanie_zadachi",
+    "title": "SD-02. Создание личной задачи",
+    "sources": [
+      "backend/app/local_tasks.py",
+      "frontend/src/components/NewTaskModal.tsx",
+      "frontend/src/tasks/TasksContext.tsx"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-03",
+    "name": "SD-03_udalenie_zadachi",
+    "title": "SD-03. Подтверждённое удаление задачи",
+    "sources": [
+      "backend/app/local_tasks.py",
+      "backend/app/attachments.py",
+      "frontend/src/components/DeleteTaskButton.tsx"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-04",
+    "name": "SD-04_kanban_status",
+    "title": "SD-04. Смена статуса задачи на канбане",
+    "sources": [
+      "backend/app/local_tasks.py",
+      "frontend/src/pages/Kanban.tsx",
+      "frontend/src/goals/helpers.ts"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-05",
+    "name": "SD-05_celi_i_svyazi",
+    "title": "SD-05. Цели, связи с задачами и прогресс",
+    "sources": [
+      "backend/app/goals.py",
+      "backend/app/local_tasks.py",
+      "frontend/src/pages/Goals.tsx",
+      "frontend/src/goals/helpers.ts"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-06",
+    "name": "SD-06_raspisanie_laboratornyh",
+    "title": "SD-06. Импорт расписания лабораторных",
+    "sources": [
+      "backend/app/orioks_planner.py",
+      "frontend/src/api/orioks.ts",
+      "frontend/src/components/LabSchedule.tsx",
+      "frontend/src/lib/schedule.ts"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-07",
+    "name": "SD-07_vosstanovlenie_seansa",
+    "title": "SD-07. Загрузка страницы и восстановление сеанса",
+    "sources": [
+      "frontend/src/auth/AuthContext.tsx",
+      "frontend/src/api/client.ts",
+      "backend/app/accounts.py"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-08",
+    "name": "SD-08_vosstanovlenie_parolya",
+    "title": "SD-08. Восстановление пароля по коду",
+    "sources": [
+      "backend/app/password_reset.py",
+      "frontend/src/pages/PasswordRecovery.tsx"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-09",
+    "name": "SD-09_glavnaya_i_statistika",
+    "title": "SD-09. Главная страница и статистика задач",
+    "sources": [
+      "backend/app/local_tasks.py",
+      "frontend/src/pages/Dashboard.tsx",
+      "frontend/src/pages/Analytics.tsx"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-10",
+    "name": "SD-10_preview_i_import_orioks",
+    "title": "SD-10. Расчёт и подтверждённый импорт ОРИОКС",
+    "sources": [
+      "backend/app/orioks_planner.py",
+      "frontend/src/OrioksPlanning.tsx"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-11",
+    "name": "SD-11_udalenie_celi",
+    "title": "SD-11. Удаление цели с сохранением задач",
+    "sources": [
+      "backend/app/goals.py",
+      "frontend/src/pages/Goals.tsx",
+      "frontend/src/goals/GoalsContext.tsx"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-12",
+    "name": "SD-12_fajly_zadachi",
+    "title": "SD-12. Вложения существующей задачи",
+    "sources": [
+      "backend/app/attachments.py",
+      "frontend/src/components/TaskAttachments.tsx"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-13",
+    "name": "SD-13_podklyuchenie_orioks",
+    "title": "SD-13. Подключение и отключение ОРИОКС",
+    "sources": [
+      "backend/app/orioks.py",
+      "frontend/src/pages/OrioksPage.tsx"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-14",
+    "name": "SD-14_kategorii",
+    "title": "SD-14. Категории и связанные задачи",
+    "sources": [
+      "backend/app/categories.py",
+      "frontend/src/pages/Categories.tsx"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "SD-15",
+    "name": "SD-15_obratnaya_svyaz",
+    "title": "SD-15. Сохранение обращения в разделе помощи",
+    "sources": [
+      "backend/app/feedback.py",
+      "frontend/src/pages/Feedback.tsx"
+    ],
+    "kind": "sequence"
+  },
+  {
+    "id": "AD-01",
+    "name": "AD-01_cel_i_zadachi",
+    "title": "AD-01. Работа с целью и её задачами",
+    "sources": [
+      "frontend/src/pages/Goals.tsx",
+      "frontend/src/goals/helpers.ts",
+      "backend/app/goals.py",
+      "backend/app/local_tasks.py"
+    ],
+    "kind": "activity"
+  },
+  {
+    "id": "AD-02",
+    "name": "AD-02_zhizn_zadachi",
+    "title": "AD-02. Создание и изменение статуса задачи",
+    "sources": [
+      "backend/app/local_tasks.py",
+      "frontend/src/pages/Kanban.tsx"
+    ],
+    "kind": "activity"
+  },
+  {
+    "id": "AD-03",
+    "name": "AD-03_import_raspisaniya",
+    "title": "AD-03. Получение лабораторных из ОРИОКС",
+    "sources": [
+      "backend/app/orioks_planner.py",
+      "frontend/src/lib/schedule.ts",
+      "frontend/src/components/LabSchedule.tsx"
+    ],
+    "kind": "activity"
+  },
+  {
+    "id": "AD-04",
+    "name": "AD-04_podtverzhdenie_importa",
+    "title": "AD-04. Предварительный расчёт и импорт задач ОРИОКС",
+    "sources": [
+      "backend/app/orioks_planner.py",
+      "frontend/src/OrioksPlanning.tsx"
+    ],
+    "kind": "activity"
+  },
+  {
+    "id": "AD-05",
+    "name": "AD-05_udalenie_akkaunta",
+    "title": "AD-05. Удаление локального аккаунта",
+    "sources": [
+      "backend/app/accounts.py",
+      "backend/app/orioks.py",
+      "frontend/src/pages/Profile.tsx"
+    ],
+    "kind": "activity"
+  },
+  {
+    "id": "AD-06",
+    "name": "AD-06_kod_vosstanovleniya",
+    "title": "AD-06. Проверка одноразового кода восстановления",
+    "sources": [
+      "backend/app/password_reset.py",
+      "frontend/src/pages/PasswordRecovery.tsx"
+    ],
+    "kind": "activity"
+  }
+]

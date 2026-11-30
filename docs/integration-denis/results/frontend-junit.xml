@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="PostgreSQL category filters and analytics use IDs and resolve labels" time="0.001104" classname="test" file="D:\kpo_project_latest\frontend\tests\schedule.mjs"/>
+	<testcase name="calendar uses the profile timezone, real intervals and half-open day boundaries" time="0.016383" classname="test" file="D:\kpo_project_latest\frontend\tests\schedule.mjs"/>
+	<testcase name="planning period converts local inputs and catches invalid or skipped times" time="0.003389" classname="test" file="D:\kpo_project_latest\frontend\tests\schedule.mjs"/>
+	<testcase name="frontend uses the existing authenticated Planner API for tasks, calendar and decisions" time="0.017152" classname="test" file="D:\kpo_project_latest\frontend\tests\schedule.mjs"/>
+	<testcase name="TC-FE-01 | Вложения mock сохраняют байты проверяют владельца и удаляются с задачей" time="0.187128" classname="test" file="D:\kpo_project_latest\frontend\tests\test_frontend_scenarios.mjs"/>
+	<testcase name="TC-FE-02 | Прогресс цели учитывает DONE и исключает отменённые задачи" time="0.000285" classname="test" file="D:\kpo_project_latest\frontend\tests\test_frontend_scenarios.mjs"/>
+	<testcase name="TC-FE-03 | Лабораторные повторяются по циклу с границами семестра и исключениями" time="0.000264" classname="test" file="D:\kpo_project_latest\frontend\tests\test_frontend_scenarios.mjs"/>
+	<testcase name="TC-FE-04 | Mock поддерживает категории поля целей задач главную и удаление аккаунта" time="0.263459" classname="test" file="D:\kpo_project_latest\frontend\tests\test_frontend_scenarios.mjs"/>
+	<testcase name="TC-FE-05 | Дедлайн редактируется в часовом поясе профиля" time="0.001915" classname="test" file="D:\kpo_project_latest\frontend\tests\test_frontend_scenarios.mjs"/>
+	<testcase name="TC-FE-06 | Mock поддерживает цели связи изоляцию и сохранение задач при удалении цели" time="0.200602" classname="test" file="D:\kpo_project_latest\frontend\tests\test_frontend_scenarios.mjs"/>
+	<!-- tests 10 -->
+	<!-- suites 0 -->
+	<!-- pass 10 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 755.3597 -->
+</testsuites>

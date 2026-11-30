@@ -1,0 +1,47 @@
+@startuml SD-10_preview_i_import_orioks
+!include style.iuml
+title SD-10. Расчёт и подтверждённый импорт ОРИОКС
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "OrioksPlanner" as P
+database "SQLite" as DB
+
+U -> UI : Настроить семестр и правила
+UI -> API : PUT /orioks/planning {settings}
+API -> P : save_settings(user_id, settings)
+P -> DB : Проверить предметы; сохранить settings JSON
+API --> UI : 200 ScheduleState
+UI -> API : POST /orioks/planning/preview
+API -> P : preview(user_id)
+P -> DB : Снимок, правила, расписание, source_key задач
+P -> P : Рассчитать даты; пометить оценки;
+note right of P
+ Для лабораторных — блоки и graceSessions.
+ Для других мероприятий — оценка по неделе.
+ Нет устойчивой идентичности → импорт недоступен.
+end note
+P -> DB : Заменить preview: items, fingerprint, TTL 900 с
+API --> UI : 200 Preview
+UI --> U : Список; причины; выбор и ручные даты
+alt пользователь подтверждает
+ U -> UI : Импортировать выбранные
+ UI -> API : POST /orioks/planning/apply {previewId,eventKeys,overrides}
+ API -> P : apply(user_id, data)
+ P -> DB : BEGIN; preview своего пользователя
+ P -> P : Проверить срок, fingerprint, ключи и даты
+ alt preview устарел или данные изменились
+  P -> DB : rollback
+  API --> UI : 409 PREVIEW_EXPIRED / PREVIEW_CHANGED
+ else пригоден
+  P -> DB : Пропустить source_key-дубли; INSERT tasks; commit
+  API --> UI : 200 {createdCount,skippedCount,taskIds}
+  UI -> API : GET /tasks
+  API --> UI : Обновлённые задачи
+ end
+else без подтверждения
+ UI --> U : Задачи не создаются
+end
+@enduml

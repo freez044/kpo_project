@@ -1,0 +1,30 @@
+@startuml SD-03_udalenie_zadachi
+!include style.iuml
+title SD-03. Подтверждённое удаление задачи
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "TaskService" as TS
+database "SQLite" as DB
+
+U -> UI : Удалить задачу
+UI -> API : GET /tasks/{id}/deletion-preview
+API -> DB : Проверить владельца; COUNT(task_files)
+API --> UI : 200 {scheduleItems:0, files:N}
+UI --> U : Показать состав удаления
+alt Закрыть окно
+ U -> UI : Закрыть
+else Подтвердить
+ U -> UI : Удалить
+ UI -> API : DELETE /tasks/{id}
+ API -> TS : delete(task_id, user_id)
+ TS -> DB : BEGIN; проверить владельца; DELETE tasks
+ DB -> DB : CASCADE: удалить BLOB и метаданные task_files
+ DB --> TS : commit
+ API --> UI : 204
+ UI -> UI : Удалить запись из TasksContext
+ UI --> U : Список задач
+end
+@enduml

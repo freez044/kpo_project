@@ -1,0 +1,80 @@
+@startuml CL-05_integrated
+!include style.iuml
+title CL-05. Календарь и файлы PostgreSQL
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+hide methods
+skinparam defaultFontSize 12
+class "calendar_events" as pg_calendar_events <<table>> {
+  id : uuid
+  user_id : uuid
+  title : varchar
+  description : text ?
+  start_at : timestamptz
+  end_at : timestamptz
+}
+class "schedule_items" as pg_schedule_items <<table>> {
+  id : uuid
+  user_id : uuid
+  task_id : uuid
+  title : varchar
+  start_at : timestamptz
+  end_at : timestamptz
+}
+class "academic_lessons" as pg_academic_lessons <<table>> {
+  id : uuid
+  user_id : uuid
+  title : varchar
+  discipline : varchar
+  lesson_type : varchar ?
+  room : varchar ?
+  teacher : varchar ?
+  source : lesson_source
+  start_at : timestamptz
+  end_at : timestamptz
+}
+class "academic_assignments" as pg_academic_assignments <<table>> {
+  id : uuid
+  user_id : uuid
+  external_id : varchar
+  discipline : varchar
+  title : varchar
+  control_type : varchar
+  week : smallint
+  deadline : timestamptz ?
+  max_grade : numeric ?
+  is_done : boolean
+  fetched_at : timestamptz
+}
+class "file_attachments" as pg_file_attachments <<table>> {
+  id : uuid
+  user_id : uuid
+  task_id : uuid ?
+  goal_id : uuid ?
+  original_name : varchar
+  mime_type : varchar
+  size_bytes : bigint
+  storage_key : varchar
+  sha256 : character
+  created_at : timestamptz
+}
+class "file_deletion_queue" as pg_file_deletion_queue <<table>> {
+  storage_key : varchar
+  enqueued_at : timestamptz
+}
+pg_academic_assignments --> pg_users : user_id
+pg_academic_lessons --> pg_users : user_id
+pg_calendar_events --> pg_users : user_id
+pg_file_attachments --> pg_goals : goal_id, user_id
+pg_file_attachments --> pg_tasks : task_id, user_id
+pg_file_attachments --> pg_users : user_id
+pg_schedule_items --> pg_tasks : task_id, user_id
+pg_schedule_items --> pg_users : user_id
+class "goals\n(другая CL)" as pg_goals <<ref>>
+class "tasks\n(другая CL)" as pg_tasks <<ref>>
+class "users\n(другая CL)" as pg_users <<ref>>
+legend bottom
+ Физические столбцы после миграций 0001–0006.
+ ? = допускает NULL. Стрелка = внешний ключ.
+ Общие таблицы связаны между CL-01, CL-03 и CL-05.
+endlegend
+@enduml

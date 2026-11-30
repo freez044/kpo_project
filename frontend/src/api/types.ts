@@ -16,8 +16,9 @@ export interface User {
   lastName: string;
   studyGroup: string | null;
   timezone: string;
-  /** Not supplied by the local FastAPI server. */
   aiHistoryEnabled?: boolean;
+  workdayStart?: string;
+  workdayEnd?: string;
 }
 
 export interface AuthResult {
@@ -40,6 +41,9 @@ export interface ProfilePatch {
   lastName?: string;
   studyGroup?: string | null;
   timezone?: string;
+  aiHistoryEnabled?: boolean;
+  workdayStart?: string;
+  workdayEnd?: string;
 }
 
 export interface Task {
@@ -55,8 +59,9 @@ export interface Task {
   source: 'MANUAL' | 'ORIOKS';
   completedAt: string | null;
   isOverdue: boolean;
-  orioks?: { plannedDueAt?: string | null; deadlineSource?: string | null; stage?: string; reason?: string | null } | null;
-  /** Deprecated mock-only fields; never sent to real API. */
+  orioks?: { plannedDueAt?: string | null; noPenaltyUntil?: string | null; deadlineSource?: string | null; stage?: string; reason?: string | null } | null;
+  categoryColor?: string | null;
+  /** Legacy section is only used by old mocks. */
   section?: TaskSection;
   categoryId?: string | null;
   durationMinutes?: number | null;
@@ -74,11 +79,35 @@ export interface TaskCreateInput {
   plannedDate?: string | null;
   category?: string | null;
   goalId?: string | null;
+  categoryId?: string | null;
+  durationMinutes?: number | null;
+  sortOrder?: number | null;
+}
+
+export type GoalStatus = 'ACTIVE' | 'IN_HOLD' | 'COMPLETED' | 'CANCELLED';
+export interface GoalInput {
+  title: string;
+  description?: string;
+  status?: GoalStatus;
+  deadline?: string | null;
+  categoryId?: string | null;
+  durationMinutes?: number | null;
 }
 
 export interface Goal {
   id: string;
   title: string;
+  description?: string;
+  status?: GoalStatus;
+  deadline?: string | null;
+  categoryId?: string | null;
+  durationMinutes?: number | null;
 }
 
+export interface Category { id: string; name: string; color: string | null }
+export interface Dashboard { date: string; today: Task[]; overdue: Task[]; upcoming: Task[]; completedCount: number }
+export interface DeletionPreview { tasks?: number; scheduleItems?: number; files: number }
 export type TaskPatch = Partial<Omit<TaskCreateInput, 'title'>> & { title?: string };
+
+export type PlannerStorage = 'local-sqlite' | 'postgresql';
+export type GoalOptions = Omit<Goal, 'id' | 'title'>;

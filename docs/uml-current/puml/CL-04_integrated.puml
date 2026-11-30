@@ -1,0 +1,145 @@
+@startuml CL-04_integrated
+!include style.iuml
+title CL-04. Данные сохранённого SQLite-режима
+caption Объединённая реализация · 30.11.2026 · SQLite
+hide methods
+skinparam defaultFontSize 12
+class "users" as sq_users <<sqlite_table>> {
+  id : TEXT [PK]
+  email : TEXT
+  password_hash : TEXT
+  first_name : TEXT
+  last_name : TEXT
+  study_group : TEXT
+  timezone : TEXT
+  failed_login_count : INTEGER
+  locked_until : REAL
+  created_at : REAL
+  ai_history_enabled : INTEGER
+}
+class "sessions" as sq_sessions <<sqlite_table>> {
+  id : TEXT [PK]
+  user_id : TEXT
+  refresh_token_hash : TEXT
+  created_at : REAL
+  expires_at : REAL
+  revoked_at : REAL
+}
+sq_sessions --> sq_users : user_id
+class "tasks" as sq_tasks <<sqlite_table>> {
+  id : TEXT [PK]
+  user_id : TEXT
+  title : TEXT
+  description : TEXT
+  deadline : TEXT
+  planned_date : TEXT
+  category : TEXT
+  priority : TEXT
+  status : TEXT
+  completed_at : TEXT
+  created_at : TEXT
+  updated_at : TEXT
+  source : TEXT
+  source_key : TEXT
+  orioks_metadata : TEXT
+  goal_id : TEXT
+  category_id : TEXT
+  duration_minutes : INTEGER
+  sort_order : INTEGER
+}
+sq_tasks --> sq_users : user_id
+class "categories" as sq_categories <<sqlite_table>> {
+  id : TEXT [PK]
+  user_id : TEXT
+  name : TEXT
+  name_key : TEXT
+  color : TEXT
+}
+sq_categories --> sq_users : user_id
+class "goals" as sq_goals <<sqlite_table>> {
+  id : TEXT [PK]
+  user_id : TEXT
+  title : TEXT
+  description : TEXT
+  status : TEXT
+  deadline : TEXT
+  category_id : TEXT
+  duration_minutes : INTEGER
+}
+sq_goals --> sq_users : user_id
+class "task_files" as sq_task_files <<sqlite_table>> {
+  id : TEXT [PK]
+  task_id : TEXT
+  user_id : TEXT
+  name : TEXT
+  content_type : TEXT
+  size : INTEGER
+  created_at : TEXT
+  content : BLOB
+}
+sq_task_files --> sq_users : user_id
+class "password_resets" as sq_password_resets <<sqlite_table>> {
+  id : TEXT [PK]
+  user_id : TEXT
+  code_hash : TEXT
+  created_at : REAL
+  expires_at : REAL
+  attempts : INTEGER
+  delivered : INTEGER
+  used_at : REAL
+}
+sq_password_resets --> sq_users : user_id
+class "password_reset_limits" as sq_password_reset_limits <<sqlite_table>> {
+  key : TEXT [PK]
+  window_start : REAL
+  count : INTEGER
+  next_allowed : REAL
+}
+class "orioks_connections" as sq_orioks_connections <<sqlite_table>> {
+  user_id : TEXT [PK]
+  token_encrypted : BLOB
+  snapshot : TEXT
+  needs_reconnect : INTEGER
+  last_error : TEXT
+}
+sq_orioks_connections --> sq_users : user_id
+class "orioks_operations" as sq_orioks_operations <<sqlite_table>> {
+  user_id : TEXT [PK]
+  operation_id : TEXT
+  busy_until : REAL
+}
+sq_orioks_operations --> sq_users : user_id
+class "orioks_connect_attempts" as sq_orioks_connect_attempts <<sqlite_table>> {
+  user_id : TEXT [PK]
+  window_start : REAL
+  attempts : INTEGER
+}
+sq_orioks_connect_attempts --> sq_users : user_id
+class "orioks_planning" as sq_orioks_planning <<sqlite_table>> {
+  user_id : TEXT [PK]
+  settings : TEXT
+  schedule : TEXT
+}
+sq_orioks_planning --> sq_users : user_id
+class "orioks_previews" as sq_orioks_previews <<sqlite_table>> {
+  id : TEXT [PK]
+  user_id : TEXT
+  fingerprint : TEXT
+  items : TEXT
+  expires_at : REAL
+}
+sq_orioks_previews --> sq_users : user_id
+class "feedback" as sq_feedback <<sqlite_table>> {
+  id : TEXT [PK]
+  user_id : TEXT
+  subject : TEXT
+  message : TEXT
+  created_at : REAL
+}
+sq_feedback --> sq_users : user_id
+legend bottom
+ Автономный режим: отдельные SQLite и ключи.
+ BLOB-вложения и planned_date относятся к нему.
+ Это не таблицы PostgreSQL и не автоматическая миграция данных.
+endlegend
+@enduml

@@ -1,0 +1,35 @@
+@startuml SD-06_raspisanie_laboratornyh
+!include style.iuml
+title SD-06. Получение расписания лабораторных
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant OrioksPlanning as UI
+participant PostgresOrioksPlanner as P
+database PostgreSQL as DB
+participant RemoteOrioksClient as C
+participant "ОРИОКС-шлюз" as G
+participant "ОРИОКС HTTPS" as O
+
+U -> UI : загрузить расписание
+UI -> P : POST /api/v1/orioks/planning/schedule
+P -> DB : снимок пользователя; взять lease операции
+P -> C : запросы групп и расписания
+C -> G : POST /internal/v1/orioks/request
+G -> O : GET поддержанного пути, фиксированный origin
+O --> G : JSON расписания
+G --> C : data
+C --> P : группы и занятия
+P -> P : однозначно разрешить группу; нормализовать слоты
+alt неоднозначная группа / внешний сбой
+ P --> UI : 409 / 5xx; прежний кеш сохранён
+else корректное расписание
+ P -> DB : сохранить planning + academic_lessons
+ P -> DB : освободить lease
+ P --> UI : расписание и правила
+end
+note over P,DB
+ Общий расчёт дат использует московское время и правила семестра.
+ Академические занятия также видны в календаре PostgreSQL.
+end note
+@enduml

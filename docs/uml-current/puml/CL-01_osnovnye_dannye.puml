@@ -1,0 +1,80 @@
+@startuml CL-01_osnovnye_dannye
+!include style.iuml
+title CL-01. Основные данные PostgreSQL
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+hide methods
+skinparam defaultFontSize 12
+class "users" as pg_users <<table>> {
+  id : uuid
+  email : citext
+  password_hash : text
+  first_name : varchar
+  last_name : varchar
+  study_group : varchar ?
+  timezone : varchar
+  ai_history_enabled : boolean
+  failed_login_count : integer
+  locked_until : timestamptz ?
+  created_at : timestamptz
+  updated_at : timestamptz
+  workday_start : time
+  workday_end : time
+}
+class "categories" as pg_categories <<table>> {
+  id : uuid
+  user_id : uuid
+  name : citext
+  color : character ?
+}
+class "goals" as pg_goals <<table>> {
+  id : uuid
+  user_id : uuid
+  title : varchar
+  description : text
+  status : goal_status
+  deadline : timestamptz ?
+  category_id : uuid ?
+  duration_minutes : integer ?
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+class "tasks" as pg_tasks <<table>> {
+  id : uuid
+  user_id : uuid
+  title : varchar
+  description : text
+  status : task_status
+  priority : task_priority
+  deadline : timestamptz ?
+  goal_id : uuid ?
+  category_id : uuid ?
+  duration_minutes : integer ?
+  sort_order : integer ?
+  source : task_source
+  completed_at : timestamptz ?
+  created_at : timestamptz
+  updated_at : timestamptz
+  orioks_event_key : varchar ?
+  orioks_metadata : jsonb ?
+}
+class "notes" as pg_notes <<table>> {
+  id : uuid
+  user_id : uuid
+  title : varchar
+  body : text
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+pg_categories --> pg_users : user_id
+pg_goals --> pg_categories : category_id, user_id
+pg_goals --> pg_users : user_id
+pg_notes --> pg_users : user_id
+pg_tasks --> pg_categories : category_id, user_id
+pg_tasks --> pg_goals : goal_id, user_id
+pg_tasks --> pg_users : user_id
+legend bottom
+ Физические столбцы после миграций 0001–0006.
+ ? = допускает NULL. Стрелка = внешний ключ.
+ Общие таблицы связаны между CL-01, CL-03 и CL-05.
+endlegend
+@enduml

@@ -1,0 +1,4093 @@
+[
+  {
+    "id": "TC-AUTH-01",
+    "title": "Регистрация нормализует email и хранит только хеши секретов",
+    "uml": [
+      "SD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_01_register_me_normalization_and_password_storage",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_register_me_normalization_and_password_storage",
+    "fixture_names": [
+      "client",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "GET '/api/v1/me'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "result.status_code == 201",
+      "body['user']['email'] == 'student@example.com'",
+      "body['user']['firstName'] == 'Иван'",
+      "'password' not in str(body)",
+      "'HttpOnly' in cookie and 'SameSite=strict' in cookie and ('Path=/api/v1/auth' in cookie)",
+      "client.get('/api/v1/me', headers=bearer(body['accessToken'])).json() == body['user']",
+      "password_hash.startswith('$argon2id$') and PASSWORD not in password_hash",
+      "client.cookies['refresh_token'] not in token_hash"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-AUTH-02",
+    "title": "Повторный email с другим регистром отклоняется",
+    "uml": [
+      "SD-01"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_02_duplicate_email_is_case_insensitive",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_duplicate_email_is_case_insensitive",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "register(client).status_code == 201",
+      "response.status_code == 409",
+      "response.json()['error']['code'] == 'EMAIL_TAKEN'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-AUTH-03",
+    "title": "Некорректные поля регистрации отклоняются без раскрытия пароля",
+    "uml": [
+      "SD-01"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_03_validation_does_not_reflect_passwords",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_validation_does_not_reflect_passwords",
+    "fixture_names": [
+      "client",
+      "override"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 422",
+      "PASSWORD not in response.text",
+      "'input' not in response.text"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('override', [dict(password='short'), dict(firstName='   '), dict(email='broken'), dict(timezone='No/SuchZone')])"
+    ]
+  },
+  {
+    "id": "TC-AUTH-04",
+    "title": "Пять ошибок входа блокируют аккаунт и после перезапуска",
+    "uml": [
+      "SD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_04_login_wrong_credentials_and_lockout_persist",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_login_wrong_credentials_and_lockout_persist",
+    "fixture_names": [
+      "client",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST '/api/v1/auth/login'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.post('/api/v1/auth/login', json={'email': 'student@example.com', 'password': 'wrong-password'}).status_code == 429",
+      "client.post('/api/v1/auth/login', json={'email': 'student@example.com', 'password': PASSWORD}).status_code == 429",
+      "client.post('/api/v1/auth/login', json={'email': 'student@example.com', 'password': PASSWORD}).status_code == 200",
+      "client.post('/api/v1/auth/login', json={'email': 'student@example.com', 'password': 'wrong-password'}).status_code == 401",
+      "restarted.post('/api/v1/auth/login', json={'email': 'student@example.com', 'password': PASSWORD}).status_code == 429"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-AUTH-05",
+    "title": "Вход неизвестного пользователя не раскрывает наличие аккаунта",
+    "uml": [
+      "SD-01"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_05_unknown_user_has_same_error",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_unknown_user_has_same_error",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "POST '/api/v1/auth/login'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 401",
+      "response.json()['error']['code'] == 'INVALID_CREDENTIALS'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-AUTH-06",
+    "title": "Ротация refresh и выход отзывают нужные токены",
+    "uml": [
+      "SD-07"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_06_refresh_rotation_logout_and_access_revocation",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_refresh_rotation_logout_and_access_revocation",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST '/api/v1/auth/refresh'",
+      "POST '/api/v1/auth/logout'",
+      "GET '/api/v1/me'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 200",
+      "client.cookies['refresh_token'] != old_cookie",
+      "client.post('/api/v1/auth/refresh', headers={'cookie': 'refresh_token=' + old_cookie}, json={}).status_code == 401",
+      "client.post('/api/v1/auth/logout', json={}).status_code == 204",
+      "client.get('/api/v1/me', headers=bearer(token)).status_code == 401",
+      "client.post('/api/v1/auth/refresh', json={}).status_code == 401"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-AUTH-07",
+    "title": "Аккаунты и сеансы разных устройств изолированы",
+    "uml": [
+      "SD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_07_accounts_and_multiple_device_sessions_are_separate",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_accounts_and_multiple_device_sessions_are_separate",
+    "fixture_names": [
+      "client",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "GET '/api/v1/me'",
+      "POST '/api/v1/auth/login'",
+      "POST '/api/v1/auth/logout'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/api/v1/me', headers=bearer(first['accessToken'])).status_code == 200",
+      "other.get('/api/v1/me', headers=bearer(second['accessToken'])).json()['id'] != first['user']['id']",
+      "login.status_code == 200"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-AUTH-08",
+    "title": "Сеанс и профиль сохраняются после перезапуска сервера",
+    "uml": [
+      "SD-07"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_08_restart_restores_accounts_and_session",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_restart_restores_accounts_and_session",
+    "fixture_names": [
+      "client",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "GET '/api/v1/me'",
+      "POST '/api/v1/auth/refresh'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "restarted.get('/api/v1/me', headers=bearer(body['accessToken'])).status_code == 200",
+      "response.status_code == 200",
+      "response.json()['user']['id'] == body['user']['id']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-AUTH-09",
+    "title": "Отсутствующий просроченный и поддельный токены отклоняются",
+    "uml": [
+      "SD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_09_missing_expired_and_tampered_tokens",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_missing_expired_and_tampered_tokens",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "GET '/api/v1/me'",
+      "POST '/api/v1/auth/refresh'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/api/v1/me').status_code == 401",
+      "client.get('/api/v1/me', headers=bearer(body['accessToken'] + 'broken')).status_code == 401",
+      "client.get('/api/v1/me', headers=bearer(expired)).status_code == 401",
+      "client.post('/api/v1/auth/refresh', json={}).status_code == 401"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-AUTH-10",
+    "title": "Изменяющий запрос с чужого сайта блокируется",
+    "uml": [
+      "SD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_10_browser_cross_origin_requests_rejected",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_browser_cross_origin_requests_rejected",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "POST '/api/v1/auth/register'",
+      "POST /api/v1/auth/register",
+      "POST '/api/v1/auth/logout'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 403",
+      "register(client).status_code == 201",
+      "client.post('/api/v1/auth/logout', headers={'Sec-Fetch-Site': 'cross-site'}, json={}).status_code == 403"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-AUTH-11",
+    "title": "Старый общий маршрут задач недоступен",
+    "uml": [
+      "SD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_11_old_unowned_task_api_not_exposed",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_old_unowned_task_api_not_exposed",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "GET '/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/tasks').status_code == 404"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-AUTH-12",
+    "title": "Один refresh-токен нельзя одновременно обменять дважды",
+    "uml": [
+      "SD-07"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_01_authentication.py",
+    "function": "test_tc_auth_12_concurrent_refresh_only_one_succeeds",
+    "old_module": "backend/auth_tests/test_accounts.py",
+    "old_function": "test_concurrent_refresh_only_one_succeeds",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "sorted(pool.map(lambda _: rotate(), range(2))) == [200, 401]"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-FILE-01",
+    "title": "Байты вложения сохраняются после загрузки и перезапуска",
+    "uml": [
+      "SD-12"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_05_task_attachments.py",
+    "function": "test_tc_file_01_upload_download_restart_and_delete",
+    "old_module": "backend/auth_tests/test_attachments.py",
+    "old_function": "test_upload_download_restart_and_delete",
+    "fixture_names": [
+      "authorized",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "GET f'/api/v1/tasks/{task_id}/files'",
+      "GET f'/api/v1/tasks/{task_id}/deletion-preview'",
+      "GET '/api/v1/files/' + file['id']",
+      "DELETE '/api/v1/files/' + file['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 201",
+      "file['name'] == 'отчёт.txt' and file['size'] == 7",
+      "'content' not in file",
+      "authorized.get(f'/api/v1/tasks/{task_id}/files').json() == [file]",
+      "authorized.get(f'/api/v1/tasks/{task_id}/deletion-preview').json()['files'] == 1",
+      "authorized.get(f'/api/v1/tasks/{task_id}/files').json() == []",
+      "downloaded.content == b'hello\\x00\\xff'",
+      "downloaded.headers['content-disposition'].startswith(\"attachment; filename*=UTF-8''\")",
+      "downloaded.headers['content-type'] == 'application/octet-stream'",
+      "restarted.delete('/api/v1/files/' + file['id']).status_code == 204",
+      "restarted.get('/api/v1/files/' + file['id']).status_code == 404"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-FILE-02",
+    "title": "Чужие файлы и загрузка без входа недоступны",
+    "uml": [
+      "SD-12"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_05_task_attachments.py",
+    "function": "test_tc_file_02_files_require_authentication_and_task_ownership",
+    "old_module": "backend/auth_tests/test_attachments.py",
+    "old_function": "test_files_require_authentication_and_task_ownership",
+    "fixture_names": [
+      "authorized",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "GET f'/api/v1/tasks/{task_id}/files'",
+      "GET '/api/v1/files/' + file['id']",
+      "DELETE '/api/v1/files/' + file['id']",
+      "POST /api/v1/auth/register",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.get('/api/v1/files/' + file['id']).status_code == 200",
+      "other.get(f'/api/v1/tasks/{task_id}/files').status_code == 401",
+      "other.get('/api/v1/files/' + file['id']).status_code == 401",
+      "other.delete('/api/v1/files/' + file['id']).status_code == 401",
+      "other.get(f'/api/v1/tasks/{task_id}/files').status_code == 404",
+      "upload(other, task_id).status_code == 404",
+      "other.get('/api/v1/files/' + file['id']).status_code == 404",
+      "other.delete('/api/v1/files/' + file['id']).status_code == 404"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-FILE-03",
+    "title": "Ошибочная multipart-форма и превышение лимитов не сохраняют файл",
+    "uml": [
+      "SD-12"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_05_task_attachments.py",
+    "function": "test_tc_file_03_limits_and_malformed_upload_do_not_persist",
+    "old_module": "backend/auth_tests/test_attachments.py",
+    "old_function": "test_limits_and_malformed_upload_do_not_persist",
+    "fixture_names": [
+      "authorized",
+      "monkeypatch"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "POST f'/api/v1/tasks/{task_id}/files'",
+      "GET f'/api/v1/tasks/{task_id}/files'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "upload(authorized, task_id, content=b'123456789').status_code == 413",
+      "upload(authorized, task_id, content=b'x' * 70000).status_code == 413",
+      "authorized.post(f'/api/v1/tasks/{task_id}/files', json={'file': 'text'}).status_code == 422",
+      "authorized.post(f'/api/v1/tasks/{task_id}/files', files=[('file', ('one', b'a')), ('file', ('two', b'b'))]).status_code == 422",
+      "authorized.get(f'/api/v1/tasks/{task_id}/files').json() == []",
+      "upload(authorized, task_id).status_code == 201",
+      "upload(authorized, task_id).status_code == 409",
+      "len(authorized.get(f'/api/v1/tasks/{task_id}/files').json()) == 1"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-FILE-04",
+    "title": "Удаление задачи и аккаунта удаляет содержимое вложений",
+    "uml": [
+      "SD-12",
+      "SD-03",
+      "AD-05"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_05_task_attachments.py",
+    "function": "test_tc_file_04_task_and_account_deletion_remove_blob_content",
+    "old_module": "backend/auth_tests/test_attachments.py",
+    "old_function": "test_task_and_account_deletion_remove_blob_content",
+    "fixture_names": [
+      "authorized",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "DELETE '/api/v1/tasks/' + first",
+      "GET '/api/v1/files/' + file['id']",
+      "REQUEST 'DELETE'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.delete('/api/v1/tasks/' + first).status_code == 204",
+      "authorized.get('/api/v1/files/' + file['id']).status_code == 404",
+      "upload(authorized, second).status_code == 201",
+      "authorized.request('DELETE', '/api/v1/me', json={'password': PASSWORD}).status_code == 204",
+      "db.execute('SELECT count(*) FROM task_files').fetchone()[0] == 0"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-MOVE-01",
+    "title": "Перенос сохраняет БД и ключи без изменения источника",
+    "uml": [
+      "CD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Служебный перенос файлов и SQLite",
+    "module": "backend/auth_tests/test_10_local_data_transfer.py",
+    "function": "test_tc_move_01_import_preserves_database_and_keys_without_touching_source",
+    "old_module": "backend/auth_tests/test_container_data_import.py",
+    "old_function": "test_import_preserves_database_and_keys_without_touching_source",
+    "fixture_names": [
+      "tmp_path"
+    ],
+    "steps": [
+      "Подготовить отдельные исходную и целевую временные папки с тестовыми SQLite и ключами.",
+      "Вызвать import_data для указанного условия.",
+      "Сверить сохранность файлов, записей или ожидаемый запрет переноса.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "(target / 'jwt.key').read_bytes() == before['jwt.key']",
+      "(target / 'orioks.key').read_bytes() == before['orioks.key']",
+      "{path.name: path.read_bytes() for path in source.iterdir()} == before",
+      "sorted((path.name for path in target.iterdir())) == ['accounts.sqlite3', 'jwt.key', 'orioks.key']",
+      "db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'",
+      "db.execute('SELECT * FROM goals').fetchone() == ('goal-1', 'Сохранённая цель')"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-MOVE-02",
+    "title": "Непустое назначение переноса не перезаписывается",
+    "uml": [
+      "CD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Служебный перенос файлов и SQLite",
+    "module": "backend/auth_tests/test_10_local_data_transfer.py",
+    "function": "test_tc_move_02_import_refuses_existing_volume_and_preserves_it",
+    "old_module": "backend/auth_tests/test_container_data_import.py",
+    "old_function": "test_import_refuses_existing_volume_and_preserves_it",
+    "fixture_names": [
+      "tmp_path"
+    ],
+    "steps": [
+      "Подготовить отдельные исходную и целевую временные папки с тестовыми SQLite и ключами.",
+      "Вызвать import_data для указанного условия.",
+      "Сверить сохранность файлов, записей или ожидаемый запрет переноса.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "{path.name: path.read_bytes() for path in target.iterdir()} == before"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-MOVE-03",
+    "title": "Для переноса подключений необходим ключ шифрования ОРИОКС",
+    "uml": [
+      "CD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Служебный перенос файлов и SQLite",
+    "module": "backend/auth_tests/test_10_local_data_transfer.py",
+    "function": "test_tc_move_03_import_requires_orioks_key_for_saved_connections",
+    "old_module": "backend/auth_tests/test_container_data_import.py",
+    "old_function": "test_import_requires_orioks_key_for_saved_connections",
+    "fixture_names": [
+      "tmp_path"
+    ],
+    "steps": [
+      "Подготовить отдельные исходную и целевую временные папки с тестовыми SQLite и ключами.",
+      "Вызвать import_data для указанного условия.",
+      "Сверить сохранность файлов, записей или ожидаемый запрет переноса.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "not target.exists()"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-MOVE-04",
+    "title": "Перенос требует JWT-ключ и отдельную папку назначения",
+    "uml": [
+      "CD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Служебный перенос файлов и SQLite",
+    "module": "backend/auth_tests/test_10_local_data_transfer.py",
+    "function": "test_tc_move_04_import_requires_jwt_key_and_separate_target",
+    "old_module": "backend/auth_tests/test_container_data_import.py",
+    "old_function": "test_import_requires_jwt_key_and_separate_target",
+    "fixture_names": [
+      "tmp_path"
+    ],
+    "steps": [
+      "Подготовить отдельные исходную и целевую временные папки с тестовыми SQLite и ключами.",
+      "Вызвать import_data для указанного условия.",
+      "Сверить сохранность файлов, записей или ожидаемый запрет переноса.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [],
+    "parameters": []
+  },
+  {
+    "id": "TC-MOVE-05",
+    "title": "После переноса работают цели задачи сессии и расшифрование ОРИОКС",
+    "uml": [
+      "CD-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Служебный перенос файлов и SQLite",
+    "module": "backend/auth_tests/test_10_local_data_transfer.py",
+    "function": "test_tc_move_05_imported_app_keeps_goals_tasks_sessions_and_orioks_key",
+    "old_module": "backend/auth_tests/test_container_data_import.py",
+    "old_function": "test_imported_app_keeps_goals_tasks_sessions_and_orioks_key",
+    "fixture_names": [
+      "tmp_path"
+    ],
+    "steps": [
+      "Подготовить отдельные исходную и целевую временные папки с тестовыми SQLite и ключами.",
+      "Вызвать import_data для указанного условия.",
+      "Сверить сохранность файлов, записей или ожидаемый запрет переноса.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "goal_response.status_code == 201",
+      "connect(client).status_code == 200",
+      "imported.get('/api/v1/goals').json() == [goal]",
+      "imported.get('/api/v1/tasks/' + task['id']).json() == task",
+      "imported.post('/api/v1/orioks/sync', json={}).status_code == 200",
+      "imported.post('/api/v1/auth/refresh').status_code == 200"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-LINK-01",
+    "title": "Категории уникальны изолированы и корректно отвязываются при удалении",
+    "uml": [
+      "SD-14"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_04_cross_feature_scenarios.py",
+    "function": "test_tc_link_01_categories_rename_delete_and_owner_isolation",
+    "old_module": "backend/auth_tests/test_feature_parity.py",
+    "old_function": "test_categories_rename_delete_and_owner_isolation",
+    "fixture_names": [
+      "authorized",
+      "settings"
+    ],
+    "steps": [
+      "POST '/api/v1/categories'",
+      "POST '/api/v1/tasks'",
+      "POST '/api/v1/goals'",
+      "POST /api/v1/auth/register",
+      "GET '/api/v1/categories'",
+      "PATCH '/api/v1/categories/' + cat['id']",
+      "DELETE '/api/v1/categories/' + cat['id']",
+      "GET '/api/v1/tasks/' + task['id']",
+      "GET '/api/v1/goals'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.post('/api/v1/categories', json={'name': 'УЧЁБА'}).status_code == 409",
+      "authorized.post('/api/v1/categories', json={'name': ' ', 'color': '#fff'}).status_code == 422",
+      "authorized.patch('/api/v1/categories/' + cat['id'], json={'name': 'Наука', 'color': '#abcdef'}).status_code == 200",
+      "authorized.get('/api/v1/tasks/' + task['id']).json()['category'] == 'Наука'",
+      "authorized.delete('/api/v1/categories/' + cat['id']).status_code == 204",
+      "remaining['categoryId'] is remaining['category'] is None",
+      "authorized.get('/api/v1/goals').json()[0] == {**goal, 'categoryId': None}",
+      "other.get('/api/v1/categories').json() == []",
+      "other.patch('/api/v1/categories/' + cat['id'], json={'name': 'Чужое'}).status_code == 404",
+      "other.delete('/api/v1/categories/' + cat['id']).status_code == 404",
+      "other.post('/api/v1/tasks', json={'title': 'Чужая связь', 'categoryId': cat['id']}).status_code == 404",
+      "other.post('/api/v1/goals', json={'title': 'Чужая цель', 'categoryId': cat['id']}).status_code == 404"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-LINK-02",
+    "title": "Поля цели сохраняются а пропущенные поля PATCH не меняются",
+    "uml": [
+      "SD-05"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_04_cross_feature_scenarios.py",
+    "function": "test_tc_link_02_goal_fields_persist_and_patch_preserves_omitted_values",
+    "old_module": "backend/auth_tests/test_feature_parity.py",
+    "old_function": "test_goal_fields_persist_and_patch_preserves_omitted_values",
+    "fixture_names": [
+      "authorized",
+      "settings"
+    ],
+    "steps": [
+      "POST '/api/v1/goals'",
+      "PATCH '/api/v1/goals/' + goal['id']",
+      "GET '/api/v1/goals'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 201",
+      "all((goal[key] == value for key, value in fields.items()))",
+      "changed == {**goal, 'description': 'Новый текст', 'deadline': None}",
+      "authorized.patch('/api/v1/goals/' + goal['id'], json={'status': None}).status_code == 422",
+      "authorized.patch('/api/v1/goals/' + goal['id'], json={'durationMinutes': 0}).status_code == 422",
+      "restarted.get('/api/v1/goals').json() == [changed]"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-LINK-03",
+    "title": "Поля фильтры и порядок задач обрабатываются сервером",
+    "uml": [
+      "SD-02",
+      "UC-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_04_cross_feature_scenarios.py",
+    "function": "test_tc_link_03_task_fields_server_filters_and_order",
+    "old_module": "backend/auth_tests/test_feature_parity.py",
+    "old_function": "test_task_fields_server_filters_and_order",
+    "fixture_names": [
+      "authorized"
+    ],
+    "steps": [
+      "POST '/api/v1/goals'",
+      "POST '/api/v1/tasks'",
+      "GET '/api/v1/tasks'",
+      "PATCH '/api/v1/tasks/' + first['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "[task['id'] for task in authorized.get('/api/v1/tasks').json()] == [second['id'], first['id']]",
+      "authorized.get('/api/v1/tasks', params={'status': 'IN_HOLD', 'overdue': False}).json() == []",
+      "changed['durationMinutes'] is changed['sortOrder'] is changed['categoryId'] is changed['category'] is None",
+      "authorized.get('/api/v1/tasks', params=query).json() == [first]",
+      "authorized.post('/api/v1/tasks', json={'title': 'Ошибка', **fields}).status_code == 422"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-LINK-04",
+    "title": "Предпросмотр удаления считает связи только собственных объектов",
+    "uml": [
+      "SD-03",
+      "SD-11"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_04_cross_feature_scenarios.py",
+    "function": "test_tc_link_04_previews_are_owned_and_count_actual_links",
+    "old_module": "backend/auth_tests/test_feature_parity.py",
+    "old_function": "test_previews_are_owned_and_count_actual_links",
+    "fixture_names": [
+      "authorized",
+      "settings"
+    ],
+    "steps": [
+      "POST '/api/v1/goals'",
+      "POST '/api/v1/tasks'",
+      "GET goal_path",
+      "GET task_path",
+      "POST /api/v1/auth/register",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.get(goal_path).json() == {'tasks': 1, 'files': 0}",
+      "authorized.get(task_path).json() == {'scheduleItems': 0, 'files': 0}",
+      "other.get(task_path).status_code == 401",
+      "other.get(goal_path).status_code == 404",
+      "other.get(task_path).status_code == 404"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-LINK-05",
+    "title": "Настройка истории сохраняется а удаление аккаунта отзывает данные и сессии",
+    "uml": [
+      "AD-05"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_04_cross_feature_scenarios.py",
+    "function": "test_tc_link_05_ai_setting_and_account_deletion_remove_data_and_sessions",
+    "old_module": "backend/auth_tests/test_feature_parity.py",
+    "old_function": "test_ai_setting_and_account_deletion_remove_data_and_sessions",
+    "fixture_names": [
+      "authorized",
+      "settings"
+    ],
+    "steps": [
+      "PATCH '/api/v1/me'",
+      "POST '/api/v1/goals'",
+      "POST '/api/v1/tasks'",
+      "REQUEST 'DELETE'",
+      "GET '/api/v1/tasks'",
+      "GET '/api/v1/me'",
+      "POST '/api/v1/auth/refresh'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.patch('/api/v1/me', json={'aiHistoryEnabled': False}).json()['aiHistoryEnabled'] is False",
+      "authorized.patch('/api/v1/me', json={'firstName': 'Пётр'}).json()['aiHistoryEnabled'] is False",
+      "authorized.request('DELETE', '/api/v1/me', json={'password': 'wrong-password'}).status_code == 401",
+      "authorized.get('/api/v1/tasks').json()",
+      "authorized.request('DELETE', '/api/v1/me', json={'password': PASSWORD}).status_code == 204",
+      "authorized.get('/api/v1/me').status_code == 401",
+      "authorized.post('/api/v1/auth/refresh').status_code == 401",
+      "db.execute(f'SELECT count(*) FROM {table}').fetchone()[0] == 0"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-LINK-06",
+    "title": "Удаление аккаунта отзывает внешний ключ ОРИОКС",
+    "uml": [
+      "AD-05",
+      "SD-13"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_04_cross_feature_scenarios.py",
+    "function": "test_tc_link_06_account_deletion_revokes_orioks_key",
+    "old_module": "backend/auth_tests/test_feature_parity.py",
+    "old_function": "test_account_deletion_revokes_orioks_key",
+    "fixture_names": [
+      "integration",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/orioks/connection",
+      "REQUEST 'DELETE'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "connect(local).status_code == 200",
+      "local.request('DELETE', '/api/v1/me', json={'password': PASSWORD}).status_code == 204",
+      "any((path == '/student/tokens/' + TOKEN and options.get('method') == 'DELETE' for path, options in upstream.calls))",
+      "db.execute('SELECT count(*) FROM orioks_connections WHERE user_id=?', (user_id,)).fetchone()[0] == 0"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-GOAL-01",
+    "title": "Создание переименование и удаление цели сохраняют её задачи",
+    "uml": [
+      "SD-05",
+      "SD-11"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_03_goals_and_task_links.py",
+    "function": "test_tc_goal_01_goal_create_rename_and_delete_keeps_linked_tasks",
+    "old_module": "backend/auth_tests/test_goals.py",
+    "old_function": "test_goal_create_rename_and_delete_keeps_linked_tasks",
+    "fixture_names": [
+      "authorized"
+    ],
+    "steps": [
+      "POST /api/v1/goals",
+      "GET '/api/v1/goals'",
+      "POST '/api/v1/tasks'",
+      "PATCH '/api/v1/goals/' + goal['id']",
+      "DELETE '/api/v1/goals/' + goal['id']",
+      "GET '/api/v1/tasks/' + task['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "goal['title'] == 'Закрыть семестр'",
+      "authorized.get('/api/v1/goals').json() == [goal]",
+      "response.status_code == 201",
+      "task['goalId'] == goal['id']",
+      "renamed.status_code == 200",
+      "authorized.get('/api/v1/goals').json() == [renamed.json()]",
+      "authorized.delete('/api/v1/goals/' + goal['id']).status_code == 204",
+      "authorized.get('/api/v1/goals').json() == []",
+      "remaining == {**task, 'goalId': None}"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-GOAL-02",
+    "title": "Задачу можно связать перенести и убрать из цели",
+    "uml": [
+      "SD-05"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_03_goals_and_task_links.py",
+    "function": "test_tc_goal_02_link_unlink_move_and_omitted_patch_preserves_goal",
+    "old_module": "backend/auth_tests/test_goals.py",
+    "old_function": "test_link_unlink_move_and_omitted_patch_preserves_goal",
+    "fixture_names": [
+      "authorized"
+    ],
+    "steps": [
+      "POST /api/v1/goals",
+      "POST '/api/v1/tasks'",
+      "PATCH path",
+      "GET path",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.patch(path, json={'goalId': first['id']}).json()['goalId'] == first['id']",
+      "authorized.patch(path, json={'title': 'Новый шаг'}).json()['goalId'] == first['id']",
+      "authorized.patch(path, json={'goalId': second['id']}).json()['goalId'] == second['id']",
+      "authorized.patch(path, json={'goalId': None}).json()['goalId'] is None",
+      "authorized.get(path).json()['goalId'] is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-GOAL-03",
+    "title": "Чужую цель и задачу нельзя читать изменять или связывать",
+    "uml": [
+      "SD-05",
+      "SD-11"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_03_goals_and_task_links.py",
+    "function": "test_tc_goal_03_foreign_goal_and_foreign_task_are_inaccessible",
+    "old_module": "backend/auth_tests/test_goals.py",
+    "old_function": "test_foreign_goal_and_foreign_task_are_inaccessible",
+    "fixture_names": [
+      "authorized",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/goals",
+      "POST '/api/v1/tasks'",
+      "POST /api/v1/auth/register",
+      "GET '/api/v1/goals'",
+      "PATCH '/api/v1/goals/' + goal['id']",
+      "DELETE '/api/v1/goals/' + goal['id']",
+      "PATCH '/api/v1/tasks/' + own_task['id']",
+      "PATCH '/api/v1/tasks/' + task['id']",
+      "GET '/api/v1/tasks/' + own_task['id']",
+      "GET '/api/v1/tasks/' + task['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.get('/api/v1/tasks/' + task['id']).json()['goalId'] == goal['id']",
+      "other.get('/api/v1/goals').json() == []",
+      "other.patch('/api/v1/goals/' + goal['id'], json={'title': 'Чужое изменение'}).status_code == 404",
+      "other.delete('/api/v1/goals/' + goal['id']).status_code == 404",
+      "other.post('/api/v1/tasks', json={'title': 'Чужая связь', 'goalId': goal['id']}).status_code == 404",
+      "other.patch('/api/v1/tasks/' + own_task['id'], json={'goalId': goal['id']}).status_code == 404",
+      "other.patch('/api/v1/tasks/' + task['id'], json={'goalId': own_goal['id']}).status_code == 404",
+      "other.get('/api/v1/tasks/' + own_task['id']).json()['goalId'] is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-GOAL-04",
+    "title": "Пустое слишком длинное и null-название цели отклоняются",
+    "uml": [
+      "SD-05"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_03_goals_and_task_links.py",
+    "function": "test_tc_goal_04_invalid_goal_titles",
+    "old_module": "backend/auth_tests/test_goals.py",
+    "old_function": "test_invalid_goal_titles",
+    "fixture_names": [
+      "authorized",
+      "title"
+    ],
+    "steps": [
+      "POST '/api/v1/goals'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.post('/api/v1/goals', json={'title': title}).status_code == 422"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('title', ['', '   ', 'x' * 201, None])"
+    ]
+  },
+  {
+    "id": "TC-GOAL-05",
+    "title": "Неизвестный или некорректный goalId не изменяет задачу",
+    "uml": [
+      "SD-05"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_03_goals_and_task_links.py",
+    "function": "test_tc_goal_05_unknown_goal_and_invalid_id_do_not_change_task",
+    "old_module": "backend/auth_tests/test_goals.py",
+    "old_function": "test_unknown_goal_and_invalid_id_do_not_change_task",
+    "fixture_names": [
+      "authorized"
+    ],
+    "steps": [
+      "POST '/api/v1/tasks'",
+      "PATCH path",
+      "GET path",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.patch(path, json={'goalId': str(uuid4())}).status_code == 404",
+      "authorized.patch(path, json={'goalId': 'not-a-uuid'}).status_code == 422",
+      "authorized.get(path).json() == task"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-GOAL-06",
+    "title": "Операции с целями требуют входа",
+    "uml": [
+      "SD-05",
+      "SD-11"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_03_goals_and_task_links.py",
+    "function": "test_tc_goal_06_goal_routes_require_login",
+    "old_module": "backend/auth_tests/test_goals.py",
+    "old_function": "test_goal_routes_require_login",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "GET '/api/v1/goals'",
+      "POST '/api/v1/goals'",
+      "PATCH path",
+      "DELETE path",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/api/v1/goals').status_code == 401",
+      "client.post('/api/v1/goals', json={'title': 'Цель'}).status_code == 401",
+      "client.patch(path, json={'title': 'Новое название'}).status_code == 401",
+      "client.delete(path).status_code == 401"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-GOAL-07",
+    "title": "Цели и связи задач переживают перезапуск приложения",
+    "uml": [
+      "SD-05"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_03_goals_and_task_links.py",
+    "function": "test_tc_goal_07_goals_and_task_links_survive_app_restart",
+    "old_module": "backend/auth_tests/test_goals.py",
+    "old_function": "test_goals_and_task_links_survive_app_restart",
+    "fixture_names": [
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST /api/v1/goals",
+      "POST '/api/v1/tasks'",
+      "GET '/api/v1/goals'",
+      "GET '/api/v1/tasks/' + task['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "restarted.get('/api/v1/goals').json() == [goal]",
+      "restarted.get('/api/v1/tasks/' + task['id']).json() == task"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-GOAL-08",
+    "title": "Повторная инициализация SQLite сохраняет старые задачи",
+    "uml": [
+      "CL-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_03_goals_and_task_links.py",
+    "function": "test_tc_goal_08_migration_preserves_existing_task_and_is_repeatable",
+    "old_module": "backend/auth_tests/test_goals.py",
+    "old_function": "test_migration_preserves_existing_task_and_is_repeatable",
+    "fixture_names": [
+      "settings"
+    ],
+    "steps": [
+      "Подготовить данные в изолированной фикстуре.",
+      "Вызвать публичный интерфейс сервиса для условия: повторная инициализация sqlite сохраняет старые задачи.",
+      "Сверить результат и отсутствие недопустимых изменений.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "row == ('Старая задача', 'Заметки', None)",
+      "any((row[2] == 'goals' and row[3] == 'goal_id' and (row[6] == 'SET NULL') for row in db.execute('PRAGMA foreign_key_list(tasks)')))"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-TASK-01",
+    "title": "Задача создаётся редактируется завершается и открывается повторно",
+    "uml": [
+      "SD-02",
+      "SD-04",
+      "AD-02"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_02_personal_tasks.py",
+    "function": "test_tc_task_01_create_edit_list_and_completion",
+    "old_module": "backend/auth_tests/test_local_tasks.py",
+    "old_function": "test_create_edit_list_and_completion",
+    "fixture_names": [
+      "authorized"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "GET '/api/v1/dashboard'",
+      "GET '/api/v1/tasks'",
+      "PATCH '/api/v1/tasks/' + created['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "created['title'] == 'Лабораторная'",
+      "created['plannedDate'] == authorized.get('/api/v1/dashboard').json()['date']",
+      "authorized.get('/api/v1/tasks').json() == [created]",
+      "updated['description'] == 'Описание' and updated['status'] == 'IN_PROGRESS'",
+      "done['completedAt'] is not None",
+      "again['completedAt'] == done['completedAt']",
+      "reopened['completedAt'] is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-TASK-02",
+    "title": "Проверка владельца действует на каждую операцию с задачей",
+    "uml": [
+      "SD-02",
+      "SD-03",
+      "SD-04"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_02_personal_tasks.py",
+    "function": "test_tc_task_02_owner_is_enforced_on_every_operation",
+    "old_module": "backend/auth_tests/test_local_tasks.py",
+    "old_function": "test_owner_is_enforced_on_every_operation",
+    "fixture_names": [
+      "authorized",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "POST /api/v1/auth/register",
+      "GET '/api/v1/tasks'",
+      "GET '/api/v1/dashboard'",
+      "GET path",
+      "PATCH path",
+      "DELETE path",
+      "GET '/api/v1/tasks/' + created['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.get('/api/v1/tasks/' + created['id']).json()['title'] == created['title']",
+      "other.get('/api/v1/tasks').json() == []",
+      "other.get('/api/v1/dashboard').json()['today'] == []",
+      "other.get(path).status_code == 404",
+      "other.patch(path, json={'title': 'Чужое изменение'}).status_code == 404",
+      "other.delete(path).status_code == 404",
+      "task(other, userId=created['id']).status_code == 422"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-TASK-03",
+    "title": "Удалённая задача больше не доступна и повторно не удаляется",
+    "uml": [
+      "SD-03"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_02_personal_tasks.py",
+    "function": "test_tc_task_03_delete_is_permanent_and_scoped",
+    "old_module": "backend/auth_tests/test_local_tasks.py",
+    "old_function": "test_delete_is_permanent_and_scoped",
+    "fixture_names": [
+      "authorized"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "DELETE path",
+      "GET path",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.delete(path).status_code == 204",
+      "authorized.get(path).status_code == 404",
+      "authorized.delete(path).status_code == 404",
+      "authorized.get('/api/v1/tasks').json() == []"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-TASK-04",
+    "title": "Недопустимые поля задачи отклоняются без сохранения",
+    "uml": [
+      "SD-02"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_02_personal_tasks.py",
+    "function": "test_tc_task_04_invalid_data_never_persists",
+    "old_module": "backend/auth_tests/test_local_tasks.py",
+    "old_function": "test_invalid_data_never_persists",
+    "fixture_names": [
+      "authorized",
+      "fields"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "task(authorized, **fields).status_code == 422",
+      "authorized.get('/api/v1/tasks').json() == []"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('fields', [{'title': '  '}, {'title': None}, {'title': 'x' * 201}, {'description': None}, {'description': 'x' * 10001}, {'priority': 'HIGHEST'}, {'status': 'unknown'}, {'deadline': '2026-12-01T10:00:00'}, {'plannedDate': 'tomorrow'}, {'category': '  '}])"
+    ]
+  },
+  {
+    "id": "TC-TASK-05",
+    "title": "PATCH не позволяет очистить обязательные поля задачи",
+    "uml": [
+      "SD-04"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_02_personal_tasks.py",
+    "function": "test_tc_task_05_null_required_patch_fields_rejected",
+    "old_module": "backend/auth_tests/test_local_tasks.py",
+    "old_function": "test_null_required_patch_fields_rejected",
+    "fixture_names": [
+      "authorized",
+      "field"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "PATCH path",
+      "GET path",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "authorized.patch(path, json={field: None}).status_code == 422",
+      "authorized.get(path).json()['title'] == created['title']"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('field', ['title', 'description', 'priority', 'status'])"
+    ]
+  },
+  {
+    "id": "TC-TASK-06",
+    "title": "Необязательные поля очищаются а дедлайн нормализуется по времени",
+    "uml": [
+      "SD-02"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_02_personal_tasks.py",
+    "function": "test_tc_task_06_clear_optional_fields_and_timezone_normalization",
+    "old_module": "backend/auth_tests/test_local_tasks.py",
+    "old_function": "test_clear_optional_fields_and_timezone_normalization",
+    "fixture_names": [
+      "authorized"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "PATCH '/api/v1/tasks/' + created['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "datetime.fromisoformat(created['deadline']) == datetime(2030, 1, 1, 9, tzinfo=timezone.utc)",
+      "changed['deadline'] is changed['plannedDate'] is changed['category'] is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-TASK-07",
+    "title": "Главная верно разделяет сегодняшние просроченные и ближайшие задачи",
+    "uml": [
+      "SD-09"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_02_personal_tasks.py",
+    "function": "test_tc_task_07_dashboard_real_dates_overdue_and_upcoming",
+    "old_module": "backend/auth_tests/test_local_tasks.py",
+    "old_function": "test_dashboard_real_dates_overdue_and_upcoming",
+    "fixture_names": [
+      "authorized"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "GET '/api/v1/dashboard'",
+      "PATCH '/api/v1/tasks/' + old['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "[t['id'] for t in summary['overdue']] == [old['id']]",
+      "[t['id'] for t in summary['upcoming']] == [soon['id']]",
+      "len(summary['today']) == 2 and summary['completedCount'] == 1",
+      "authorized.get('/api/v1/dashboard').json()['overdue'] == []"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-TASK-08",
+    "title": "Личная задача сохраняется после перезапуска",
+    "uml": [
+      "SD-02"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_02_personal_tasks.py",
+    "function": "test_tc_task_08_persistence_after_restart",
+    "old_module": "backend/auth_tests/test_local_tasks.py",
+    "old_function": "test_persistence_after_restart",
+    "fixture_names": [
+      "authorized",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "GET '/api/v1/tasks/' + created['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "restarted.get('/api/v1/tasks/' + created['id']).json() == created"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-TASK-09",
+    "title": "Все маршруты задач требуют входа",
+    "uml": [
+      "SD-02",
+      "SD-03",
+      "SD-04",
+      "SD-09"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_02_personal_tasks.py",
+    "function": "test_tc_task_09_all_task_routes_require_login",
+    "old_module": "backend/auth_tests/test_local_tasks.py",
+    "old_function": "test_all_task_routes_require_login",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "GET '/api/v1/tasks'",
+      "GET '/api/v1/dashboard'",
+      "GET path",
+      "POST '/api/v1/tasks'",
+      "PATCH path",
+      "DELETE path",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/api/v1/tasks').status_code == 401",
+      "client.get('/api/v1/dashboard').status_code == 401",
+      "client.get(path).status_code == 401",
+      "client.post('/api/v1/tasks', json={'title': 'Без входа'}).status_code == 401",
+      "client.patch(path, json={'title': 'Без входа'}).status_code == 401",
+      "client.delete(path).status_code == 401"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-TASK-10",
+    "title": "Шесть статусов HIGH-задачи сохраняются без потери остальных полей",
+    "uml": [
+      "SD-04"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_02_personal_tasks.py",
+    "function": "test_tc_task_10_kanban_moves_preserve_task_details_and_survive_reload",
+    "old_module": "backend/auth_tests/test_local_tasks.py",
+    "old_function": "test_kanban_moves_preserve_task_details_and_survive_reload",
+    "fixture_names": [
+      "authorized"
+    ],
+    "steps": [
+      "POST /api/v1/tasks",
+      "PATCH path",
+      "GET path",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 200",
+      "reloaded['status'] == status",
+      "(reloaded['completedAt'] is not None) == (status == 'DONE')",
+      "reloaded[field] == created[field]"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-ORI-01",
+    "title": "Подключение ОРИОКС сохраняет снимок скрывает секреты и не создаёт задачи",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_01_connection_snapshot_secrets_and_no_task_creation",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_connection_snapshot_secrets_and_no_task_creation",
+    "fixture_names": [
+      "integration",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/orioks/connection",
+      "GET '/api/v1/tasks'",
+      "GET '/api/v1/me'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 200",
+      "body['connected'] and body['snapshot']['student']['group'] == 'ПИН-31'",
+      "TOKEN not in response.text and PASSWORD not in response.text",
+      "'record_book_id' not in response.text",
+      "[e['current_grade'] for e in events] == [None, 0, -1]",
+      "'deadline' not in events[0]",
+      "client.get('/api/v1/tasks').json() == []",
+      "client.get('/api/v1/me').json()['studyGroup'] == 'ПИН-31'",
+      "TOKEN.encode() not in row[0] and PASSWORD.encode() not in row[0]",
+      "TOKEN not in row[1] and PASSWORD not in row[1]",
+      "client.app.state.orioks.decrypt(user_id, row[0]) == TOKEN"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-ORI-02",
+    "title": "Обновление ОРИОКС и перезапуск не выпускают новый внешний токен",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_02_refresh_and_restart_do_not_issue_another_token",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_refresh_and_restart_do_not_issue_another_token",
+    "fixture_names": [
+      "integration",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/orioks/connection",
+      "POST '/api/v1/orioks/sync'",
+      "GET '/api/v1/orioks/connection'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "connect(client).status_code == 409",
+      "client.post('/api/v1/orioks/sync', json={}).status_code == 200",
+      "sum((path == '/auth' for path, _ in upstream.calls)) == 1",
+      "restarted.get('/api/v1/orioks/connection').json()['snapshot']",
+      "restarted.post('/api/v1/orioks/sync', json={}).status_code == 200"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-ORI-03",
+    "title": "Ключ ОРИОКС сохраняется при ошибке первой загрузки снимка",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_03_connect_saves_token_even_if_initial_snapshot_fails",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_connect_saves_token_even_if_initial_snapshot_fails",
+    "fixture_names": [
+      "integration"
+    ],
+    "steps": [
+      "POST /api/v1/orioks/connection",
+      "GET '/api/v1/orioks/connection'",
+      "POST '/api/v1/orioks/sync'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "connect(client).status_code == 503",
+      "status['connected'] and status['snapshot'] is None",
+      "client.post('/api/v1/orioks/sync', json={}).status_code == 200",
+      "sum((path == '/auth' for path, _ in upstream.calls)) == 1"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-ORI-04",
+    "title": "Ошибка обновления не уничтожает последний снимок ОРИОКС",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_04_failed_sync_keeps_previous_snapshot",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_failed_sync_keeps_previous_snapshot",
+    "fixture_names": [
+      "integration",
+      "mode"
+    ],
+    "steps": [
+      "POST /api/v1/orioks/connection",
+      "POST '/api/v1/orioks/sync'",
+      "GET '/api/v1/orioks/connection'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code in (400, 502, 503)",
+      "status['snapshot'] == previous and status['lastError']",
+      "status['needsReconnect'] == (mode == 'revoked')"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('mode', ['fail_events', 'malformed', 'revoked'])"
+    ]
+  },
+  {
+    "id": "TC-ORI-05",
+    "title": "Другой пользователь не видит и не отключает чужой ОРИОКС",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_05_other_users_cannot_see_or_disconnect_connection",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_other_users_cannot_see_or_disconnect_connection",
+    "fixture_names": [
+      "integration",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/orioks/connection",
+      "POST /api/v1/auth/register",
+      "GET '/api/v1/orioks/connection'",
+      "POST '/api/v1/orioks/sync'",
+      "DELETE '/api/v1/orioks/connection'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/api/v1/orioks/connection').json()['connected']",
+      "other.get('/api/v1/orioks/connection').json()['connected'] is False",
+      "other.post('/api/v1/orioks/sync', json={}).status_code == 409",
+      "other.delete('/api/v1/orioks/connection').status_code == 204"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-ORI-06",
+    "title": "Отключение отзывает только ключ текущего подключения",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_06_disconnect_revokes_only_current_integration_key",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_disconnect_revokes_only_current_integration_key",
+    "fixture_names": [
+      "integration"
+    ],
+    "steps": [
+      "POST /api/v1/orioks/connection",
+      "POST '/api/v1/tasks'",
+      "DELETE '/api/v1/orioks/connection'",
+      "GET '/api/v1/orioks/connection'",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.delete('/api/v1/orioks/connection').status_code == 204",
+      "client.get('/api/v1/orioks/connection').json()['connected'] is False",
+      "len(client.get('/api/v1/tasks').json()) == 1",
+      "len(revoked) == 1 and revoked[0][0] == '/student/tokens/' + TOKEN"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-ORI-07",
+    "title": "Занятая операция запрещает одновременный выпуск ключей",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_07_active_operation_prevents_concurrent_token_creation",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_active_operation_prevents_concurrent_token_creation",
+    "fixture_names": [
+      "integration"
+    ],
+    "steps": [
+      "POST /api/v1/orioks/connection",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "upstream.calls == []",
+      "connect(client).status_code == 409"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-ORI-08",
+    "title": "Ошибки входа ОРИОКС и ограничение попыток обрабатываются явно",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_08_auth_failure_and_rate_limit",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_auth_failure_and_rate_limit",
+    "fixture_names": [
+      "integration"
+    ],
+    "steps": [
+      "POST /api/v1/orioks/connection",
+      "GET '/api/v1/orioks/connection'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "connect(client).status_code == 429",
+      "client.get('/api/v1/orioks/connection').json()['connected'] is False",
+      "response.status_code == 400",
+      "PASSWORD not in response.text"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-ORI-09",
+    "title": "Шифрованный ключ нельзя расшифровать для другого пользователя",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_09_encryption_is_bound_to_local_user",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_encryption_is_bound_to_local_user",
+    "fixture_names": [
+      "integration"
+    ],
+    "steps": [
+      "POST /api/v1/orioks/connection",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [],
+    "parameters": []
+  },
+  {
+    "id": "TC-ORI-10",
+    "title": "Все маршруты подключения ОРИОКС требуют входа",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_10_all_routes_require_authentication",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_all_routes_require_authentication",
+    "fixture_names": [
+      "settings"
+    ],
+    "steps": [
+      "GET '/api/v1/orioks/connection'",
+      "POST '/api/v1/orioks/connection'",
+      "POST '/api/v1/orioks/sync'",
+      "DELETE '/api/v1/orioks/connection'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/api/v1/orioks/connection').status_code == 401",
+      "client.post('/api/v1/orioks/connection', json={'login': 'test', 'password': PASSWORD}).status_code == 401",
+      "client.post('/api/v1/orioks/sync', json={}).status_code == 401",
+      "client.delete('/api/v1/orioks/connection').status_code == 401"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-ORI-11",
+    "title": "Клиент ОРИОКС использует фиксированный адрес и запрещает перенаправления",
+    "uml": [
+      "SD-13"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_08_orioks_connection.py",
+    "function": "test_tc_ori_11_fixed_origin_headers_and_redirect_rejection",
+    "old_module": "backend/auth_tests/test_orioks.py",
+    "old_function": "test_fixed_origin_headers_and_redirect_rejection",
+    "fixture_names": [],
+    "steps": [
+      "GET '/auth'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/auth', credentials=('test', PASSWORD))['token'] == TOKEN",
+      "request.full_url == 'https://orioks.miet.ru/api/v1/auth'",
+      "request.headers['Accept'] == 'application/json'",
+      "request.headers['Authorization'].startswith('Basic ')",
+      "NoRedirect().redirect_request(None, None, 302, '', {}, 'http://other.example') is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-01",
+    "title": "Две пары образуют лабораторный блок со сроком на следующем занятии",
+    "uml": [
+      "SD-10",
+      "SD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_01_real_flat_schedule_two_pairs_one_lab_next_session_deadline",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_real_flat_schedule_two_pairs_one_lab_next_session_deadline",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST /api/v1/orioks/planning/apply",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "item['plannedDate'] == '2026-09-16'",
+      "datetime.fromisoformat(item['plannedDueAt']) == datetime(2026, 9, 16, 12, 10, tzinfo=MOSCOW)",
+      "datetime.fromisoformat(item['deadline']) == datetime(2026, 9, 30, 12, 10, tzinfo=MOSCOW)",
+      "item['deadlineSource'] == 'SCHEDULE_RULE'",
+      "result.status_code == 200 and result.json()['createdCount'] == 1",
+      "task['source'] == 'ORIOKS' and task['category'] == 'Учёба'",
+      "task['orioks']['plannedDueAt'] == item['plannedDueAt']",
+      "datetime.fromisoformat(task['deadline']) == datetime.fromisoformat(item['deadline'])"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-02",
+    "title": "Повторный импорт не создаёт дубли и не затирает ручные правки",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_02_reimport_never_duplicates_or_overwrites_personal_edits",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_reimport_never_duplicates_or_overwrites_personal_edits",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST /api/v1/orioks/planning/apply",
+      "PATCH '/api/v1/tasks/' + task_id",
+      "POST '/api/v1/orioks/planning/preview'",
+      "GET '/api/v1/tasks/' + task_id",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "second['createdCount'] == 0 and second['skippedCount'] == 1",
+      "fresh['items'][0]['existingTaskId'] == task_id",
+      "task['title'] == 'Моё название' and task['description'] == 'Мои заметки' and (task['status'] == 'DONE')"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-03",
+    "title": "Отменённое занятие сдвигает срок на следующее фактическое",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_03_excluded_session_moves_deadline_to_next_actual_session",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_excluded_session_moves_deadline_to_next_actual_session",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "datetime.fromisoformat(item['deadline']).date() == date(2026, 10, 14)"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-04",
+    "title": "Ручное расписание поддерживает нулевую отсрочку",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_04_manual_schedule_and_zero_grace",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_manual_schedule_and_zero_grace",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "item['deadlineSource'] == 'MANUAL_RULE'",
+      "item['deadline'] == item['plannedDueAt']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-05",
+    "title": "При отсутствии следующего занятия срок не выдумывается",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_05_missing_next_session_does_not_invent_date",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_missing_next_session_does_not_invent_date",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "PUT '/api/v1/orioks/planning'",
+      "POST '/api/v1/orioks/planning/preview'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "item['plannedDate'] == '2026-09-16' and item['deadline'] is None and item['reason']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-06",
+    "title": "Неоднозначный блок и одна пара не дают выдуманного срока",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_06_ambiguous_block_and_single_pair_not_guessed",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_ambiguous_block_and_single_pair_not_guessed",
+    "fixture_names": [],
+    "steps": [
+      "Подготовить данные в изолированной фикстуре.",
+      "Вызвать публичный интерфейс сервиса для условия: неоднозначный блок и одна пара не дают выдуманного срока.",
+      "Сверить результат и отсутствие недопустимых изменений.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "OrioksPlanner.blocks(settings, rule, schedule) == []",
+      "len([block for block in blocks if block[0] == date(2026, 9, 16)]) == 2"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-07",
+    "title": "Изменение правил или снимка делает предпросмотр неприменимым",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_07_changed_rules_or_snapshot_invalidates_preview",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_changed_rules_or_snapshot_invalidates_preview",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "PUT '/api/v1/orioks/planning'",
+      "POST /api/v1/orioks/planning/apply",
+      "POST '/api/v1/orioks/planning/preview'",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "apply(client, preview).status_code == 409",
+      "apply(client, preview).status_code == 409",
+      "client.get('/api/v1/tasks').json() == []"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-08",
+    "title": "Ошибка внутри импорта откатывает всю пачку задач",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_08_partial_batch_rolls_back_all_tasks",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_partial_batch_rolls_back_all_tasks",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST /api/v1/orioks/planning/apply",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 422",
+      "client.get('/api/v1/tasks').json() == []"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-09",
+    "title": "Ручной дедлайн получает метку и сохраняет происхождение",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_09_manual_deadline_is_labelled_and_edit_preserves_provenance",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_manual_deadline_is_labelled_and_edit_preserves_provenance",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST /api/v1/orioks/planning/apply",
+      "GET '/api/v1/tasks/' + task_id",
+      "PATCH '/api/v1/tasks/' + task_id",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "task['orioks']['deadlineSource'] == 'MANUAL'",
+      "datetime.fromisoformat(task['deadline']).astimezone(MOSCOW).hour == 23",
+      "datetime.fromisoformat(changed['orioks']['noPenaltyUntil']) == datetime.fromisoformat(changed['deadline'])"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-10",
+    "title": "Чужой предпросмотр и неизвестное мероприятие отклоняются",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_10_owner_scope_and_unknown_selected_event",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_owner_scope_and_unknown_selected_event",
+    "fixture_names": [
+      "planning",
+      "settings"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST /api/v1/auth/register",
+      "GET '/api/v1/orioks/planning'",
+      "POST /api/v1/orioks/planning/apply",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "apply(client, preview, keys=['not-a-real-key']).status_code == 422",
+      "client.get('/api/v1/tasks').json() == []",
+      "other.get('/api/v1/orioks/planning').json()['settings'] is None",
+      "apply(other, preview).status_code == 409"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-11",
+    "title": "Названия предметов сопоставляются и поддерживается старый формат расписания",
+    "uml": [
+      "SD-10",
+      "SD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_11_schedule_name_mapping_and_legacy_format",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_schedule_name_mapping_and_legacy_format",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "item['deadline'] and item['deadlineSource'] == 'SCHEDULE_RULE'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-12",
+    "title": "Мероприятия с повторяющимися обозначениями не импортируются",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_12_duplicate_aliases_are_not_importable",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_duplicate_aliases_are_not_importable",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST '/api/v1/orioks/planning/preview'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "preview['items'][0]['eventKey'] is None and preview['items'][1]['eventKey'] is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-13",
+    "title": "Стадия учебной задачи учитывает плановую сдачу и срок без снижения",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_13_task_stage_uses_both_deadlines",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_task_stage_uses_both_deadlines",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST /api/v1/orioks/planning/apply",
+      "GET '/api/v1/tasks/' + task_id",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/api/v1/tasks/' + task_id).json()['orioks']['stage'] == 'GRACE'",
+      "task['orioks']['stage'] == 'PENALTY' and task['isOverdue']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-14",
+    "title": "Маршруты планирования ОРИОКС требуют входа",
+    "uml": [
+      "SD-10",
+      "SD-06"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_14_all_planning_routes_require_login",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_all_planning_routes_require_login",
+    "fixture_names": [
+      "settings"
+    ],
+    "steps": [
+      "GET '/api/v1/orioks/planning'",
+      "POST '/api/v1/orioks/planning/preview'",
+      "POST '/api/v1/orioks/planning/schedule'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/api/v1/orioks/planning').status_code == 401",
+      "client.post('/api/v1/orioks/planning/preview', json={}).status_code == 401",
+      "client.post('/api/v1/orioks/planning/schedule', json={}).status_code == 401"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-15",
+    "title": "При отсутствии расписания даётся ошибка а загрузка восстанавливает расчёт",
+    "uml": [
+      "SD-10",
+      "SD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_15_missing_schedule_is_actionable_and_loading_it_restores_dates",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_missing_schedule_is_actionable_and_loading_it_restores_dates",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "PUT '/api/v1/orioks/planning'",
+      "POST '/api/v1/orioks/planning/preview'",
+      "POST '/api/v1/orioks/planning/schedule'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 200",
+      "response.json()['schedule'] is None",
+      "response.status_code == 409",
+      "response.json()['error']['code'] == 'ORIOKS_SCHEDULE_REQUIRED'",
+      "client.post('/api/v1/orioks/planning/schedule', json={}).status_code == 200",
+      "response.status_code == 200",
+      "response.json()['items'][0]['plannedDate'] == '2026-09-16'",
+      "response.json()['items'][0]['deadline']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-16",
+    "title": "Разные начала семестра дают явную ошибку расчёта",
+    "uml": [
+      "SD-10",
+      "SD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_16_semester_mismatch_is_not_reported_as_successful_empty_dates",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_semester_mismatch_is_not_reported_as_successful_empty_dates",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "PUT '/api/v1/orioks/planning'",
+      "POST '/api/v1/orioks/planning/preview'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 200",
+      "response.status_code == 409",
+      "response.json()['error']['code'] == 'ORIOKS_SEMESTER_MISMATCH'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-17",
+    "title": "Ручные правила работают без загруженного расписания",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_17_manual_rules_calculate_without_downloaded_schedule",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_manual_rules_calculate_without_downloaded_schedule",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "PUT '/api/v1/orioks/planning'",
+      "POST '/api/v1/orioks/planning/preview'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 200",
+      "response.json()['schedule'] is None",
+      "response.status_code == 200",
+      "item['plannedDate'] == '2026-09-16'",
+      "datetime.fromisoformat(item['deadline']).date() == date(2026, 9, 30)"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-18",
+    "title": "Обозначение числа пар в кеше учитывается без поломки предпросмотра",
+    "uml": [
+      "SD-10",
+      "SD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_18_cached_pair_count_annotation_matches_and_preview_still_applies",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_cached_pair_count_annotation_matches_and_preview_still_applies",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "GET '/api/v1/orioks/planning'",
+      "POST '/api/v1/orioks/planning/preview'",
+      "POST /api/v1/orioks/planning/apply",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.get('/api/v1/orioks/planning').json()['schedule']['matchedSubjectIds'] == [42]",
+      "preview['items'][0]['plannedDate'] == '2026-09-16'",
+      "preview['items'][0]['deadline']",
+      "apply(client, preview).json()['createdCount'] == 1"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-19",
+    "title": "Неоднозначный предмет не сопоставляется догадкой",
+    "uml": [
+      "SD-10",
+      "SD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_19_pair_count_matching_never_guesses_ambiguous_subject",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_pair_count_matching_never_guesses_ambiguous_subject",
+    "fixture_names": [],
+    "steps": [
+      "Подготовить данные в изолированной фикстуре.",
+      "Вызвать публичный интерфейс сервиса для условия: неоднозначный предмет не сопоставляется догадкой.",
+      "Сверить результат и отсутствие недопустимых изменений.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "result['matchedSubjectIds'] == []",
+      "result['slots'][0]['disciplineId'] is None",
+      "schedule['slots'][0]['disciplineId'] is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-20",
+    "title": "Одна пара в кеше явно сообщает об отсутствии полного блока",
+    "uml": [
+      "SD-10",
+      "SD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_20_single_cached_pair_reports_missing_block_without_inventing_deadline",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_single_cached_pair_reports_missing_block_without_inventing_deadline",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST '/api/v1/orioks/planning/preview'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "item['plannedDate'] is None and item['deadline'] is None",
+      "'двух последовательных пар' in item['reason']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-21",
+    "title": "Одна строка с длительностью блока даёт корректный расчёт",
+    "uml": [
+      "SD-10",
+      "SD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_21_single_row_with_explicit_duration_restores_previous_calculation",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_single_row_with_explicit_duration_restores_previous_calculation",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST '/api/v1/orioks/planning/preview'",
+      "POST /api/v1/orioks/planning/apply",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "datetime.fromisoformat(item['plannedDueAt']) == datetime(2026, 9, 16, 16, 0, tzinfo=MOSCOW)",
+      "datetime.fromisoformat(item['deadline']) == datetime(2026, 9, 30, 16, 0, tzinfo=MOSCOW)",
+      "item['deadlineSource'] == 'SCHEDULE_RULE'",
+      "apply(client, preview).status_code == 200"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-22",
+    "title": "Неизвестное время конца занятия явно помечается оценкой",
+    "uml": [
+      "SD-10",
+      "SD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_22_unavailable_duration_end_is_explicitly_an_estimate",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_unavailable_duration_end_is_explicitly_an_estimate",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST '/api/v1/orioks/planning/preview'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "item['deadlineSource'] == 'SCHEDULE_DAY_ESTIMATE'",
+      "datetime.fromisoformat(item['deadline']).time().isoformat() == '23:59:59'",
+      "'оценка' in item['reason']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PLAN-23",
+    "title": "Опорная неделя выбирает следующую лабораторную а иные сроки помечаются оценками",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_09_orioks_planning.py",
+    "function": "test_tc_plan_23_reference_week_uses_next_lab_and_other_events_are_labelled_estimates",
+    "old_module": "backend/auth_tests/test_orioks_planner.py",
+    "old_function": "test_reference_week_uses_next_lab_and_other_events_are_labelled_estimates",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST '/api/v1/orioks/planning/preview'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "items[0]['plannedDate'] == '2026-09-16'",
+      "len(items) == 3",
+      "items[2]['deadlineSource'] == 'WEEK_ESTIMATE'",
+      "'Оценка' in items[2]['reason']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-01",
+    "title": "Сброс пароля отзывает сессии но сохраняет пользовательские задачи",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_01_reset_changes_password_revokes_sessions_preserves_user_data",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_reset_changes_password_revokes_sessions_preserves_user_data",
+    "fixture_names": [
+      "recovery",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST '/api/v1/tasks'",
+      "POST /api/v1/auth/password/request",
+      "POST /api/v1/auth/password/reset",
+      "GET '/api/v1/me'",
+      "POST '/api/v1/auth/refresh'",
+      "POST '/api/v1/auth/login'",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "result.status_code == 202",
+      "len(mailer.sent) == 1",
+      "len(code) == 6 and code.isdigit() and (code not in result.text)",
+      "reset(client, code).status_code == 204",
+      "client.get('/api/v1/me', headers=headers).status_code == 401",
+      "client.post('/api/v1/auth/refresh', json={}).status_code == 401",
+      "client.post('/api/v1/auth/login', json={'email': EMAIL, 'password': PASSWORD}).status_code == 401",
+      "login.status_code == 200",
+      "login.json()['user']['id'] == auth['user']['id']",
+      "client.get('/api/v1/tasks', headers=bearer(login.json()['accessToken'])).json()[0]['title'] == 'Сохранить мои задачи'",
+      "reset(client, code).status_code == 400"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-02",
+    "title": "Неизвестный email даёт тот же ответ без отправки письма",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_02_unknown_email_has_same_response_and_no_email",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_unknown_email_has_same_response_and_no_email",
+    "fixture_names": [
+      "recovery"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST /api/v1/auth/password/request",
+      "POST /api/v1/auth/password/reset",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "known.status_code == unknown.status_code == 202",
+      "known.json() == unknown.json()",
+      "len(mailer.sent) == 1",
+      "reset(client, '123456', email='missing@example.com').status_code == 400"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-03",
+    "title": "Коды восстановления хранятся только как HMAC",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_03_codes_not_plaintext_in_database",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_codes_not_plaintext_in_database",
+    "fixture_names": [
+      "recovery",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST /api/v1/auth/password/request",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "len(row[0]) == 64 and code not in row[0]",
+      "row[1:] == (0, 1)"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-04",
+    "title": "Истёкший код восстановления отклоняется",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_04_expired_code_rejected",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_expired_code_rejected",
+    "fixture_names": [
+      "recovery",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST /api/v1/auth/password/request",
+      "POST /api/v1/auth/password/reset",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "reset(client, mailer.sent[0][1]).status_code == 400"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-05",
+    "title": "Пять ошибок исчерпывают код но не блокируют обычный вход",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_05_five_wrong_attempts_consume_code_without_locking_login",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_five_wrong_attempts_consume_code_without_locking_login",
+    "fixture_names": [
+      "recovery"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST /api/v1/auth/password/request",
+      "POST /api/v1/auth/password/reset",
+      "POST '/api/v1/auth/login'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "reset(client, correct).status_code == 400",
+      "client.post('/api/v1/auth/login', json={'email': EMAIL, 'password': PASSWORD}).status_code == 200",
+      "reset(client, wrong).status_code == 400"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-06",
+    "title": "Повторная отправка заменяет старый код и учитывает лимиты",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_06_resend_invalidates_old_code_and_rate_limits",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_resend_invalidates_old_code_and_rate_limits",
+    "fixture_names": [
+      "recovery",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST /api/v1/auth/password/request",
+      "POST /api/v1/auth/password/reset",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "request(client).status_code == 429",
+      "len(mailer.sent) == 2",
+      "reset(client, mailer.sent[1][1]).status_code == 204",
+      "request(client).status_code == 202",
+      "request(client).status_code == 429",
+      "db.execute('SELECT id FROM password_resets').fetchone()[0] != old_id",
+      "reset(client, mailer.sent[0][1]).status_code == 400"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-07",
+    "title": "Код восстановления нельзя применить к другому email",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_07_email_bound_to_user",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_email_bound_to_user",
+    "fixture_names": [
+      "recovery"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST /api/v1/auth/password/request",
+      "POST /api/v1/auth/password/reset",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "reset(client, mailer.sent[0][1], email='other@example.com').status_code == 400",
+      "reset(client, mailer.sent[0][1]).status_code == 204"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-08",
+    "title": "Ошибка доставки скрывает подробности и не активирует код",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_08_delivery_failure_is_not_exposed_and_code_not_active",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_delivery_failure_is_not_exposed_and_code_not_active",
+    "fixture_names": [
+      "recovery",
+      "caplog"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST /api/v1/auth/password/request",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "result.status_code == 202",
+      "row['delivered'] == 0 and row['used_at'] is not None",
+      "EMAIL not in caplog.text and 'Test SMTP' not in caplog.text"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-09",
+    "title": "Без SMTP восстановление возвращает понятную ошибку",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_09_no_mail_configuration_returns_clear_error",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_no_mail_configuration_returns_clear_error",
+    "fixture_names": [
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/password/request",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "request(client).status_code == 503",
+      "request(client, 'missing@example.com').status_code == 503"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-10",
+    "title": "Код восстановления пригоден после перезапуска сервера",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_10_reset_code_survives_restart",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_reset_code_survives_restart",
+    "fixture_names": [
+      "recovery",
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST /api/v1/auth/password/request",
+      "POST /api/v1/auth/password/reset",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "reset(restarted, mailer.sent[0][1]).status_code == 204"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-11",
+    "title": "Одноразовый код нельзя одновременно применить дважды",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_11_concurrent_code_use_only_once",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_concurrent_code_use_only_once",
+    "fixture_names": [
+      "recovery"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "POST /api/v1/auth/password/request",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "sorted(pool.map(consume, range(2))) == [204, 400]"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-RESET-12",
+    "title": "Неверный формат кода и короткий новый пароль отклоняются",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_12_invalid_reset_fields",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_invalid_reset_fields",
+    "fixture_names": [
+      "recovery",
+      "body"
+    ],
+    "steps": [
+      "POST '/api/v1/auth/password/reset'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "result.status_code == 422",
+      "body['newPassword'] not in result.text"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('body', [{'email': EMAIL, 'code': '12345', 'newPassword': NEW_PASSWORD}, {'email': EMAIL, 'code': '１２３４５６', 'newPassword': NEW_PASSWORD}, {'email': EMAIL, 'code': '123456', 'newPassword': 'short'}])"
+    ]
+  },
+  {
+    "id": "TC-RESET-13",
+    "title": "SMTP устанавливает TLS до передачи учётных данных",
+    "uml": [
+      "SD-08",
+      "AD-06"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_07_password_recovery.py",
+    "function": "test_tc_reset_13_smtp_requires_tls_before_credentials",
+    "old_module": "backend/auth_tests/test_password_reset.py",
+    "old_function": "test_smtp_requires_tls_before_credentials",
+    "fixture_names": [
+      "settings",
+      "monkeypatch"
+    ],
+    "steps": [
+      "Подготовить данные в изолированной фикстуре.",
+      "Вызвать публичный интерфейс сервиса для условия: smtp устанавливает tls до передачи учётных данных.",
+      "Сверить результат и отсутствие недопустимых изменений.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "events.index('tls') < events.index('login') < events.index('send')",
+      "kwargs['context'].check_hostname",
+      "message['To'] == EMAIL",
+      "'123456' in message.get_content()"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PROFILE-01",
+    "title": "Профиль сохраняет разрешённые изменения и отклоняет email в PATCH",
+    "uml": [
+      "UC-01"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_06_profile_and_feedback.py",
+    "function": "test_tc_profile_01_profile_patch_persists_and_rejects_service_fields",
+    "old_module": "backend/auth_tests/test_profile_feedback.py",
+    "old_function": "test_profile_patch_persists_and_rejects_service_fields",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "PATCH '/api/v1/me'",
+      "GET '/api/v1/me'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 200",
+      "response.json()['firstName'] == 'Пётр'",
+      "response.json()['studyGroup'] is None",
+      "client.get('/api/v1/me', headers=headers).json() == response.json()",
+      "client.patch('/api/v1/me', headers=headers, json={'email': 'other@example.com'}).status_code == 422"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PROFILE-02",
+    "title": "Обращение требует входа проверяет поля и ограничивает частоту",
+    "uml": [
+      "SD-15"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_06_profile_and_feedback.py",
+    "function": "test_tc_profile_02_feedback_is_authenticated_validated_and_stored",
+    "old_module": "backend/auth_tests/test_profile_feedback.py",
+    "old_function": "test_feedback_is_authenticated_validated_and_stored",
+    "fixture_names": [
+      "client"
+    ],
+    "steps": [
+      "POST '/api/v1/feedback'",
+      "POST /api/v1/auth/register",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "client.post('/api/v1/feedback', json={'subject': 'Тема обращения', 'message': 'Достаточно подробное описание проблемы.'}).status_code == 401",
+      "client.post('/api/v1/feedback', headers=headers, json={'subject': 'x', 'message': 'short'}).status_code == 422",
+      "response.status_code == 201 and response.json()['id']",
+      "client.post('/api/v1/feedback', headers=headers, json={'subject': 'Ещё одна тема', 'message': 'Повторное обращение в короткий промежуток времени.'}).status_code == 429"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGM-01",
+    "title": "Миграция PostgreSQL создаёт полный состав таблиц",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_01_postgresql_migrations.py",
+    "function": "test_tc_pgm_01_upgrade_creates_all_tables",
+    "old_module": "backend/tests/test_migrations.py",
+    "old_function": "test_upgrade_creates_all_tables",
+    "fixture_names": [
+      "engine"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "set(inspect(engine).get_table_names(schema='planner')) == ALL_TABLES"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGM-02",
+    "title": "Миграция PostgreSQL записывает номер ревизии",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_01_postgresql_migrations.py",
+    "function": "test_tc_pgm_02_upgrade_records_revision",
+    "old_module": "backend/tests/test_migrations.py",
+    "old_function": "test_upgrade_records_revision",
+    "fixture_names": [
+      "engine"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "connection.scalar(text('SELECT version_num FROM alembic_version')) == '0001'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGM-03",
+    "title": "ORM соответствует схеме PostgreSQL без лишних изменений",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_01_postgresql_migrations.py",
+    "function": "test_tc_pgm_03_models_match_database",
+    "old_module": "backend/tests/test_migrations.py",
+    "old_function": "test_models_match_database",
+    "fixture_names": [
+      "engine"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "compare_metadata(context, Base.metadata) == []"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGM-04",
+    "title": "Откат и повторная установка PostgreSQL воспроизводимы",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_01_postgresql_migrations.py",
+    "function": "test_tc_pgm_04_downgrade_and_upgrade_again",
+    "old_module": "backend/tests/test_migrations.py",
+    "old_function": "test_downgrade_and_upgrade_again",
+    "fixture_names": [
+      "engine"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "set(inspect(engine).get_table_names(schema='planner')) == ALL_TABLES",
+      "schemas == []"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-01",
+    "title": "Репозиторий PostgreSQL заполняет значения задачи по умолчанию",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_01_create_fills_defaults",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_create_fills_defaults",
+    "fixture_names": [
+      "tasks",
+      "user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "task.user_id == user_id",
+      "task.status is TaskStatus.BACKLOG",
+      "task.priority is TaskPriority.MEDIUM",
+      "task.source is TaskSource.MANUAL",
+      "task.description == ''",
+      "task.completed_at is None",
+      "task.created_at.tzinfo is not None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-02",
+    "title": "Репозиторий не выдаёт чужую задачу",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_02_get_other_users_task_is_not_found",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_get_other_users_task_is_not_found",
+    "fixture_names": [
+      "tasks",
+      "user_id",
+      "other_user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "tasks.get(user_id, task.id).id == task.id"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-03",
+    "title": "Репозиторий возвращает только задачи владельца",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_03_list_returns_only_own_tasks",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_list_returns_only_own_tasks",
+    "fixture_names": [
+      "tasks",
+      "user_id",
+      "other_user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "[t.title for t in tasks.list(user_id)] == ['Моя']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-04",
+    "title": "Репозиторий фильтрует задачи по заданным полям",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_04_list_filters",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_list_filters",
+    "fixture_names": [
+      "tasks",
+      "goals",
+      "categories",
+      "user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "titles(goal_id=goal.id) == {'В цели'}",
+      "titles(category_id=category.id) == {'В категории'}",
+      "titles(priority=TaskPriority.HIGH) == {'В категории'}",
+      "titles(status=TaskStatus.DONE) == {'Сделана в срок'}",
+      "titles(overdue=True) == {'Просрочена'}",
+      "'Просрочена' not in titles(overdue=False)"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-05",
+    "title": "Репозиторий сортирует задачи цели по sort_order",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_05_list_orders_goal_tasks_by_sort_order",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_list_orders_goal_tasks_by_sort_order",
+    "fixture_names": [
+      "tasks",
+      "goals",
+      "user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "[t.title for t in tasks.list(user_id, TaskFilters(goal_id=goal.id))] == ['Первый', 'Второй']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-06",
+    "title": "Репозиторий частично обновляет и очищает необязательные поля",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_06_update_changes_only_given_fields_and_clears_with_none",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_update_changes_only_given_fields_and_clears_with_none",
+    "fixture_names": [
+      "tasks",
+      "goals",
+      "user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "updated.title == 'Новое'",
+      "updated.description == 'текст'",
+      "updated.goal_id is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-07",
+    "title": "Репозиторий возвращает значения обновлённые триггером",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_07_update_returns_trigger_values",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_update_returns_trigger_values",
+    "fixture_names": [
+      "tasks",
+      "user_id",
+      "session"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "updated.updated_at > before"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-08",
+    "title": "Триггер PostgreSQL управляет временем завершения",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_08_change_status_sets_and_clears_completed_at",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_change_status_sets_and_clears_completed_at",
+    "fixture_names": [
+      "tasks",
+      "user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "done.completed_at is not None",
+      "reopened.completed_at is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-09",
+    "title": "Репозиторий отклоняет обновление чужой задачи",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_09_update_other_users_task_is_not_found",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_update_other_users_task_is_not_found",
+    "fixture_names": [
+      "tasks",
+      "user_id",
+      "other_user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "tasks.get(user_id, task.id).title == 'Моя'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-10",
+    "title": "Репозиторий запрещает связь с чужой целью",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "EG",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_10_cannot_link_task_to_other_users_goal",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_cannot_link_task_to_other_users_goal",
+    "fixture_names": [
+      "tasks",
+      "goals",
+      "user_id",
+      "other_user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "error.value.constraint == 'tasks_goal_fk'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-11",
+    "title": "Ошибка CHECK переводится в ошибку валидации без поломки сеанса",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_11_check_violation_is_validation_error_and_session_survives",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_check_violation_is_validation_error_and_session_survives",
+    "fixture_names": [
+      "tasks",
+      "user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "error.value.constraint == 'tasks_title_not_blank'",
+      "tasks.create(user_id, {'title': 'Нормальная'}).title == 'Нормальная'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-12",
+    "title": "Репозиторий отклоняет неизвестное поле",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_12_unknown_field_is_rejected",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_unknown_field_is_rejected",
+    "fixture_names": [
+      "tasks",
+      "user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-13",
+    "title": "Репозиторий удаляет только собственную задачу",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_13_delete",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_delete",
+    "fixture_names": [
+      "tasks",
+      "user_id",
+      "other_user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGT-14",
+    "title": "Предпросмотр PostgreSQL считает интервалы задачи",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_02_postgresql_task_repository.py",
+    "function": "test_tc_pgt_14_deletion_preview_counts_schedule_items",
+    "old_module": "backend/tests/test_tasks.py",
+    "old_function": "test_deletion_preview_counts_schedule_items",
+    "fixture_names": [
+      "tasks",
+      "user_id",
+      "other_user_id",
+      "session"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "(preview.schedule_items, preview.files) == (1, 0)"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGC-01",
+    "title": "Поиск пользователя PostgreSQL не зависит от регистра email",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_03_postgresql_core_repositories.py",
+    "function": "test_tc_pgc_01_user_create_and_find_by_email_ignores_case",
+    "old_module": "backend/tests/test_users_categories_goals.py",
+    "old_function": "test_user_create_and_find_by_email_ignores_case",
+    "fixture_names": [
+      "users"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "user is not None and user.id == user_id",
+      "user.study_group is None",
+      "user.timezone == 'Europe/Moscow'",
+      "user.ai_history_enabled is True",
+      "users.find_by_email('nobody@example.com') is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGC-02",
+    "title": "Повторный email PostgreSQL даёт конфликт",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_03_postgresql_core_repositories.py",
+    "function": "test_tc_pgc_02_user_email_taken_is_conflict",
+    "old_module": "backend/tests/test_users_categories_goals.py",
+    "old_function": "test_user_email_taken_is_conflict",
+    "fixture_names": [
+      "users"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "error.value.constraint == 'users_email_key'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGC-03",
+    "title": "PostgreSQL отклоняет несуществующий часовой пояс",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "EP",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_03_postgresql_core_repositories.py",
+    "function": "test_tc_pgc_03_user_invalid_timezone",
+    "old_module": "backend/tests/test_users_categories_goals.py",
+    "old_function": "test_user_invalid_timezone",
+    "fixture_names": [
+      "users"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "error.value.constraint == 'users_timezone_valid'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGC-04",
+    "title": "Удаление пользователя PostgreSQL каскадно удаляет данные",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_03_postgresql_core_repositories.py",
+    "function": "test_tc_pgc_04_user_update_and_delete_cascade",
+    "old_module": "backend/tests/test_users_categories_goals.py",
+    "old_function": "test_user_update_and_delete_cascade",
+    "fixture_names": [
+      "users",
+      "tasks",
+      "user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "users.update(user_id, {'ai_history_enabled': False}).ai_history_enabled is False",
+      "tasks.list(user_id) == []"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGC-05",
+    "title": "PostgreSQL запрещает категории с одинаковыми именами без учёта регистра",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_03_postgresql_core_repositories.py",
+    "function": "test_tc_pgc_05_category_name_unique_ignoring_case",
+    "old_module": "backend/tests/test_users_categories_goals.py",
+    "old_function": "test_category_name_unique_ignoring_case",
+    "fixture_names": [
+      "categories",
+      "user_id",
+      "other_user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "error.value.constraint == 'categories_user_name_key'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGC-06",
+    "title": "PostgreSQL проверяет формат цвета категории",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_03_postgresql_core_repositories.py",
+    "function": "test_tc_pgc_06_category_color_format",
+    "old_module": "backend/tests/test_users_categories_goals.py",
+    "old_function": "test_category_color_format",
+    "fixture_names": [
+      "categories",
+      "user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "error.value.constraint == 'categories_color_format'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGC-07",
+    "title": "Категории PostgreSQL сортируются обновляются и изолируются",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_03_postgresql_core_repositories.py",
+    "function": "test_tc_pgc_07_category_list_update_and_isolation",
+    "old_module": "backend/tests/test_users_categories_goals.py",
+    "old_function": "test_category_list_update_and_isolation",
+    "fixture_names": [
+      "categories",
+      "user_id",
+      "other_user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "[c.name for c in categories.list(user_id)] == ['Английский', 'Учёба']",
+      "categories.update(user_id, category.id, {'name': 'Вуз'}).name == 'Вуз'"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGC-08",
+    "title": "Удаление категории PostgreSQL очищает ссылки задач и целей",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_03_postgresql_core_repositories.py",
+    "function": "test_tc_pgc_08_category_delete_clears_it_on_tasks_and_goals",
+    "old_module": "backend/tests/test_users_categories_goals.py",
+    "old_function": "test_category_delete_clears_it_on_tasks_and_goals",
+    "fixture_names": [
+      "categories",
+      "goals",
+      "tasks",
+      "user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "goals.get(user_id, goal.id).category_id is None",
+      "tasks.get(user_id, task.id).category_id is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGC-09",
+    "title": "Репозиторий PostgreSQL фильтрует цели по статусу",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_03_postgresql_core_repositories.py",
+    "function": "test_tc_pgc_09_goal_list_by_status",
+    "old_module": "backend/tests/test_users_categories_goals.py",
+    "old_function": "test_goal_list_by_status",
+    "fixture_names": [
+      "goals",
+      "user_id",
+      "other_user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "{g.title for g in goals.list(user_id)} == {'Активная', 'На паузе'}",
+      "[g.title for g in goals.list(user_id, GoalStatus.IN_HOLD)] == ['На паузе']"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-PGC-10",
+    "title": "Репозиторий PostgreSQL считает прогресс и сохраняет задачи при удалении цели",
+    "uml": [
+      "вне действующего SQLite-пути"
+    ],
+    "technique": "SC",
+    "origin": "existing",
+    "level": "Репозитории PostgreSQL, отдельное окружение",
+    "module": "backend/tests/test_03_postgresql_core_repositories.py",
+    "function": "test_tc_pgc_10_goal_progress_and_deletion",
+    "old_module": "backend/tests/test_users_categories_goals.py",
+    "old_function": "test_goal_progress_and_deletion",
+    "fixture_names": [
+      "goals",
+      "tasks",
+      "user_id",
+      "other_user_id"
+    ],
+    "steps": [
+      "Создать данные в отдельной тестовой PostgreSQL.",
+      "Вызвать методы репозитория или миграции, указанные в исходнике.",
+      "Проверить результат и откатить тестовые изменения.",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "(progress.done, progress.total, progress.percent) == (1, 2, 50)",
+      "goals.deletion_preview(user_id, goal.id).tasks == 3",
+      "orphan.goal_id is None",
+      "orphan.sort_order is None"
+    ],
+    "parameters": []
+  },
+  {
+    "id": "TC-DES-01",
+    "title": "Допустимые границы названия задачи",
+    "uml": [
+      "SD-02"
+    ],
+    "technique": "BVA",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_01_task_title_accepted_boundaries",
+    "fixture_names": [
+      "authorized",
+      "length"
+    ],
+    "steps": [
+      "POST '/api/v1/tasks'",
+      "GET '/api/v1/tasks/' + response.json()['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 201",
+      "saved.json()['title'] == title"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('length', [1, 2, 199, 200], ids=['min-1', 'near-min-2', 'near-max-199', 'max-200'])"
+    ],
+    "expected": "Названия длиной 1, 2, 199 и 200 символов сохраняются без изменения."
+  },
+  {
+    "id": "TC-DES-02",
+    "title": "Допустимые границы описания задачи",
+    "uml": [
+      "SD-02"
+    ],
+    "technique": "BVA",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_02_task_description_accepted_boundaries",
+    "fixture_names": [
+      "authorized",
+      "length"
+    ],
+    "steps": [
+      "POST '/api/v1/tasks'",
+      "GET '/api/v1/tasks/' + response.json()['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 201",
+      "authorized.get('/api/v1/tasks/' + response.json()['id']).json()['description'] == description"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('length', [1, 9999, 10000], ids=['one-1', 'near-max-9999', 'max-10000'])"
+    ],
+    "expected": "Описание длиной 1, 9999 и 10000 символов принимается; 10001 уже проверяет TC-TASK-04."
+  },
+  {
+    "id": "TC-DES-03",
+    "title": "Границы длительности задачи",
+    "uml": [
+      "SD-02"
+    ],
+    "technique": "BVA",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_03_task_duration_boundaries",
+    "fixture_names": [
+      "authorized",
+      "duration",
+      "expected"
+    ],
+    "steps": [
+      "GET '/api/v1/tasks'",
+      "POST '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == expected",
+      "response.json()['durationMinutes'] == duration",
+      "authorized.get('/api/v1/tasks').json() == before"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('duration,expected', [(1, 201), (1440, 201), (1441, 422)], ids=['min-1', 'max-1440', 'above-max-1441'])"
+    ],
+    "expected": "1 и 1440 минут допустимы; 1441 отклоняется с 422 и не сохраняется."
+  },
+  {
+    "id": "TC-DES-04",
+    "title": "Будущие завершённые и отменённые задачи не просрочены",
+    "uml": [
+      "SD-09"
+    ],
+    "technique": "CE",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_04_future_terminal_tasks_are_not_overdue",
+    "fixture_names": [
+      "authorized",
+      "status"
+    ],
+    "steps": [
+      "POST '/api/v1/tasks'",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 201",
+      "response.json()['isOverdue'] is False",
+      "authorized.get('/api/v1/tasks', params={'overdue': True}).json() == []"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('status', ['DONE', 'CANCELLED'])"
+    ],
+    "expected": "Будущий срок с DONE либо CANCELLED даёт isOverdue=false и не попадает в overdue-фильтр."
+  },
+  {
+    "id": "TC-DES-05",
+    "title": "Оставшиеся сочетания статуса и приоритета",
+    "uml": [
+      "SD-04"
+    ],
+    "technique": "EX",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_05_remaining_status_priority_combinations",
+    "fixture_names": [
+      "authorized",
+      "status",
+      "priority"
+    ],
+    "steps": [
+      "POST '/api/v1/tasks'",
+      "PATCH '/api/v1/tasks/' + task['id']",
+      "GET '/api/v1/tasks/' + task['id']",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 200",
+      "(saved['status'], saved['priority']) == (status, priority)",
+      "bool(saved['completedAt']) == (status == 'DONE')",
+      "saved['title'] == task['title'] and saved['description'] == task['description']"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('status,priority', COMBINATIONS, ids=[s + '-' + p for s, p in COMBINATIONS])"
+    ],
+    "expected": "18 сочетаний LOW/MEDIUM/URGENT принимаются без потери полей; HIGH покрыт TC-TASK-10."
+  },
+  {
+    "id": "TC-DES-06",
+    "title": "Истёкший предпросмотр ОРИОКС не создаёт задачи",
+    "uml": [
+      "SD-10"
+    ],
+    "technique": "EG",
+    "origin": "new",
+    "level": "API и проверка тестового хранилища",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_06_expired_orioks_preview_cannot_create_tasks",
+    "fixture_names": [
+      "planning",
+      "settings"
+    ],
+    "steps": [
+      "Загрузить расписание, сохранить правила и получить preview",
+      "POST /api/v1/orioks/planning/apply",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 409",
+      "response.json()['error']['code'] == 'PREVIEW_EXPIRED'",
+      "local.get('/api/v1/tasks').json() == []"
+    ],
+    "parameters": [],
+    "expected": "409 PREVIEW_EXPIRED; список задач остаётся пустым."
+  },
+  {
+    "id": "TC-DES-07",
+    "title": "Неоднозначная группа ОРИОКС сохраняет старый кеш",
+    "uml": [
+      "SD-06"
+    ],
+    "technique": "EP",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_07_ambiguous_orioks_group_preserves_cached_schedule",
+    "fixture_names": [
+      "planning"
+    ],
+    "steps": [
+      "POST '/api/v1/orioks/planning/schedule'",
+      "GET '/api/v1/orioks/planning'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "local.post('/api/v1/orioks/planning/schedule', json={}).status_code == 200",
+      "response.status_code == 409",
+      "response.json()['error']['code'] == 'ORIOKS_GROUP_AMBIGUOUS'",
+      "local.get('/api/v1/orioks/planning').json()['schedule'] == previous"
+    ],
+    "parameters": [],
+    "expected": "409 ORIOKS_GROUP_AMBIGUOUS; прежнее расписание не заменяется."
+  },
+  {
+    "id": "TC-DES-08",
+    "title": "Планирование требует подключённый снимок ОРИОКС",
+    "uml": [
+      "SD-06",
+      "SD-10"
+    ],
+    "technique": "EP",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_08_orioks_planning_requires_connected_snapshot",
+    "fixture_names": [
+      "authorized",
+      "endpoint"
+    ],
+    "steps": [
+      "POST '/api/v1/orioks/planning/' + endpoint",
+      "GET '/api/v1/tasks'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 409",
+      "response.json()['error']['code'] == 'ORIOKS_NOT_READY'",
+      "authorized.get('/api/v1/tasks').json() == []"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('endpoint', ['schedule', 'preview'])"
+    ],
+    "expected": "Schedule и preview возвращают 409 ORIOKS_NOT_READY без создания задач."
+  },
+  {
+    "id": "TC-DES-09",
+    "title": "Реальная граница размера вложения",
+    "uml": [
+      "SD-12"
+    ],
+    "technique": "BVA",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_09_real_attachment_size_boundary",
+    "fixture_names": [
+      "authorized",
+      "extra",
+      "expected"
+    ],
+    "steps": [
+      "POST '/api/v1/tasks'",
+      "POST '/api/v1/tasks/' + task['id'] + '/files'",
+      "GET '/api/v1/tasks/' + task['id'] + '/files'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == expected",
+      "len(files) == (1 if expected == 201 else 0)",
+      "files[0]['size'] == 10 * 1024 * 1024"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('extra,expected', [(0, 201), (1, 413)], ids=['exact-10-MiB', 'over-10-MiB'])"
+    ],
+    "expected": "10 MiB принимается; 10 MiB + 1 байт даёт 413; ошибочный файл не сохраняется."
+  },
+  {
+    "id": "TC-DES-10",
+    "title": "Границы длины имени файла",
+    "uml": [
+      "SD-12"
+    ],
+    "technique": "BVA",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_10_attachment_filename_boundaries",
+    "fixture_names": [
+      "authorized",
+      "length",
+      "expected"
+    ],
+    "steps": [
+      "POST '/api/v1/tasks'",
+      "POST '/api/v1/tasks/' + task['id'] + '/files'",
+      "GET '/api/v1/tasks/' + task['id'] + '/files'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == expected",
+      "len(authorized.get('/api/v1/tasks/' + task['id'] + '/files').json()) == (expected == 201)"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('length,expected', [(255, 201), (256, 422)], ids=['max-name-255', 'long-name-256'])"
+    ],
+    "expected": "Имя 255 символов принимается; 256 даёт 422 без сохранения."
+  },
+  {
+    "id": "TC-DES-11",
+    "title": "Верхняя граница имени при регистрации",
+    "uml": [
+      "SD-01"
+    ],
+    "technique": "BVA",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_11_registration_name_boundaries",
+    "fixture_names": [
+      "client",
+      "length",
+      "expected"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == expected",
+      "len(response.json()['user']['firstName']) == length"
+    ],
+    "parameters": [
+      "pytest.mark.parametrize('length,expected', [(99, 201), (100, 201), (101, 422)], ids=['near-max-99', 'max-100', 'long-101'])"
+    ],
+    "expected": "99 и 100 символов принимаются; 101 даёт 422."
+  },
+  {
+    "id": "TC-DES-12",
+    "title": "Null timezone должен давать ошибку валидации",
+    "uml": [
+      "UC-01"
+    ],
+    "technique": "EG",
+    "origin": "new",
+    "level": "API / integration",
+    "module": "backend/auth_tests/test_11_test_design_gaps.py",
+    "function": "test_tc_des_12_null_timezone_returns_validation_error",
+    "fixture_names": [
+      "settings"
+    ],
+    "steps": [
+      "POST /api/v1/auth/register",
+      "PATCH '/api/v1/me'",
+      "Сопоставить ответы и состояние с ожидаемыми значениями; точные assertions доступны в исходнике."
+    ],
+    "assertions": [
+      "response.status_code == 422"
+    ],
+    "parameters": [
+      "pytest.mark.known_issue",
+      "pytest.mark.xfail(strict=True, reason='DEF-01: timezone=null вызывает 500 вместо 422; исправление production-кода не входит в ЛР 5')"
+    ],
+    "expected": "Ожидается 422; текущие 500 воспроизводят DEF-01 и отмечаются XFAIL, а не PASS.",
+    "known_issue": "DEF-01 устранён входящими изменениями; теперь обычная регрессионная проверка"
+  }
+]
