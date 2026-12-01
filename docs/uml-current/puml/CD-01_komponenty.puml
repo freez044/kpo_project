@@ -1,0 +1,44 @@
+@startuml CD-01_komponenty
+!include style.iuml
+title CD-01. Компоненты объединённой реализации
+caption Объединённая реализация · 30.11.2026 · оба режима
+left to right direction
+actor "Пользователь" as U
+node "Браузер" {
+ component "React + API client" as WEB
+ database "IndexedDB\nофлайн-снимок" as IDB
+ component "Service Worker\nкэш оболочки" as SW
+}
+component "Nginx\nSPA + /api proxy" as N
+component "Planner API\nFastAPI" as API
+database "PostgreSQL\nplanner + analytics" as PG
+folder "Том файлов\nJWT / orioks.key / attachments" as FILES
+component "ИИ-сервис" as AI
+component "ОРИОКС-шлюз" as OR
+cloud "LLM-провайдер\n(режим llm)" as LLM
+cloud "ОРИОКС HTTPS API" as UP
+cloud "SMTP с TLS" as SMTP
+U --> WEB
+WEB --> N : HTTP
+N --> API : /api/v1
+WEB --> IDB
+SW --> WEB : оболочка без сети
+API --> PG : Psycopg / SQLAlchemy
+API --> FILES
+API --> AI : служебный токен
+API --> OR : служебный токен
+AI --> LLM : только mode=llm
+OR --> UP : фиксированный HTTPS origin
+API --> SMTP : коды восстановления
+package "Альтернатива: SQLite" {
+ database "SQLite + BLOB" as SQ
+ component "Прямой клиент ОРИОКС" as DIRECT
+}
+API ..> SQ : без DATABASE_URL
+API ..> DIRECT : SQLite без URL шлюза
+DIRECT --> UP
+note bottom of WEB
+ real: HTTP к API; mock: mockFetch в браузере.
+ Офлайн-снимок предназначен для PostgreSQL.
+end note
+@enduml

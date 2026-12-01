@@ -1,0 +1,76 @@
+@startuml CL-02_klassy_i_moduli
+!include style.iuml
+title CL-02. Классы и модули действующего backend
+caption Текущая локальная реализация · 30.11.2026
+left to right direction
+hide empty fields
+class AccountService {
+ initialize()
+ transaction()
+ register(data)
+ login(data)
+ refresh(token)
+ current_user(token)
+ update_profile(user_id, patch)
+ logout(token)
+}
+class TaskService {
+ initialize()
+ list(user_id, status, priority, ...)
+ get(task_id, user_id)
+ create(data, user)
+ update(task_id, data, user_id)
+ delete(task_id, user_id)
+ dashboard(user)
+}
+class OrioksService {
+ initialize()
+ operation(user_id)
+ connect(user_id, data)
+ sync(user_id)
+ disconnect(user_id)
+ encrypt(user_id, token)
+ decrypt(user_id, encrypted)
+}
+class OrioksClient {
+ get(path, token, credentials, deadline, method)
+}
+class OrioksPlanner {
+ state(user_id)
+ save_settings(user_id, settings)
+ import_schedule(user_id)
+ preview(user_id)
+ apply(user_id, data)
+}
+class PasswordResetService {
+ prepare(email, ip)
+ deliver(challenge_id, email, code)
+ confirm(data, ip)
+}
+class SMTPMailer {
+ configured: bool
+ send_code(email, code)
+}
+class FeedbackService {
+ initialize()
+ create(data, user_id)
+}
+class "goals.py / categories.py\nattachments.py" as R <<router modules>> {
+ create_goal_router(accounts)
+ create_category_router(accounts)
+ create_attachment_router(accounts)
+}
+TaskService --> AccountService : accounts
+OrioksService --> AccountService : accounts
+OrioksService --> OrioksClient : client
+OrioksPlanner --> OrioksService : orioks
+OrioksPlanner --> AccountService : accounts
+PasswordResetService --> AccountService : accounts
+PasswordResetService --> SMTPMailer : mailer
+FeedbackService --> AccountService : accounts
+R --> AccountService : transaction / current_user
+note bottom of R
+ CRUD целей, категорий и файлов — функции роутеров.
+ Прогресс цели рассчитывает frontend goalProgress().
+end note
+@enduml

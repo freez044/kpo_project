@@ -1,0 +1,29 @@
+@startuml SD-19_integrated
+!include style.iuml
+title SD-19. Заметки пользователя
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant Notes as UI
+participant "Planner router" as API
+database PostgreSQL as DB
+
+U -> UI : открыть заметки
+UI -> API : GET /api/v1/notes
+API -> DB : SELECT WHERE user_id=owner
+API --> UI : Note[]
+U -> UI : новая заметка / редактирование
+alt создание
+ UI -> API : POST /api/v1/notes
+ API -> DB : INSERT title/body/user_id
+ API --> UI : 201
+else изменение
+ UI -> API : PATCH /api/v1/notes/{note_id}
+ API -> DB : UPDATE своей записи; updated_at
+ API --> UI : 200
+end
+U -> UI : удалить и подтвердить
+UI -> API : DELETE /api/v1/notes/{note_id}
+API -> DB : DELETE WHERE user_id=owner AND id=note_id
+API --> UI : 204 / 404 для чужой записи
+@enduml

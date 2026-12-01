@@ -33,3 +33,64 @@
   margin-bottom: 3px;
 }
 .event-chip.task { background: #fdeee0; color: #b9631a; }
+
+.calendar-tasks { grid-template-columns: repeat(7, minmax(180px, 1fr)); overflow-x: auto; align-items: stretch; }
+.calendar-tasks > .cell { min-height: 320px; padding: 16px 12px; border-bottom: 0; }
+.calendar-tasks > .cell:last-child { border-right: 0; }
+.calendar-tasks > .cell > strong { display: block; margin-bottom: 12px; font-size: 12px; font-weight: 600; }
+.calendar-tasks > .cell > .btn { width: 100%; margin-bottom: 16px; background: var(--bg); }
+.calendar-tasks .task-card { padding: 10px; gap: 8px; }
+.calendar-tasks .task-card-meta { flex-direction: column; }
+.schedule-lesson { display: flex; flex-direction: column; gap: 5px; margin-top: 12px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 12px; overflow-wrap: anywhere; }
+.schedule-lesson span { color: var(--muted); }
+.calendar-labs { grid-template-columns: repeat(7, minmax(150px, 1fr)); overflow-x: auto; margin-bottom: 20px; }
+
+/* PostgreSQL calendar intervals */
+.calendar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.calendar-legend { margin: 0 0 12px; }
+
+.week-grid {
+  display: grid;
+  grid-template-columns: 70px repeat(7, 1fr);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+/* строка времени встраивается в общую сетку */
+.week-row { display: contents; }
+
+.week-grid .cell {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 6px;
+  min-height: 56px;
+  font-size: 12px;
+}
+
+.week-grid .head { background: var(--bg); font-weight: 600; text-align: center; min-height: auto; padding: 10px 6px; }
+.week-grid .time-col { background: var(--bg); color: var(--muted); text-align: right; padding-right: 8px; }
+
+.event-chip {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+.event-chip.task { background: #fdeee0; color: #b9631a; }
+
+.calendar-scroll { overflow-x: auto; }
+.week-grid.calendar-week { grid-template-columns: repeat(7, minmax(112px, 1fr)); min-width: 784px; }
+.calendar-week .cell { min-width: 0; }
+.calendar-week h2 { margin: 4px 0 10px; font-size: 14px; }
+.calendar-entries { list-style: none; padding: 0; margin: 0; }
+.calendar-entries .event-chip { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.calendar-entries .lesson { background: var(--bg); color: var(--text); }
+.offline-view { max-width: 1300px; margin: 0 auto; padding: 20px; }
+.offline-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.calendar-day .cell { padding: 12px; }
+.calendar-day .calendar-entries { max-width: 700px; }
+.calendar-conflict { color: var(--danger, #a32b27); font-weight: 700; }

@@ -1,0 +1,37 @@
+@startuml SD-02_sozdanie_zadachi
+!include style.iuml
+title SD-02. Создание личной задачи
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "TaskService" as TS
+database "SQLite" as DB
+
+U -> UI : Новая задача; заполнить форму
+UI -> API : POST /tasks {title, ...}
+API -> API : Bearer → current_user; TaskFields
+alt неверные поля
+ API --> UI : 422 VALIDATION_ERROR
+ UI --> U : Текст ошибки
+else допустимые поля
+ API -> TS : create(data, user)
+ TS -> DB : BEGIN; проверить свои goalId / categoryId
+ alt чужая или отсутствующая связь
+  DB --> TS : Объект не найден; rollback
+  API --> UI : 404 NOT_FOUND
+ else связи допустимы
+  TS -> TS : Дефолт status=PLANNED;
+  note right of TS
+   Если plannedDate пропущено в API — сегодня.
+   Если передано null — дата плана не задана.
+   Канбан передаёт статус выбранной колонки.
+  end note
+  TS -> DB : INSERT tasks; commit
+  API --> UI : 201; TaskRead
+  UI -> UI : Добавить задачу в TasksContext
+  UI --> U : Показать сохранённую задачу
+ end
+end
+@enduml

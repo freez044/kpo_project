@@ -1,0 +1,31 @@
+@startuml SD-05_celi_i_svyazi
+!include style.iuml
+title SD-05. Цель, задачи и прогресс
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant "Goals / GoalsContext" as UI
+participant "Planner router" as API
+participant "GoalRepository / TaskRepository" as R
+database PostgreSQL as DB
+
+U -> UI : создать / изменить цель
+UI -> API : POST /api/v1/goals
+API -> R : create(owner, goal)
+R -> DB : INSERT goal с проверкой category_id
+API --> UI : 201; цель
+U -> UI : выбрать существующую задачу
+UI -> API : PATCH /api/v1/tasks/{task_id}
+API -> R : update(owner, task, goal_id)
+R -> DB : проверить составной FK (goal_id, user_id)
+API --> UI : 200; обновлённая задача
+UI -> UI : goalProgress(tasks, goal.id)
+note right of UI
+ Страница считает DONE / total,
+ исключает CANCELLED из total.
+end note
+UI -> API : GET /api/v1/goals/{goal_id}
+API -> R : get + progress + list tasks
+R -> DB : запрос цели, связей, прогресса и файлов
+API --> UI : цель + progress + tasks + files
+@enduml

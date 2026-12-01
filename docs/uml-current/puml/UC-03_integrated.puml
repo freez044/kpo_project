@@ -1,0 +1,41 @@
+@startuml UC-03_integrated
+!include style.iuml
+title UC-03. ИИ, заметки и работа без сети
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+left to right direction
+actor "Вошедший пользователь" as U
+actor "Провайдер LLM\n(опционально)" as LLM
+rectangle "Adaptive AI Planner · PostgreSQL" {
+ usecase "Заметки: просмотр и CRUD" as NOTE
+ usecase "Попросить ИИ /\nдекомпозировать цель" as CMD
+ usecase "Запросить планирование\nили перенос интервалов" as PLAN
+ usecase "Посмотреть историю\nпредложений" as HISTORY
+ usecase "Подтвердить / изменить\nили отклонить предложение" as DECIDE
+ usecase "Экспорт истории ИИ" as EXPORT
+ usecase "Сохранить офлайн-снимок" as CACHE
+ usecase "Просмотреть канбан /\nкалендарь без сети" as OFFLINE
+}
+U --> NOTE
+U --> CMD
+U --> PLAN
+U --> HISTORY
+U --> DECIDE
+U --> EXPORT
+U --> OFFLINE
+CMD --> LLM
+PLAN --> LLM
+note bottom of DECIDE
+ Предложение само не меняет план.
+ Применение требует решения пользователя
+ и повторной проверки текущих данных.
+end note
+note bottom of CACHE
+ Автоматически при подключении и изменениях.
+ В SQLite запрос снимка не выполняется.
+end note
+CACHE .> OFFLINE : подготавливает данные
+note bottom of LLM
+ AI_MODE=mock: локальный алгоритм сервиса.
+ AI_MODE=llm: нужен настроенный провайдер.
+end note
+@enduml

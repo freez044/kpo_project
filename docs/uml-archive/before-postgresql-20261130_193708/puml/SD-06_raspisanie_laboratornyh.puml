@@ -1,0 +1,39 @@
+@startuml SD-06_raspisanie_laboratornyh
+!include style.iuml
+title SD-06. Импорт расписания лабораторных
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "OrioksPlanner" as P
+participant "OrioksService" as OS
+database "SQLite" as DB
+participant "ОРИОКС API" as OR
+
+U -> UI : Обновить расписание / рассчитать сроки
+UI -> API : POST /orioks/planning/schedule
+API -> P : import_schedule(user_id)
+P -> OS : connection(); operation(); decrypt()
+P -> OR : /schedule; /schedule/groups
+P -> P : Найти группу студента
+alt группа не определена однозначно
+ API --> UI : 409 ORIOKS_GROUP_AMBIGUOUS
+else группа найдена
+ P -> OR : /schedule/timetable; /schedule/groups/{group_id}
+ OR --> P : Недели, дни, пары, предметы
+ P -> P : Отобрать лабораторные; проверить время;
+ note right of P
+  Сохраняются повторяемые слоты и расписание пар,
+  а не отдельная запись на каждую дату семестра.
+ end note
+ alt неверный формат
+  API --> UI : 502 ORIOKS_SCHEDULE_INVALID
+ else данные пригодны
+  P -> DB : UPSERT orioks_planning.schedule JSON; commit
+  API --> UI : 200 ScheduleState
+  UI -> UI : labsOnDate(state,date) для дней недели
+  UI --> U : Лабораторные, московское время
+ end
+end
+@enduml

@@ -1,0 +1,28 @@
+@startuml AD-06_kod_vosstanovleniya
+!include style.iuml
+title AD-06. Проверка одноразового кода восстановления
+caption Текущая локальная реализация · 30.11.2026
+start
+:Получить email, код и новый пароль;
+:Проверить формат запроса;
+:Посчитать Argon2id нового пароля;
+:Начать транзакцию; применить лимиты email/IP;
+if (Превышен лимит?) then (да)
+ :429 TOO_MANY_ATTEMPTS;
+ stop
+endif
+:Найти password_resets по email;
+:Проверить delivered, used_at, expires_at\nи attempts < 5; сравнить HMAC кода;
+if (Challenge пригоден и код совпал?) then (да)
+ :Обновить password_hash; сбросить блокировку;
+ :Отозвать все действующие сессии пользователя;
+ :Пометить код использованным; commit;
+ :204; удалить cookie; предложить вход;
+else (нет)
+ if (Challenge пригоден?) then (да)
+  :Увеличить attempts; commit;
+ endif
+ :400 INVALID_RESET_CODE;
+endif
+stop
+@enduml

@@ -1,0 +1,31 @@
+@startuml SD-09_glavnaya_i_statistika
+!include style.iuml
+title SD-09. Главная страница и статистика задач
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "TaskService" as TS
+database "SQLite" as DB
+
+U -> UI : Открыть главную
+UI -> API : GET /tasks; GET /goals; GET /dashboard
+API -> TS : dashboard(user)
+TS -> DB : SELECT tasks WHERE user_id
+TS -> TS : Сегодня по plannedDate (кроме CANCELLED);
+note right of TS
+ Просрочено: deadline < now, кроме DONE/CANCELLED.
+ Ближайшие: deadline в интервале now…now+7 дней.
+ completedCount: DONE среди задач дня.
+end note
+API --> UI : 200 {date,today,overdue,upcoming,completedCount}
+UI -> UI : Завтра; прогресс целей; число дедлайнов по дням
+UI --> U : Блоки задач и график загруженности
+opt открыть «Аналитика»
+ U -> UI : Аналитика
+ UI -> UI : По TasksContext: всего / DONE / открыто / просрочено;
+ note right of UI : Группировка по строковой категории
+ UI --> U : Счётчики и распределение
+end
+@enduml

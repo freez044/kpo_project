@@ -1,0 +1,38 @@
+@startuml UC-02_orioks_i_kalendar
+!include style.iuml
+title UC-02. ОРИОКС, календарь задач и помощь
+caption Текущая локальная реализация · 30.11.2026
+left to right direction
+actor "Вошедший пользователь" as U
+actor "ОРИОКС API" as OR
+rectangle "Adaptive AI Planner · текущая версия" {
+ usecase "Подключить / отключить\nучётную запись ОРИОКС" as CONNECT
+ usecase "Обновить профиль, дисциплины\nи мероприятия ОРИОКС" as SYNC
+ usecase "Загрузить расписание\nлабораторных группы" as SCHEDULE
+ usecase "Задать семестр\nи правила расчёта сроков" as RULES
+ usecase "Рассчитать предварительный\nсписок учебных задач" as PREVIEW
+ usecase "Выбрать мероприятия,\nпоправить даты и импортировать" as APPLY
+ usecase "Просмотреть недельный календарь\nзадач и лабораторных" as CAL
+ usecase "Сохранить обращение\nв разделе «Помощь»" as FEEDBACK
+}
+U --> CONNECT
+U --> SYNC
+U --> SCHEDULE
+U --> RULES
+U --> PREVIEW
+U --> APPLY
+U --> CAL
+U --> FEEDBACK
+CONNECT --> OR
+SYNC --> OR
+SCHEDULE --> OR
+note bottom of APPLY
+ Применяется существующий preview.
+ Создаются только выбранные задачи;
+ повторный импорт пропускает дубли.
+end note
+note bottom of CAL
+ Задачи группируются по дате плана/дедлайна.
+ Лабораторные показываются по московскому времени.
+end note
+@enduml

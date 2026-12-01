@@ -1,0 +1,32 @@
+@startuml SD-03_udalenie_zadachi
+!include style.iuml
+title SD-03. Удаление задачи, интервалов и файлов
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant DeleteTaskButton as UI
+participant "Planner router" as API
+participant TaskRepository as R
+database PostgreSQL as DB
+participant cleanup_files as FS
+
+U -> UI : удалить задачу
+UI -> API : GET /api/v1/tasks/{task_id}/deletion-preview
+API -> R : deletion_preview(owner, task)
+R -> DB : количество собственных files и schedule_items
+API --> UI : files, scheduleItems
+alt отмена
+ UI -> UI : закрыть окно; ничего не удалять
+else подтверждение
+ UI -> API : DELETE /api/v1/tasks/{task_id}
+ API -> R : delete(owner, task)
+ R -> DB : DELETE; каскад интервалов/метаданных файлов
+ DB -> DB : storage_key в file_deletion_queue
+ API --> UI : 204
+ API -> FS : BackgroundTasks.cleanup_files
+ FS -> DB : выбрать очередь
+ FS -> FS : удалить байты из файлового тома
+ FS -> DB : удалить обработанную запись очереди
+ note right of FS : Неудачная очистка может быть повторена
+end
+@enduml

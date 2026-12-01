@@ -1,0 +1,41 @@
+@startuml SD-12_fajly_zadachi
+!include style.iuml
+title SD-12. Вложения существующей задачи
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+database "SQLite" as DB
+
+U -> UI : Открыть задачу
+UI -> API : GET /tasks/{id}; GET /tasks/{id}/files
+API -> DB : Проверить владельца; SELECT метаданных файлов
+API --> UI : TaskRead и отдельный список вложений
+U -> UI : Выбрать файл
+UI -> API : POST /tasks/{id}/files (multipart)
+API -> DB : Проверить владельца задачи
+API -> API : Ограничить тело; разобрать один файл;
+note right of API
+ Имя до 255 символов, безопасное basename.
+ Файл до 10 MiB; до 20 файлов на задачу.
+ MIME сохраняется, allowlist типов не применяется.
+end note
+alt превышен размер / число / неверная форма
+ API --> UI : 413 / 409 / 422
+else пригоден
+ API -> DB : BEGIN; повторно проверить владельца и лимит;
+ API -> DB : INSERT task_files с content BLOB; commit
+ API --> UI : 201; метаданные
+end
+U -> UI : Скачать файл
+UI -> API : GET /files/{id}
+API -> DB : SELECT по id и user_id
+API --> UI : 200 bytes; attachment; application/octet-stream
+opt удалить вложение с подтверждением
+ U -> UI : Удалить; подтвердить
+ UI -> API : DELETE /files/{id}
+ API -> DB : DELETE по id и user_id; commit
+ API --> UI : 204
+end
+@enduml

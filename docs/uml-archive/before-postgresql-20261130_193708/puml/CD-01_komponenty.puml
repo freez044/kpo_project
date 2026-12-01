@@ -1,0 +1,46 @@
+@startuml CD-01_komponenty
+!include style.iuml
+title CD-01. Компоненты действующего приложения
+caption Текущая локальная реализация · 30.11.2026
+left to right direction
+skinparam nodesep 45
+skinparam ranksep 70
+actor "Пользователь" as U
+node "Браузер" {
+ [React + React Router\nстраницы и формы] as UI
+ [Contexts\nauth / tasks / goals / categories] as CTX
+ [api/client.ts\naccess-token в памяти] as AC
+ [mockFetch · mode=mock по умолчанию\nданные в памяти страницы] as MOCK
+}
+node "Локальный сервер" {
+ [Vite proxy / Nginx · mode=real\n/api → backend] as PROXY
+ [FastAPI\nPydantic / authentication] as API
+ [AccountService / TaskService\nOrioksService / OrioksPlanner\nPasswordResetService / FeedbackService] as SVC
+ [Функции роутеров\nцели / категории / файлы\naccounts.transaction()] as ROUTERS
+ database "SQLite\naccounts.sqlite3\nвключая BLOB-вложения" as DB
+ file "jwt.key / orioks.key" as KEYS
+}
+cloud "Внешние сервисы приложения" {
+ [ОРИОКС API · HTTPS] as OR
+ [SMTP-сервер · TLS\nесли настроен] as SMTP
+}
+U --> UI
+UI --> CTX
+CTX --> AC
+UI --> AC
+AC --> MOCK
+AC --> PROXY
+PROXY --> API
+API --> SVC
+API --> ROUTERS
+SVC --> DB
+ROUTERS --> DB
+SVC --> KEYS
+SVC --> OR
+SVC --> SMTP
+note bottom of PROXY
+ В разработке: Vite :5173 → :8000.
+ В Compose: Nginx :8080 → backend:8000,
+ SQLite и ключи в томе /data.
+end note
+@enduml

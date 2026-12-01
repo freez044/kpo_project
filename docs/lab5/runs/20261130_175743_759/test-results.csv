@@ -1,0 +1,11 @@
+﻿case_id;title;uml;technique;outcome;nodeid;duration;detail
+TC-AUTH-01;Регистрация нормализует email и хранит только хеши секретов;SD-01;SC;passed;auth_tests/test_01_authentication.py::test_tc_auth_01_register_me_normalization_and_password_storage;0.06629450000764336;
+TC-TASK-01;Задача создаётся редактируется завершается и открывается повторно;SD-02, SD-04, AD-02;SC;passed;auth_tests/test_02_personal_tasks.py::test_tc_task_01_create_edit_list_and_completion;0.049672500012093224;
+TC-GOAL-01;Создание переименование и удаление цели сохраняют её задачи;SD-05, SD-11;SC;passed;auth_tests/test_03_goals_and_task_links.py::test_tc_goal_01_goal_create_rename_and_delete_keeps_linked_tasks;0.05653590000292752;
+TC-FILE-01;Байты вложения сохраняются после загрузки и перезапуска;SD-12;EG;passed;auth_tests/test_05_task_attachments.py::test_tc_file_01_upload_download_restart_and_delete;0.14710610000474844;
+TC-PLAN-01;Две пары образуют лабораторный блок со сроком на следующем занятии;SD-10, SD-06;SC;passed;auth_tests/test_09_orioks_planning.py::test_tc_plan_01_real_flat_schedule_two_pairs_one_lab_next_session_deadline;0.05189859999518376;
+TC-DES-01;Допустимые границы названия задачи;SD-02;BVA;passed;auth_tests/test_11_test_design_gaps.py::test_tc_des_01_task_title_accepted_boundaries[min-1];0.017892700008815154;
+TC-DES-01;Допустимые границы названия задачи;SD-02;BVA;passed;auth_tests/test_11_test_design_gaps.py::test_tc_des_01_task_title_accepted_boundaries[near-min-2];0.018256099996506236;
+TC-DES-01;Допустимые границы названия задачи;SD-02;BVA;passed;auth_tests/test_11_test_design_gaps.py::test_tc_des_01_task_title_accepted_boundaries[near-max-199];0.01761379999516066;
+TC-DES-01;Допустимые границы названия задачи;SD-02;BVA;passed;auth_tests/test_11_test_design_gaps.py::test_tc_des_01_task_title_accepted_boundaries[max-200];0.018375999992713332;
+TC-DES-06;Истёкший предпросмотр ОРИОКС не создаёт задачи;SD-10;EG;passed;auth_tests/test_11_test_design_gaps.py::test_tc_des_06_expired_orioks_preview_cannot_create_tasks;0.05060740000044461;

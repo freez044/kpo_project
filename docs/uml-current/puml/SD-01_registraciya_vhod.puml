@@ -1,0 +1,37 @@
+@startuml SD-01_registraciya_vhod
+!include style.iuml
+title SD-01. Регистрация и вход PostgreSQL
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant "React AuthContext" as UI
+participant "Auth router" as API
+participant PostgresAccounts as S
+database PostgreSQL as DB
+
+U -> UI : заполнить форму
+UI -> API : POST /api/v1/auth/register
+API -> S : register(Registration)
+S -> S : Argon2id; нормализовать поля
+S -> DB : transaction: users + sessions(hash refresh)
+alt email занят
+ S --> API : 409 EMAIL_TAKEN
+ API --> UI : сообщение об ошибке
+else регистрация успешна
+ S --> API : JWT + PublicUser + refresh
+ API --> UI : 201; HttpOnly cookie; user
+ UI -> UI : accessToken только в памяти
+end
+U -> UI : войти существующим аккаунтом
+UI -> API : POST /api/v1/auth/login
+API -> S : login(credentials)
+S -> DB : SELECT user FOR UPDATE; проверить блокировку
+S -> S : проверить Argon2id
+alt неверный пароль / блокировка
+ S -> DB : учесть ошибку входа
+ S --> UI : 401 либо 429
+else пароль верен
+ S -> DB : сбросить счётчик; создать сессию
+ S --> UI : 200 + JWT + refresh cookie
+end
+@enduml

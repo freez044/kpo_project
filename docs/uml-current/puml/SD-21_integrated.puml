@@ -1,0 +1,36 @@
+@startuml SD-21_integrated
+!include style.iuml
+title SD-21. Профиль, смена учётных данных и ZIP-экспорт
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant Profile as UI
+participant "Planner router" as API
+database PostgreSQL as DB
+participant "Файловый том / ZIP builder" as FS
+
+U -> UI : изменить профиль / рабочие часы
+UI -> API : PATCH /api/v1/me
+API -> API : проверить timezone; workdayStart < workdayEnd
+API -> DB : UPDATE owner
+API --> UI : PublicUser
+alt смена пароля
+ UI -> API : POST /api/v1/me/password
+ API -> DB : пароль под FOR UPDATE; новый Argon2id
+ API -> DB : отозвать прочие сессии, сохранить текущую
+ API --> UI : 204
+else смена email
+ UI -> API : POST /api/v1/me/email
+ API -> DB : проверить пароль; уникальность email
+ API --> UI : обновлённый профиль
+else экспорт
+ UI -> API : GET /api/v1/me/export
+ API -> DB : данные только владельца, блокировка планировщика
+ API -> FS : собрать JSON и доступные файлы в ZIP
+ API --> UI : скачать ZIP
+end
+note over UI,DB
+ Локальный SQLite-профиль имеет более узкий набор операций.
+ Секреты пароля / сессий / ОРИОКС не являются обычными полями экспорта.
+end note
+@enduml

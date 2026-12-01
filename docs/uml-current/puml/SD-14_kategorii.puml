@@ -1,0 +1,32 @@
+@startuml SD-14_kategorii
+!include style.iuml
+title SD-14. Категории и общее состояние интерфейса
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant "Categories / общий контекст" as UI
+participant "Planner router" as API
+participant CategoryRepository as R
+database PostgreSQL as DB
+
+U -> UI : создать / изменить категорию
+UI -> API : POST /api/v1/categories
+API -> R : create(owner, name, color)
+R -> DB : INSERT; CITEXT уникальность в пределах user_id
+alt имя занято / неверный цвет
+ API --> UI : 409 / 422
+else успех
+ API --> UI : 201; категория
+ UI -> UI : reloadCategories + задачи + цели
+end
+U -> UI : удалить категорию и подтвердить
+UI -> API : DELETE /api/v1/categories/{category_id}
+API -> R : delete(owner, category)
+R -> DB : удалить категорию; category_id у связей -> NULL
+API --> UI : 204
+UI -> UI : обновить единый список для форм, карточек, фильтров
+note over UI,DB
+ Категории другого пользователя не доступны.
+ Задачи и цели при удалении категории сохраняются.
+end note
+@enduml

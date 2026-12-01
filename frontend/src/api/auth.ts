@@ -23,3 +23,8 @@ export async function logout(): Promise<void> {
 
 export const updateProfile = (patch: ProfilePatch) =>
   request<User>('/me', { method: 'PATCH', body: patch });
+
+export async function deleteAccount(password: string) {
+  await request<void>('/me', { method: 'DELETE', body: { password } });
+  setAccessToken(null);
+}

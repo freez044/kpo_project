@@ -1,0 +1,71 @@
+@startuml CL-03_sluzhebnye_dannye
+!include style.iuml
+title CL-03. Служебные таблицы SQLite
+caption Текущая локальная реализация · 30.11.2026
+left to right direction
+hide empty methods
+class "users" as U <<reference>>
+package "ОРИОКС" {
+ class "orioks_connections" as OC <<table>> {
+  user_id: TEXT PK FK
+  token_encrypted: BLOB
+  snapshot: TEXT? JSON
+  needs_reconnect: INTEGER
+  last_error: TEXT?
+ }
+ class "orioks_planning" as OP <<table>> {
+  user_id: TEXT PK FK
+  settings, schedule: TEXT? JSON
+ }
+ class "orioks_previews" as PV <<table>> {
+  id: TEXT PK
+  user_id: TEXT FK
+  fingerprint: TEXT
+  items: TEXT JSON
+  expires_at: REAL
+ }
+ class "orioks_operations" as OO <<table>> {
+  user_id: TEXT PK FK
+  operation_id: TEXT
+  busy_until: REAL
+ }
+ class "orioks_connect_attempts" as OA <<table>> {
+  user_id: TEXT PK FK
+  window_start: REAL
+  attempts: INTEGER
+ }
+}
+package "Восстановление и помощь" {
+ class "password_resets" as PR <<table>> {
+  id: TEXT PK
+  user_id: TEXT UNIQUE FK
+  code_hash: TEXT
+  created_at, expires_at: REAL
+  attempts, delivered: INTEGER
+  used_at: REAL?
+ }
+ class "password_reset_limits" as PL <<table>> {
+  key: TEXT PK
+  window_start, next_allowed: REAL
+  count: INTEGER
+ }
+ class "feedback" as FB <<table>> {
+  id: TEXT PK
+  user_id: TEXT FK
+  subject, message: TEXT
+  created_at: REAL
+ }
+}
+U *-- OC
+U *-- OP
+U *-- PV
+U *-- OO
+U *-- OA
+U *-- PR
+U *-- FB
+note bottom of U
+ Показанные FK удаляются каскадом.
+ password_reset_limits не имеет FK пользователя:
+ ключ — HMAC от типа операции/email/IP.
+end note
+@enduml

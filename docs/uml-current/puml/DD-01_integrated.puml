@@ -1,0 +1,46 @@
+@startuml DD-01_integrated
+!include style.iuml
+title DD-01. Развёртывание PostgreSQL через Compose
+caption Объединённая реализация · 30.11.2026 · конфигурация запуска
+left to right direction
+node "Компьютер пользователя" {
+ node "Браузер" as B
+ node "Docker · kpo-planner-postgres" {
+  node "frontend: Nginx\n127.0.0.1:8080 → 8080" as N
+  node "backend: FastAPI\n8000, без публикации порта" as API
+  node "migrate: Alembic\nодноразовый контейнер" as MIG
+  node "postgres:16\n5432, внутренняя сеть database" as PG
+  node "ai:8001" as AI
+  node "orioks:8002" as OR
+  artifact "postgres_data" as DBV
+  artifact "postgres_planner_files" as FV
+ }
+ artifact ".env + .env.postgres.local\nлокальные настройки" as ENV
+}
+cloud "LLM / ОРИОКС / SMTP" as EXT
+B --> N : HTTP
+N --> API
+MIG --> PG : роль владельца\nupgrade head
+API --> PG : planner_backend / planner_app
+API --> AI : сеть ai
+API --> OR : orioks_link
+AI --> EXT : llm, если настроен
+OR --> EXT : ОРИОКС HTTPS
+API --> EXT : SMTP TLS
+PG --> DBV
+API --> FV
+ENV ..> API
+ENV ..> MIG
+ENV ..> AI
+ENV ..> OR
+note bottom of MIG
+ Успешные миграции предшествуют backend.
+ Frontend ожидает health backend.
+ AI_MODE=mock не обращается к провайдеру.
+end note
+note bottom of DBV
+ compose.local.yaml — другой запуск SQLite.
+ Его прежний том planner_data сохранён отдельно.
+ Схема показывает конфигурацию, а не факт запуска контейнеров.
+end note
+@enduml

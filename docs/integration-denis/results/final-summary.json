@@ -1,0 +1,25 @@
+{
+  "timestamp_utc": "2026-11-30T16:05:40.712120+00:00",
+  "project": "D:\\kpo_project_latest",
+  "python_tests": 303,
+  "groups": {
+    "SQLite": 165,
+    "PostgreSQL": 96,
+    "services": 42
+  },
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "frontend_tests": 10,
+  "frontend_build": "PASS; VITE_API_MODE=real",
+  "browser_scenarios": {
+    "ui-smoke-results.json": 10,
+    "ui-sqlite-smoke-results.json": 9
+  },
+  "database_test_server": "isolated PostgreSQL 18 at 127.0.0.1:55439; stopped after checks",
+  "production_database_migrated": false,
+  "working_database_url_configured": false,
+  "backup_modified": false,
+  "colleague_folder_modified": false,
+  "published": false
+}

@@ -1,0 +1,33 @@
+@startuml LD-01_potok_vyzovov
+!include style.iuml
+title LD-01. Поток вызовов и выбор хранилища
+caption Объединённая реализация · 30.11.2026 · оба режима
+left to right direction
+component "React страницы / контексты" as UI
+component "api/client.ts\nJWT + refresh + multipart" as C
+component "create_app" as F
+component "Auth / reset / ORИОКС / feedback" as COMMON
+component "routers.planner / sync" as R
+component "PG repositories" as REPO
+component "ScheduleService / AssistantService" as AI
+database "PostgreSQL" as PG
+component "SQLite-сервисы" as LOCAL
+database "SQLite" as SQ
+UI --> C
+C --> COMMON : HTTP /api/v1
+C --> R : PostgreSQL-маршруты
+F --> COMMON
+F --> R : postgres_engine / DATABASE_URL
+F --> LOCAL : иначе
+COMMON --> REPO : PG stores / accounts
+COMMON --> LOCAL : SQLite stores
+R --> REPO
+R --> AI
+REPO --> PG
+AI --> PG
+LOCAL --> SQ
+note bottom of F
+ Выбор делается при создании приложения.
+ SQLite-данные автоматически не копируются в PostgreSQL.
+end note
+@enduml

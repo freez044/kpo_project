@@ -1,0 +1,11 @@
+{
+  "diagrams": 28,
+  "png": 28,
+  "svg": 28,
+  "pdf_pages": 28,
+  "route_errors": [],
+  "sqlite_tables": 14,
+  "missing_tables": [],
+  "extra_tables": [],
+  "external_assets_in_gallery": false
+}

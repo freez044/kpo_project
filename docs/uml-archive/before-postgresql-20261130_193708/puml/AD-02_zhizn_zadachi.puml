@@ -1,0 +1,31 @@
+@startuml AD-02_zhizn_zadachi
+!include style.iuml
+title AD-02. Создание и изменение статуса задачи
+caption Текущая локальная реализация · 30.11.2026
+start
+:Открыть форму задачи;
+:Заполнить название и необязательные поля;
+:Отправить запрос API;
+if (Схема и связи корректны?) then (нет)
+ :Показать ошибку 422 / 404;
+ stop
+endif
+:Сохранить задачу в SQLite;
+note right
+ API без status: PLANNED.
+ Форма канбана задаёт статус выбранной колонки.
+end note
+:Показать задачу после успешного ответа;
+:Пользователь выбирает новый статус;
+if (Статус изменился?) then (нет)
+ stop
+endif
+if (Новый статус DONE?) then (да)
+ :Python ставит completedAt=now;
+else (нет)
+ :Python очищает completedAt;
+endif
+:UPDATE и commit;
+:Пересчитать isOverdue на сервере\nи прогресс цели на frontend;
+stop
+@enduml

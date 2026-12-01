@@ -1,0 +1,36 @@
+@startuml SD-13_podklyuchenie_orioks
+!include style.iuml
+title SD-13. Подключение ОРИОКС через сервисный шлюз
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant OrioksPage as UI
+participant PostgresOrioksService as P
+database PostgreSQL as DB
+participant "RemoteOrioksClient / шлюз" as G
+participant "ОРИОКС HTTPS API" as O
+
+U -> UI : логин и пароль ОРИОКС
+UI -> P : POST /api/v1/orioks/connection
+P -> DB : лимиты; lease; pending connection
+P -> G : auth(credentials)
+G -> O : GET /auth; Basic; запрет redirect
+O --> G : токен ОРИОКС
+G --> P : token
+P -> G : профиль, дисциплины и мероприятия
+G -> O : GET /student; дисциплины; events
+O --> P : учебный снимок
+alt ошибка внешнего API
+ P -> DB : завершить lease; сохранить прежние данные
+ P --> UI : ошибка; пароль не хранится
+else успех
+ P -> P : AES-GCM токена; ключ вне базы
+ P -> DB : сохранить connection + snapshot
+ P --> UI : Connection со снимком без секрета
+end
+note over P,O
+ PostgreSQL использует шлюз и служебный токен.
+ SQLite без URL шлюза использует фиксированный HTTPS-клиент напрямую.
+ При отключении выполняется отзыв внешнего токена, если это возможно.
+end note
+@enduml

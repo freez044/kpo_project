@@ -1,0 +1,722 @@
+[
+  {
+    "file": ".env.example",
+    "status": "modified",
+    "sha256": "f76d91449bc344186aaa00856ebccda306eca18743c172ff6a275ea7dfaa8989"
+  },
+  {
+    "file": ".gitignore",
+    "status": "modified",
+    "sha256": "f6c3f29949535cbf19e42b7ad76fc6e38f9d03d3ca798f56ab5be701453af017"
+  },
+  {
+    "file": "backend/app/accounts.py",
+    "status": "modified",
+    "sha256": "aac94c40c23c1842d67833c012555b12e9291d82d41bbff8fb77e4d3d4332331"
+  },
+  {
+    "file": "backend/app/ai_assistant.py",
+    "status": "added",
+    "sha256": "e256c324d1f1e5ea4f9191b0417d21cdb172848057686afeabc943b9087e240e"
+  },
+  {
+    "file": "backend/app/ai_client.py",
+    "status": "added",
+    "sha256": "d2c949c14fb5a4117ecdd21b19a7ec2ec4ce9c1beddf690fe0f21c472bd8438f"
+  },
+  {
+    "file": "backend/app/ai_privacy.py",
+    "status": "added",
+    "sha256": "bffd86526612a30231c17c0db2f78658bf426e2b71f042fff2734fa081ffd9bc"
+  },
+  {
+    "file": "backend/app/ai_scheduling.py",
+    "status": "added",
+    "sha256": "68499738d82a7a7bcbad242a9f6f6072009157b9dc56d0b00b6470ace41c72be"
+  },
+  {
+    "file": "backend/app/attachment_types.py",
+    "status": "added",
+    "sha256": "aef50b3574040e9756894e5b1fdeb12a2ab1a3617dcb1ba95db4ac64194dfabf"
+  },
+  {
+    "file": "backend/app/config.py",
+    "status": "modified",
+    "sha256": "8082f07ef6b9e52ef62946aefc5a538fbbcd4fa58427526df1e52d0c568a2117"
+  },
+  {
+    "file": "backend/app/db/models.py",
+    "status": "modified",
+    "sha256": "435a82337d63f7c72f4cc0d561ae98f7ddb490d53d9f1604fff97c006db67840"
+  },
+  {
+    "file": "backend/app/db/repositories/feedback.py",
+    "status": "added",
+    "sha256": "1129daae8c7ed539fb91038133cc3e594058211e4e8634b497db7d9c4ffb9341"
+  },
+  {
+    "file": "backend/app/db/repositories/orioks.py",
+    "status": "added",
+    "sha256": "4072189a2b582cd707d7ef5dc393c218baf515121439d06c5628b6485b290b67"
+  },
+  {
+    "file": "backend/app/db/repositories/password_reset.py",
+    "status": "added",
+    "sha256": "fd4ffc6cce8c0bb25bc7a34b368c935b7baa43714af7bfaaa0d32236eed06583"
+  },
+  {
+    "file": "backend/app/db/repositories/users.py",
+    "status": "modified",
+    "sha256": "f7595e65b6ad1dd033a024b110b98ecfe759144b549f33a19c36d3ea6c0fdc21"
+  },
+  {
+    "file": "backend/app/db/session.py",
+    "status": "modified",
+    "sha256": "f1bd9431e999699465b87aa3bdd60c5f6155a980746896c95841167802e5e689"
+  },
+  {
+    "file": "backend/app/desktop_sync.py",
+    "status": "added",
+    "sha256": "29ede2f67725c3655a9fe4bfc5cdbc8aedd37b3909f75c0d77c9e2b8a4f2bdd2"
+  },
+  {
+    "file": "backend/app/enums/source.py",
+    "status": "modified",
+    "sha256": "56b9651e86bf2923657c8ce4cc393ddb577708a9b53f1efd4c19acea7bfe5147"
+  },
+  {
+    "file": "backend/app/feedback.py",
+    "status": "modified",
+    "sha256": "0af5afe8417eeb9879ec62180e2b73d65d0764736956b24ee60429b7b1bea5f9"
+  },
+  {
+    "file": "backend/app/main.py",
+    "status": "modified",
+    "sha256": "e6e1bcfbf65c268552df70ac1bfdc6f79c625e09a3ce78f4831d957bdfb9a4df"
+  },
+  {
+    "file": "backend/app/orioks.py",
+    "status": "modified",
+    "sha256": "8902948690c4e68c437e4f71f464ae6346a23bd25a9ee03e5c57fbbf0ee72508"
+  },
+  {
+    "file": "backend/app/orioks_direct.py",
+    "status": "added",
+    "sha256": "3bcf3c60142b1a19225bc5bec77a5f21b1901617f41a533f6be0489969f846d1"
+  },
+  {
+    "file": "backend/app/orioks_gateway.py",
+    "status": "added",
+    "sha256": "4781a088b39b195e2d8e2d3adcba187cd80077e66d413a41084e19d234170a3b"
+  },
+  {
+    "file": "backend/app/orioks_planner.py",
+    "status": "modified",
+    "sha256": "8ad75afc52f0224d2e21246e823b75e8526f6b2c818c00df8eb3105317361f5d"
+  },
+  {
+    "file": "backend/app/password_reset.py",
+    "status": "modified",
+    "sha256": "c1428e2a984e7624e4c36bd32ed1cdc2fa033b3da299e4eee80971407000acb9"
+  },
+  {
+    "file": "backend/app/pg_accounts.py",
+    "status": "added",
+    "sha256": "6e8bec1af669ffd073063e8c8d8a869bfcc4ababada57440e203e7aac3f1f521"
+  },
+  {
+    "file": "backend/app/pg_orioks.py",
+    "status": "added",
+    "sha256": "30ecc3bcf3f6b894f4c8ff95a41c4313ce806662accd9bcf1e03baa509f9f9f6"
+  },
+  {
+    "file": "backend/app/request_logging.py",
+    "status": "added",
+    "sha256": "86cc81e5b00470e4b4144a689a3d65bae72cf9cf741c13ec6b1559b31f98e1d8"
+  },
+  {
+    "file": "backend/app/routers/files.py",
+    "status": "added",
+    "sha256": "4beef23cc438b559b3e8f8fb9af5829a5b0996951e9114ef9c6e80476259e696"
+  },
+  {
+    "file": "backend/app/routers/planner.py",
+    "status": "added",
+    "sha256": "e24ef19f0f61c5279dc89d2f92ebf5916e05d93b5bc4ebd9a8c8e325c29a02ad"
+  },
+  {
+    "file": "backend/app/routers/sync.py",
+    "status": "added",
+    "sha256": "32c6dcc7baaba5377870a1a071038da0986c3588e81ea7633631678019772fbe"
+  },
+  {
+    "file": "backend/auth_tests/test_06_profile_and_feedback.py",
+    "status": "modified",
+    "sha256": "60b0d9fd873e6bb16943b40ea20b38638ff5f2c4ce11de11fd811947e528d4a4"
+  },
+  {
+    "file": "backend/auth_tests/test_08_orioks_connection.py",
+    "status": "modified",
+    "sha256": "8d601bb0b380c7e8455340e1d7b4b83902bb81606c30eadbc249b695a7c95b3d"
+  },
+  {
+    "file": "backend/auth_tests/test_11_test_design_gaps.py",
+    "status": "modified",
+    "sha256": "e1839496acb171a6383cd2b1c04340822ad280323af82b6dc933a387f2645142"
+  },
+  {
+    "file": "backend/auth_tests/test_merge_orioks_selection.py",
+    "status": "added",
+    "sha256": "e2b58b2a40c7f22fc19028aaa93bab853ce8b38e4af10c57faa044fdb8f8de9c"
+  },
+  {
+    "file": "backend/auth_tests/test_orioks_gateway.py",
+    "status": "added",
+    "sha256": "7505ace21ecd24589b75a89739769918741837a87ce1bf8bb8f763c160038918"
+  },
+  {
+    "file": "backend/auth_tests/test_password_reset_policy.py",
+    "status": "added",
+    "sha256": "31afb7f7cd0186a2117efb5211d8a7f16553671e8ae5903441fabfd2c083d91f"
+  },
+  {
+    "file": "backend/Dockerfile.postgres",
+    "status": "added",
+    "sha256": "cbe14d584ebe7849e4345fb8b73726fbfcea7fde405d733ba4810842d37a64dd"
+  },
+  {
+    "file": "backend/Dockerfile.postgres.dockerignore",
+    "status": "added",
+    "sha256": "148c861076b891d68b66f615e524f7e3bf8172f76c104704c38e1e0f13691f20"
+  },
+  {
+    "file": "backend/migrations/versions/0002_notes.py",
+    "status": "added",
+    "sha256": "f6fb92c00849026831667a9330e5800e0d0aa7e49e2dc4f2739e07e3cda5849b"
+  },
+  {
+    "file": "backend/migrations/versions/0003_schedule_proposals.py",
+    "status": "added",
+    "sha256": "423141a12a6ffa4acc8b3aa2c3f936fe0805f2d5294531dd0029573ae20835ee"
+  },
+  {
+    "file": "backend/migrations/versions/0004_password_reset_feedback.py",
+    "status": "added",
+    "sha256": "6458d76980261163a685ede9d4764b7a1dacd0fb11e3a4582919c8f383985e0f"
+  },
+  {
+    "file": "backend/migrations/versions/0005_orioks_postgresql.py",
+    "status": "added",
+    "sha256": "b844eaa403eb0bddbe946c8379c3f0d4414b0ececed073910433917a472991c4"
+  },
+  {
+    "file": "backend/migrations/versions/0006_planning_hours.py",
+    "status": "added",
+    "sha256": "988f605d829009e183afc8fa7026e610ac064b749294cf505bc8253d92cf137e"
+  },
+  {
+    "file": "backend/pyproject.toml",
+    "status": "modified",
+    "sha256": "399f60af6d577cd39691c23444807fbb745b9b0d56700570b04a10012584ad66"
+  },
+  {
+    "file": "backend/run_checks.ps1",
+    "status": "added",
+    "sha256": "e80e05c384345c558c957919757047d2a2e57bfe1bc3c589537e8d4baab23377"
+  },
+  {
+    "file": "backend/test_catalog.json",
+    "status": "modified",
+    "sha256": "cba36a931e8af2441cdb31cf6f806d1794081ff641ff36dd3cc3117b91c21bee"
+  },
+  {
+    "file": "backend/tests/test_01_postgresql_migrations.py",
+    "status": "modified",
+    "sha256": "d8a71017213ab1603714487ff9660e53e06e7ead12e40cad81682bede4d0a2be"
+  },
+  {
+    "file": "backend/tests/test_ai_assistant.py",
+    "status": "added",
+    "sha256": "cd2ea73f16e44cab4bcc4156d5c24a52b2a58534abc21ce3a4c42373dfa0fc23"
+  },
+  {
+    "file": "backend/tests/test_ai_client.py",
+    "status": "added",
+    "sha256": "8c5c7149a47966ea546e651811322fedc307f20f02cc5f846853b9a9bcef858a"
+  },
+  {
+    "file": "backend/tests/test_final_acceptance.py",
+    "status": "added",
+    "sha256": "066b494dc361a404c3ae74a267fa0de03cdf4df74252716724f3acb602d59dab"
+  },
+  {
+    "file": "backend/tests/test_integration_ui_contracts.py",
+    "status": "added",
+    "sha256": "3f8bc51c41633133b6917ee15dddd13e6f9fbcd09f7747358e063fca7bf9dc6c"
+  },
+  {
+    "file": "backend/tests/test_planner_api.py",
+    "status": "added",
+    "sha256": "cfe4222795eeee42ecf4fc512afda3c285cf76c747ba24dd06cc67bc8617d227"
+  },
+  {
+    "file": "backend/tests/test_postgres_account_support.py",
+    "status": "added",
+    "sha256": "9b4c2f9f90c265560f8b92bf3c406648ffbd9ea22d52d07ee393c3ba6f27a800"
+  },
+  {
+    "file": "backend/tests/test_postgres_orioks.py",
+    "status": "added",
+    "sha256": "b21cc73ec0a6f552eaf85d6ae35fe95b1e1ee7b383ae2669b21909c6068273ec"
+  },
+  {
+    "file": "backend/tests/test_schedule_proposals.py",
+    "status": "added",
+    "sha256": "02cb9da661a8ecead3cf1bae6575315a1ea448cf32d6359db42fd04ca713d0fb"
+  },
+  {
+    "file": "backend/tests/test_sync.py",
+    "status": "added",
+    "sha256": "64dc2a446d1ac3c661d27f3c9e7a8c2f2117ca61057eb0e7a849bac40b5d0bd2"
+  },
+  {
+    "file": "backend/uv.lock",
+    "status": "modified",
+    "sha256": "638ff446c98c446dae438f4ba4e3de5621f198cfc0b531ff89d94cdd46fa04d3"
+  },
+  {
+    "file": "compose.local.yaml",
+    "status": "added",
+    "sha256": "6eaecbf549c035fbcf7d6a5ce93afe38afe481a752cbfc63268643fef4b67703"
+  },
+  {
+    "file": "compose.services.yaml",
+    "status": "added",
+    "sha256": "8d256728a2b7c21394c72c005d4d026e21ffb4eb38043aed6f941d77d9c0bbac"
+  },
+  {
+    "file": "compose.yaml",
+    "status": "modified",
+    "sha256": "01b53d9d990074ffc201240c490e96e727b686aeffd513c5c4af6afff14514df"
+  },
+  {
+    "file": "database/docker/init.sql",
+    "status": "added",
+    "sha256": "7cadbd1491b976b51db76ed62bfb8b40ba5cecd74015cdae6a0a2bacd164c572"
+  },
+  {
+    "file": "DOCKER.md",
+    "status": "modified",
+    "sha256": "2c9233a22fc9ac4c7d5fe275d5423842fbdf77438d829d6e260edf702e77a280"
+  },
+  {
+    "file": "docs/ai-service.md",
+    "status": "added",
+    "sha256": "ad472cab4b1ceea9cd39db3d0bac607019654e3e398012af91ffc8d12a370d68"
+  },
+  {
+    "file": "docs/backend-postgresql.md",
+    "status": "added",
+    "sha256": "cc8112747d1b017cf4003205a6a32e76741076372d717cc72bc66d4d5c1cb93b"
+  },
+  {
+    "file": "docs/contracts.md",
+    "status": "modified",
+    "sha256": "07c8da0c2f0bd33e130efa1d57bc8ae9dd00a97296fa42e6af17e10259fec9e2"
+  },
+  {
+    "file": "docs/deployment-v12.md",
+    "status": "added",
+    "sha256": "d1c38458e4d93b92fb9db0aceafc98e987bcf2327f63fcfa2a55f62b25a5d576"
+  },
+  {
+    "file": "docs/desktop-sync.md",
+    "status": "added",
+    "sha256": "fcf703606c2074364071762d8a45d2384922c9b7b1b789808bef822afb51263f"
+  },
+  {
+    "file": "docs/integration-denis/index.html",
+    "status": "added",
+    "sha256": "c18d94c58b5675ce8b94b0829555abed38d7eea94fb5f28f86c7eb9ad9318a53"
+  },
+  {
+    "file": "docs/integration-denis/results/postgres-results.xml",
+    "status": "added",
+    "sha256": "7934d0fc1899a7a8be846ed5ba7b96c7667eff8c836cea6750f3335ccecb8de8"
+  },
+  {
+    "file": "docs/integration-denis/results/services-contracts-results.xml",
+    "status": "added",
+    "sha256": "0f0c41d28074026328966ea7a9697046ff725e2c2a95c5b55cbd04c6d8b2d182"
+  },
+  {
+    "file": "docs/integration-denis/results/sqlite-results.xml",
+    "status": "added",
+    "sha256": "52caf2ecfba1a17d5ea7c8d74e84146700bb8cd96286a2f3fa68df3c294a3f61"
+  },
+  {
+    "file": "docs/integration-denis/results/ui-smoke-results.json",
+    "status": "added",
+    "sha256": "ce0eb0b80da2bb25f50b3298a4b525748b0f97c7c48ebce184dd7d42d52dd697"
+  },
+  {
+    "file": "docs/integration-denis/results/ui-smoke.png",
+    "status": "added",
+    "sha256": "d58d61e02f78c62425cc483cf631410f67c4f4eca01051acc605fbda0812d8ee"
+  },
+  {
+    "file": "docs/microservices.md",
+    "status": "added",
+    "sha256": "3b93ba6ee292bad8279965b555fe1bb98f3f66ba9182a22ab4ddf2352f32e555"
+  },
+  {
+    "file": "docs/pr-final-planner.md",
+    "status": "added",
+    "sha256": "ebe7b6961c2ea7a1c14bb88d7168ba2539e2ec96eb27cd1c475b468d979da4a4"
+  },
+  {
+    "file": "docs/requirements-v12-matrix.md",
+    "status": "added",
+    "sha256": "2b09378cb0d588ab7189fd7e4dd661a2121a804349fabf158c4f7c39f2f34844"
+  },
+  {
+    "file": "docs/service-launch.md",
+    "status": "added",
+    "sha256": "03565977e15f8465f193f74bbcb57120788b6bb93e1fc58598e83959ab451d31"
+  },
+  {
+    "file": "frontend/docker/nginx.conf",
+    "status": "modified",
+    "sha256": "a563607edfc628db0548b0634f47d4e4365ccc40c1b2584a9f93f580bf346d18"
+  },
+  {
+    "file": "frontend/package.json",
+    "status": "modified",
+    "sha256": "641a49aacf86734a3ba658623e295f8913e46b29d959a7bae56068c14b1b47cb"
+  },
+  {
+    "file": "frontend/README.md",
+    "status": "modified",
+    "sha256": "a91166e435da455b98eae393644c78f9fda746b8472727d9426e13b41e5b3844"
+  },
+  {
+    "file": "frontend/src/api/assistant.ts",
+    "status": "added",
+    "sha256": "d019ef3b3ce394a748473b91d9089253b86035f74ccbcb216ea5813f9292bdda"
+  },
+  {
+    "file": "frontend/src/api/attachments.ts",
+    "status": "modified",
+    "sha256": "e28a487570b405c57b868818f1e216b758e155cbcee8ea036c282213d4180a7b"
+  },
+  {
+    "file": "frontend/src/api/client.ts",
+    "status": "modified",
+    "sha256": "fa80c0e9a50c3c51df66f8fc2d8a2e228b99e55722e05c1bb2db3789d9084c8d"
+  },
+  {
+    "file": "frontend/src/api/goals.ts",
+    "status": "modified",
+    "sha256": "fce3665e224b1c4df98d0caf8fa86db6efb1752761f59e3e32043da0d8cd9039"
+  },
+  {
+    "file": "frontend/src/api/planner.ts",
+    "status": "added",
+    "sha256": "f8bb5cf591ed80dce31b3331d861fabdb86ccade42841b72ef125d840ad99721"
+  },
+  {
+    "file": "frontend/src/api/schedule.ts",
+    "status": "added",
+    "sha256": "956af595ba9ff9c76a658b30fa19b370516af33d853df09f486e15058afa9f31"
+  },
+  {
+    "file": "frontend/src/api/tasks.ts",
+    "status": "modified",
+    "sha256": "185fa99fe67aed012b396a6d8098825cdb0f9dce672020e5f572d6ec49ec7ba6"
+  },
+  {
+    "file": "frontend/src/api/types.ts",
+    "status": "modified",
+    "sha256": "bee8c32ea513a670872b1211eca053c72798fa253152a88cb350e872bd5f5541"
+  },
+  {
+    "file": "frontend/src/App.tsx",
+    "status": "modified",
+    "sha256": "a743849e763e52d4609f2137ef6c1ab0e52c9938a4a5f0c72d1905820b8209cf"
+  },
+  {
+    "file": "frontend/src/auth/AuthContext.tsx",
+    "status": "modified",
+    "sha256": "3af3932f698f0b05bb95026c1dad07c673a5d035a17a5dc19d0466ecbdd2c642"
+  },
+  {
+    "file": "frontend/src/auth/RequireAuth.tsx",
+    "status": "modified",
+    "sha256": "f1b481a745ea5c4c30ce885d1c4029036991359a52c6e21e1d069181d847f289"
+  },
+  {
+    "file": "frontend/src/categories/CategoriesContext.tsx",
+    "status": "modified",
+    "sha256": "9d7fb3fceace976c8a6743b67698f83f691e6a61461e624b29218bfe46838afa"
+  },
+  {
+    "file": "frontend/src/components/Attachments.tsx",
+    "status": "added",
+    "sha256": "c3759bcb9f8ac90597a26ab59b1310531ea66cd4e77f16c88af65c4d12b58d8d"
+  },
+  {
+    "file": "frontend/src/components/NewTaskModal.tsx",
+    "status": "modified",
+    "sha256": "bfc49069dfe31f8d6e6526d52fbd2b40003c3e62fd63fa56324b0ff2f925fcbe"
+  },
+  {
+    "file": "frontend/src/components/Sidebar.tsx",
+    "status": "modified",
+    "sha256": "c2e6e27c5a19266d05846968398367c261a0ed9e636d3e5b85e64ca41fd4bdf2"
+  },
+  {
+    "file": "frontend/src/components/TaskAttachments.tsx",
+    "status": "modified",
+    "sha256": "87a8293fd65791dc4ba63c352c263d7d3f1a906c45c218f379138aa1ae1a0735"
+  },
+  {
+    "file": "frontend/src/components/TaskCard.tsx",
+    "status": "modified",
+    "sha256": "9b2168d1928818711c4182c6807c07929e4d40f2684913f415524cbcdc9efe23"
+  },
+  {
+    "file": "frontend/src/lib/dates.ts",
+    "status": "modified",
+    "sha256": "ffcf0d8f86a3e4307c356ccdde6132b8d66504fa6f5a61a79578c540ddadce64"
+  },
+  {
+    "file": "frontend/src/lib/download.ts",
+    "status": "added",
+    "sha256": "abdffd3f9e07adbe6e8bef9b793488bf273acc3d8e49ec824cb06898bb722e6f"
+  },
+  {
+    "file": "frontend/src/lib/schedule.ts",
+    "status": "modified",
+    "sha256": "c55aaa9b4ec0dd214f7caaad50b591396985a0f6fc7d1fd24e30ddc28ec51897"
+  },
+  {
+    "file": "frontend/src/main.tsx",
+    "status": "modified",
+    "sha256": "e45e9446d10b17d64b183e26c66b29726e3eaefd8c106dfcebbab1697eed0a3d"
+  },
+  {
+    "file": "frontend/src/OrioksPlanning.tsx",
+    "status": "modified",
+    "sha256": "7c732f6a193141565d2394a55090de7f53987a721bc0bd043157e37e2d333c33"
+  },
+  {
+    "file": "frontend/src/pages/Analytics.tsx",
+    "status": "modified",
+    "sha256": "52fda1dd9c4a71a2cc59e18fd3dda86a4e05d5a71151c67e79d505149093da8b"
+  },
+  {
+    "file": "frontend/src/pages/Assistant.css",
+    "status": "modified",
+    "sha256": "eea324ae48f761e8ddb5d9df20d994aec429344f824ceb27581cb74feb977496"
+  },
+  {
+    "file": "frontend/src/pages/Assistant.tsx",
+    "status": "modified",
+    "sha256": "26913b70c9e81b4d8a40c9d14d02b6d810aeb3ac1958256315af3b4625b0723a"
+  },
+  {
+    "file": "frontend/src/pages/AssistantActions.tsx",
+    "status": "added",
+    "sha256": "2086465478b5a42fa6697209573a4541157376ae8b0cac639f1496479bd49ac4"
+  },
+  {
+    "file": "frontend/src/pages/Calendar.css",
+    "status": "modified",
+    "sha256": "cf5751e253299ccae6e186e3388b7cba7d43b0ccdf9aeb62e156ede1c539136b"
+  },
+  {
+    "file": "frontend/src/pages/Calendar.tsx",
+    "status": "modified",
+    "sha256": "12833a6f0b650f8bc17a2679e949158bfd62622a4409a5a40487ec67dd2d19b5"
+  },
+  {
+    "file": "frontend/src/pages/CalendarEditor.tsx",
+    "status": "added",
+    "sha256": "c80597fe436ccaa782f822ed8fc6a86b76671aaa28f9bd0362d0058206c609f2"
+  },
+  {
+    "file": "frontend/src/pages/Feedback.tsx",
+    "status": "modified",
+    "sha256": "0e533558894a8cc86d9b57d1b259442fa890aeac90ecfc0c412ae3b0becf77ec"
+  },
+  {
+    "file": "frontend/src/pages/Goals.tsx",
+    "status": "modified",
+    "sha256": "f002257b0441eceaa8fe16d27adf0e97372b64e0b87063953ad48aacd25d6e00"
+  },
+  {
+    "file": "frontend/src/pages/Notes.tsx",
+    "status": "added",
+    "sha256": "21bd273ab3d6e7b199273b6190b9bdec0f16877b373e692aa10def39c5b0b43e"
+  },
+  {
+    "file": "frontend/src/pages/Offline.tsx",
+    "status": "added",
+    "sha256": "a3d8d867e8fe46f610bea92d35afa3f5de66338f53f7b3db19e58716d1b964cb"
+  },
+  {
+    "file": "frontend/src/pages/OrioksPage.tsx",
+    "status": "modified",
+    "sha256": "68805c42853fc96d3a57099505ad29f0d8f65bbf08c8cd379197259913733a84"
+  },
+  {
+    "file": "frontend/src/pages/Profile.tsx",
+    "status": "modified",
+    "sha256": "08c6621a5a72e2e976243354db30baf39dbf3ea18c1374f8e81e10733fd2691e"
+  },
+  {
+    "file": "frontend/src/pages/StudySummary.tsx",
+    "status": "added",
+    "sha256": "5e65446c3a63aabc0a6532c30b6868a22b6acad6148d0cfb2b707c584ba3f14b"
+  },
+  {
+    "file": "frontend/src/services/offlineSnapshot.ts",
+    "status": "added",
+    "sha256": "2f7b3b06e38df55846a7c4c43bcf1855927b5b4d7b762bd28c062148198cb040"
+  },
+  {
+    "file": "frontend/src/tasks/helpers.ts",
+    "status": "modified",
+    "sha256": "68c681c3ad942990146d5228d4e7940eb717324f5c57884c5597bccf95b48a81"
+  },
+  {
+    "file": "frontend/src/tasks/TasksContext.tsx",
+    "status": "modified",
+    "sha256": "36e537ffe308b04e55c29d2a8aea0bf6e57b09bb211c52f2abdadde5dd89b8c6"
+  },
+  {
+    "file": "frontend/tests/acceptance-browser.mjs",
+    "status": "added",
+    "sha256": "f54d3d2ae49d698a445f832c13ace062b2c662971da22cea2cc5a1e751943c26"
+  },
+  {
+    "file": "frontend/tests/schedule-browser.mjs",
+    "status": "added",
+    "sha256": "78ee812db0e5f96f752a320533cd4f345d7ea7d9c594136b1fa08e3f088f9872"
+  },
+  {
+    "file": "frontend/tests/schedule.mjs",
+    "status": "added",
+    "sha256": "a0120937d95772844d658103eee56fd19f5ad832917e1e510b649b077c37b440"
+  },
+  {
+    "file": "frontend/vite.config.ts",
+    "status": "modified",
+    "sha256": "56cad95700867ef60cc3db8c448993c1736397b806a886c34a3e33e25cd7030e"
+  },
+  {
+    "file": "LOCAL_START.md",
+    "status": "modified",
+    "sha256": "503586e74bc87110adcad540c193f2431aef315d8903c837544740a5b69216f2"
+  },
+  {
+    "file": "MAIL_SETUP.md",
+    "status": "modified",
+    "sha256": "1ab3f12fe01f0f71fac39419b9f1c5daab4b57d9992585b1899902fb0f58e207"
+  },
+  {
+    "file": "ORIOKS_PLANNING.md",
+    "status": "modified",
+    "sha256": "c736a9c3e5e5819ecdc95d3e3271c817d22a17aa5e7b1bb84d5ca1f824291f99"
+  },
+  {
+    "file": "ORIOKS_SETUP.md",
+    "status": "modified",
+    "sha256": "28666f3570c5be44574f5092ea95b64ba2dac1ded109fccaa1df94b3227096c2"
+  },
+  {
+    "file": "README.md",
+    "status": "modified",
+    "sha256": "bfed1d9f827a565069ebb5d0d6728c25deaa1835ffba5ae5a7658bd301857986"
+  },
+  {
+    "file": "services/ai/app.py",
+    "status": "added",
+    "sha256": "591ee0d921d0adf7091bc55a759c47deed4761ff705180524e658f8f2eb9d5ca"
+  },
+  {
+    "file": "services/ai/assistant.py",
+    "status": "added",
+    "sha256": "34afbda7b50c1d40c633022c260e1c76294dfa7bce38aeb47e02422096a39aae"
+  },
+  {
+    "file": "services/ai/llm_client.py",
+    "status": "added",
+    "sha256": "362e2b6cab5c5502b865ec23c621094fa96002c604b81d5664a8a14978d050ea"
+  },
+  {
+    "file": "services/ai/prompts.py",
+    "status": "added",
+    "sha256": "d77467583e13e6327a9bdce73745106ef029342f1d1927d42bc28f741248032f"
+  },
+  {
+    "file": "services/ai/test_ai_app.py",
+    "status": "added",
+    "sha256": "b77a214b88c60579ac4ca80dfbbcff490739ff8c26931ec04b3b03480d96af6f"
+  },
+  {
+    "file": "services/ai/test_assistant.py",
+    "status": "added",
+    "sha256": "8bc2a44a2c2b436bccb00c189174c0db93ab7b7296f0682de4122a17510a79ac"
+  },
+  {
+    "file": "services/ai/test_llm_client.py",
+    "status": "added",
+    "sha256": "69eb0764215d5db1f37f8ec4139e6dff4dce2aa518a7e5f29d1424d95b449e63"
+  },
+  {
+    "file": "services/ai/test_validator.py",
+    "status": "added",
+    "sha256": "6708ed4e5d4ca53706505a61074c18b88e47d5a6a53b8e12cf1b45f43a36d2b5"
+  },
+  {
+    "file": "services/conftest.py",
+    "status": "added",
+    "sha256": "9420e828b330f7b2aa49ee6a5f00c5878b2f00e290fc041ee69414877aa764ff"
+  },
+  {
+    "file": "services/Dockerfile",
+    "status": "added",
+    "sha256": "cdd05ff9603acc02f1f1466d73871f9c2cc837a93cee93fdf60a38b877285da9"
+  },
+  {
+    "file": "services/Dockerfile.dockerignore",
+    "status": "added",
+    "sha256": "3016924465e55280aedc9f23fc9b08a12bb242f5969397bf53a392b87ecbb986"
+  },
+  {
+    "file": "services/orioks/app.py",
+    "status": "added",
+    "sha256": "b1ac6cd8a22b1cc0c0823117c97e69c9b23e91a423ddf619baaf4752036cf88f"
+  },
+  {
+    "file": "services/orioks/test_orioks_app.py",
+    "status": "added",
+    "sha256": "e5269311ccdd83a7d91b7224fcd2beb2aa1625f89348525fb5b3bd5fe7eef5a6"
+  },
+  {
+    "file": "services/orioks/test_upstream.py",
+    "status": "added",
+    "sha256": "be7234c09ec072a7f102cbf578126ff97ccc3a2672918c850d17aa0085cd1617"
+  },
+  {
+    "file": "services/orioks/upstream.py",
+    "status": "added",
+    "sha256": "a5b77b2a1dc9be1c18f192ab2419db6848602270260268c742a1e772315402e2"
+  },
+  {
+    "file": "services/requirements.txt",
+    "status": "added",
+    "sha256": "a5d875a465df8b892612c8fcbaa334e14759d350dd8b206b77337a8cb77d9fb7"
+  }
+]

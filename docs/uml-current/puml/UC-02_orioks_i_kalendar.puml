@@ -1,0 +1,44 @@
+@startuml UC-02_orioks_i_kalendar
+!include style.iuml
+title UC-02. ОРИОКС, календарь и помощь
+caption Объединённая реализация · 30.11.2026 · оба режима
+left to right direction
+actor "Вошедший пользователь" as U
+actor "ОРИОКС API" as OR
+rectangle "Adaptive AI Planner" {
+ usecase "Подключить / отключить ОРИОКС" as CONNECT
+ usecase "Обновить учебный снимок" as SYNC
+ usecase "Загрузить расписание группы" as SCH
+ usecase "Настроить семестр и правила" as RULES
+ usecase "Получить предпросмотр задач" as PREVIEW
+ usecase "Выбрать мероприятия,\nуточнить сроки и импортировать" as APPLY
+ usecase "Просмотреть календарь" as CAL
+ usecase "События и интервалы задач" as EVENTS
+ usecase "Посмотреть пересечения" as OVER
+ usecase "Сохранить обращение в помощь" as FEEDBACK
+}
+U --> CONNECT
+U --> SYNC
+U --> SCH
+U --> RULES
+U --> PREVIEW
+U --> APPLY
+U --> CAL
+U --> EVENTS
+U --> OVER
+U --> FEEDBACK
+CONNECT --> OR
+SYNC --> OR
+SCH --> OR
+note bottom of APPLY
+ Для применения требуется существующий preview.
+ Выбранные задачи импортируются транзакционно.
+ В PostgreSQL возможны обновления выбранных дублей.
+end note
+note bottom of EVENTS
+ Только PostgreSQL: события, интервалы,
+ занятия ОРИОКС, календарь день/неделя.
+ SQLite: plannedDate и сроки задач,
+ отдельный показ лабораторных.
+end note
+@enduml

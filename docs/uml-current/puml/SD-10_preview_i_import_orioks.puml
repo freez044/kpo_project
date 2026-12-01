@@ -1,0 +1,37 @@
+@startuml SD-10_preview_i_import_orioks
+!include style.iuml
+title SD-10. Предпросмотр и применение импорта ОРИОКС
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant OrioksPlanning as UI
+participant "Planner router ОРИОКС" as API
+participant PostgresOrioksPlanner as P
+database PostgreSQL as DB
+
+U -> UI : рассчитать учебные задачи
+UI -> API : POST /api/v1/orioks/planning/preview
+API -> P : preview(owner)
+P -> DB : snapshot + schedule + settings
+P -> P : eventKeys, даты, основания расчёта
+P -> DB : preview + fingerprint + expires_at
+P --> UI : previewId + мероприятия + дубли
+U -> UI : выбрать мероприятия; уточнить даты
+UI -> API : POST /api/v1/orioks/planning/apply
+API -> P : apply(owner, selection)
+P -> DB : transaction; preview владельца; блокировки
+alt истёк / данные изменились / неверный выбор
+ P --> UI : 409 PREVIEW_EXPIRED / PREVIEW_CHANGED либо 422
+else снимок актуален
+ P -> DB : вставить выбранные задачи; пропустить дубли
+ opt updateEventKeys в PostgreSQL
+  P -> DB : обновить подтверждённые импортированные записи
+ end
+ P -> DB : commit
+ P --> UI : createdCount / skippedCount / taskIds
+end
+note over UI,DB
+ Ручная дата не должна нарушать порядок сроков.
+ SQLite запрещает updateEventKeys; новые задачи импортирует отдельно.
+end note
+@enduml

@@ -1,0 +1,25 @@
+@startuml AD-08_integrated
+!include style.iuml
+title AD-08. Офлайн-режим только для чтения
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+start
+
+:Вошедший пользователь; определить accountsStorage;
+if (PostgreSQL?) then (да)
+ :Обновлять согласованный снимок в IndexedDB;
+ :Привязать запись к аккаунту и поколению владельца;
+ if (Потеряна связь?) then (да)
+  :Прочитать снимок того же аккаунта;
+  :Показать сохранённые канбан и календарь без редактирования;
+  :Загрузить оболочку из Service Worker, если доступна;
+  :При восстановлении связи попробовать refresh;
+ endif
+ if (Logout / другой аккаунт?) then (да)
+  :Очистить токен и офлайн-снимок;
+ endif
+else (SQLite / mock)
+ :Не запрашивать PostgreSQL offline-snapshot;
+endif
+
+stop
+@enduml

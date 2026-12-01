@@ -1,0 +1,88 @@
+@startuml CL-01_osnovnye_dannye
+!include style.iuml
+title CL-01. Основные данные локальной SQLite
+caption Текущая локальная реализация · 30.11.2026
+top to bottom direction
+skinparam linetype polyline
+skinparam nodesep 65
+skinparam ranksep 65
+hide empty methods
+class "users" as U <<table>> {
+ id: TEXT PK
+ email: TEXT UNIQUE NOCASE
+ password_hash: TEXT
+ first_name, last_name: TEXT
+ study_group: TEXT?
+ timezone: TEXT
+ failed_login_count: INTEGER
+ locked_until, created_at: REAL
+ ai_history_enabled: INTEGER
+}
+class "sessions" as S <<table>> {
+ id: TEXT PK
+ user_id: TEXT FK
+ refresh_token_hash: TEXT UNIQUE
+ created_at, expires_at: REAL
+ revoked_at: REAL?
+}
+class "categories" as C <<table>> {
+ id: TEXT PK
+ user_id: TEXT FK
+ name, name_key: TEXT
+ color: TEXT?
+ UNIQUE(user_id, name_key)
+}
+class "goals" as G <<table>> {
+ id: TEXT PK
+ user_id: TEXT FK
+ title, description: TEXT
+ status: TEXT
+ deadline: TEXT?
+ category_id: TEXT? FK
+ duration_minutes: INTEGER?
+}
+class "tasks" as T <<table>> {
+ id: TEXT PK
+ user_id: TEXT FK
+ title, description: TEXT
+ status, priority: TEXT
+ deadline, planned_date: TEXT?
+ category: TEXT?
+ goal_id, category_id: TEXT? FK
+ duration_minutes, sort_order: INTEGER?
+ completed_at: TEXT?
+ created_at, updated_at: TEXT
+ source: TEXT
+ source_key: TEXT?
+ orioks_metadata: TEXT? JSON
+}
+class "task_files" as F <<table>> {
+ id: TEXT PK
+ task_id, user_id: TEXT FK
+ name, content_type: TEXT
+ size: INTEGER
+ created_at: TEXT
+ content: BLOB
+}
+U "1" *-right- "0..*" S
+U -[hidden]down- C
+C "0..1" -- "0..*" G
+C "0..1" -- "0..*" T
+G "0..1" o-- "0..*" T
+T "1" *-- "0..*" F
+note left of C
+ users.id → user_id всех таблиц:
+ FK ON DELETE CASCADE.
+ Удаление категории: SET NULL(category_id).
+ Удаление цели: SET NULL(goal_id).
+ Удаление задачи: CASCADE для task_files.
+end note
+note bottom of T
+ Статусы: BACKLOG, PLANNED, IN_PROGRESS,
+ IN_HOLD, DONE, CANCELLED.
+ Приоритеты: LOW, MEDIUM, HIGH, URGENT.
+ Фактические source: MANUAL, ORIOKS.
+ UNIQUE(user_id, source_key) при source_key != NULL.
+ Владение связанными объектами проверяет API.
+end note
+@enduml

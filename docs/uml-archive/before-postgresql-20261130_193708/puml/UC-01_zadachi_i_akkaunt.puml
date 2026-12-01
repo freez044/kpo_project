@@ -1,0 +1,49 @@
+@startuml UC-01_zadachi_i_akkaunt
+!include style.iuml
+title UC-01. Учётная запись, задачи, цели и файлы
+caption Текущая локальная реализация · 30.11.2026
+left to right direction
+actor "Гость" as G
+actor "Вошедший пользователь" as U
+rectangle "Adaptive AI Planner · текущая версия" {
+ package "Аккаунт" {
+  usecase "Зарегистрироваться" as REG
+  usecase "Войти" as LOGIN
+  usecase "Восстановить пароль\nпо коду из письма" as RESET
+  usecase "Изменить профиль" as PROFILE
+  usecase "Выйти" as LOGOUT
+  usecase "Удалить аккаунт\nс подтверждением паролем" as DELETE
+ }
+ package "Планировщик" {
+  usecase "Просмотреть главную\nи статистику задач" as HOME
+  usecase "Создать, открыть,\nизменить, удалить задачу" as TASK
+  usecase "Просмотреть канбан" as BOARD
+  usecase "Изменить статус\nчерез select или перенос" as STATUS
+  usecase "Отфильтровать канбан\nпо категории и приоритету" as FILTER
+  usecase "Управлять целями\nи связями с задачами" as GOAL
+  usecase "Просмотреть прогресс цели" as PROGRESS
+  usecase "Управлять категориями" as CATEGORY
+  usecase "Прикрепить, скачать,\nудалить файл задачи" as FILE
+ }
+}
+G --> REG
+G --> LOGIN
+G --> RESET
+U --> PROFILE
+U --> LOGOUT
+U --> DELETE
+U --> HOME
+U --> TASK
+U --> BOARD
+U --> STATUS
+U --> GOAL
+U --> PROGRESS
+U --> CATEGORY
+U --> FILE
+FILTER .> BOARD : <<extend>>
+STATUS .> BOARD : <<extend>>
+note bottom of STATUS
+ Статус можно менять также
+ в форме задачи и на других экранах.
+end note
+@enduml

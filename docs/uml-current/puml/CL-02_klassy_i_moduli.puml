@@ -1,0 +1,75 @@
+@startuml CL-02_klassy_i_moduli
+!include style.iuml
+title CL-02. Реальные классы и модули backend
+caption Объединённая реализация · 30.11.2026 · оба режима
+class "app.main" as Main <<module>> {
++create_app(settings, postgres_engine, ai_client)
+}
+class AccountService {
++register(data)
++login(data)
++refresh(token)
++current_user(token)
+}
+class PostgresAccounts {
++issue(db, user, session_id)
++claims(token)
++verify(password, hash)
+}
+class "app.routers.planner" as Routes <<module>> {
++create_planner_router(accounts, ai_client)
+}
+class TaskRepository {
++list(user_id, filters)
++create(user_id, data)
++update(user_id, id, data)
++delete(user_id, id)
+}
+class GoalRepository
+class CategoryRepository
+class UserRepository
+class PasswordResetService {
++request_code(email, ip)
++confirm(data, ip)
+}
+class PostgresPasswordResetStore
+class PostgresFeedbackService
+class OrioksService
+class PostgresOrioksService
+class PostgresOrioksPlanner
+class ScheduleService {
++generate(owner, scope, key, request_id)
++apply(db, owner, id, data)
+}
+class AssistantService {
++generate(owner, request_id, ...)
+}
+class AIClient
+class RemoteOrioksClient
+PostgresAccounts --|> AccountService
+PostgresOrioksService --|> OrioksService
+Main ..> PostgresAccounts
+Main ..> Routes
+Main ..> PasswordResetService
+Main ..> PostgresFeedbackService
+Main ..> PostgresOrioksService
+Main ..> PostgresOrioksPlanner
+PasswordResetService --> PostgresPasswordResetStore
+PostgresAccounts ..> UserRepository
+Routes ..> TaskRepository
+Routes ..> GoalRepository
+Routes ..> CategoryRepository
+Routes ..> UserRepository
+Routes --> ScheduleService
+Routes --> AssistantService
+AssistantService --> ScheduleService
+ScheduleService --> AIClient
+AssistantService --> AIClient
+PostgresOrioksService --> RemoteOrioksClient
+PostgresOrioksPlanner --> PostgresOrioksService
+note bottom of Main
+ Без DATABASE_URL: AccountService, TaskService,
+ SQLitePasswordResetStore, OrioksService, OrioksPlanner.
+ Имена модулей и сигнатуры сокращены.
+end note
+@enduml

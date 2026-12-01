@@ -9,7 +9,7 @@ UNIQUE, индексы и комментарии, чтобы `alembic revision -
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, time
 
 from sqlalchemy import (
     CHAR,
@@ -24,7 +24,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import CITEXT, ENUM
+from sqlalchemy.dialects.postgresql import CITEXT, ENUM, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.enums.priority import TaskPriority
@@ -84,6 +84,8 @@ class User(Base):
         comment='Учебная группа; при подключении ОРИОКС перезаписывается группой из профиля ОРИОКС',
     )
     timezone: Mapped[str] = mapped_column(String(64), server_default=text("'Europe/Moscow'"))
+    workday_start: Mapped[time] = mapped_column(server_default=text("'09:00'"))
+    workday_end: Mapped[time] = mapped_column(server_default=text("'22:00'"))
     ai_history_enabled: Mapped[bool] = mapped_column(server_default=text('true'))   # ФТ-40
     failed_login_count: Mapped[int] = mapped_column(server_default=text('0'))
     locked_until: Mapped[datetime | None]
@@ -162,6 +164,8 @@ class Task(Base):
               postgresql_where=text('deadline IS NOT NULL')),
         Index('tasks_goal_idx', 'goal_id', 'sort_order', postgresql_where=text('goal_id IS NOT NULL')),
         Index('tasks_category_idx', 'category_id', postgresql_where=text('category_id IS NOT NULL')),
+        Index('tasks_orioks_event_key', 'user_id', 'orioks_event_key', unique=True,
+              postgresql_where=text('orioks_event_key IS NOT NULL')),
         {'comment': 'Задачи (ФТ-06–ФТ-09, ФТ-30, ФТ-31)'},
     )
 
@@ -183,6 +187,8 @@ class Task(Base):
     source: Mapped[TaskSource] = mapped_column(
         _pg_enum(TaskSource, 'task_source'), server_default=text("'MANUAL'")
     )
+    orioks_event_key: Mapped[str | None] = mapped_column(String(64))
+    orioks_metadata: Mapped[dict | None] = mapped_column(JSONB)
     completed_at: Mapped[datetime | None]                   # ставит триггер при переходе в DONE
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _created_at()

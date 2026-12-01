@@ -1,0 +1,49 @@
+@startuml SD-01_registraciya_vhod
+!include style.iuml
+title SD-01. Регистрация, вход и ротация refresh
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "AccountService" as AS
+database "SQLite" as DB
+
+== Регистрация ==
+U -> UI : Заполнить форму
+UI -> API : POST /auth/register
+API -> AS : register(Registration)
+AS -> AS : Argon2id(password)
+AS -> DB : BEGIN; INSERT users; INSERT sessions
+alt email занят
+ DB --> AS : IntegrityError → rollback
+ API --> UI : 409 EMAIL_TAKEN
+else сохранено
+ DB --> AS : commit
+ API --> UI : 201; accessToken; HttpOnly refresh-cookie
+ UI --> U : Главная страница
+end
+== Вход ==
+U -> UI : Email и пароль
+UI -> API : POST /auth/login
+API -> AS : login(Credentials)
+AS -> DB : Найти пользователя и проверить блокировку
+alt locked_until в будущем
+ API --> UI : 429 TOO_MANY_ATTEMPTS
+else неверные данные
+ AS -> DB : Сохранить счётчик; на 5-й ошибке блокировка 15 мин
+ API --> UI : 401 INVALID_CREDENTIALS / 429
+else верный пароль
+ AS -> DB : Сбросить ошибки; INSERT sessions; commit
+ API --> UI : 200; токен и cookie
+end
+== Refresh ==
+UI -> API : POST /auth/refresh (cookie)
+API -> AS : refresh(token)
+AS -> DB : Найти действующую сессию; заменить refresh_token_hash
+note right of DB
+ session.id и срок жизни сессии сохраняются.
+ Другие устройства не отключаются.
+end note
+API --> UI : 200; новый accessToken и refresh-cookie
+@enduml

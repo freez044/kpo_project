@@ -1,0 +1,29 @@
+@startuml AD-02_zhizn_zadachi
+!include style.iuml
+title AD-02. Жизненный цикл задачи без выдуманной FSM
+caption Объединённая реализация · 30.11.2026 · оба режима
+start
+
+:Открыть форму / карточку задачи;
+:Передать только поддержанные выбранным режимом поля;
+:Проверить вход, поля, владельца и связи;
+if (Корректно?) then (да)
+ :Сохранить задачу;
+ :Показать один из статусов\nBACKLOG / PLANNED / IN_PROGRESS / IN_HOLD / DONE / CANCELLED;
+ if (Новый статус DONE?) then (да)
+  :Установить completedAt;
+ else (нет)
+  :При выходе из DONE очистить completedAt;
+ endif
+ :Обновить карточку, канбан и прогресс;
+else (нет)
+ :Показать управляемую ошибку; не менять сохранённые данные;
+endif
+note right
+ Любой валидный enum-статус может быть выбран через PATCH.
+ PostgreSQL default BACKLOG; наша форма явно выбирает статус.
+ SQLite API default PLANNED.
+end note
+
+stop
+@enduml

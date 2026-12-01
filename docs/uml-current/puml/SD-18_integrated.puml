@@ -1,0 +1,39 @@
+@startuml SD-18_integrated
+!include style.iuml
+title SD-18. Офлайн-снимок и восстановление связи
+caption Объединённая реализация · 30.11.2026 · PostgreSQL
+autonumber
+actor Пользователь as U
+participant AuthContext as UI
+participant "Planner API" as API
+database PostgreSQL as DB
+database "IndexedDB / localStorage" as CACHE
+participant "Service Worker" as SW
+
+UI -> API : GET /api/v1/health
+API --> UI : accountsStorage
+alt PostgreSQL и пользователь вошёл
+ UI -> API : GET /api/v1/offline-snapshot
+ API -> DB : согласованный снимок задач, категорий, календаря
+ API --> UI : accountId, период, generatedAt, данные
+ UI -> CACHE : сохранить только для текущего владельца
+else SQLite / mock
+ UI -> UI : не вызывать offline-snapshot
+end
+U -> UI : связь потеряна
+UI -> CACHE : прочитать снимок того же аккаунта
+SW --> UI : закэшированная оболочка, если установлена
+UI -> UI : Offline: канбан и календарь только для чтения
+note over UI,CACHE
+ Нет очереди офлайн-изменений.
+ Снимок ограничен сохранённым периодом.
+ Logout / смена аккаунта очищают доступ к чужому снимку.
+end note
+U -> UI : повторить соединение
+UI -> API : POST /api/v1/auth/refresh
+alt действующий сеанс
+ API --> UI : токен и профиль; online
+else отказ авторизации
+ API --> UI : 401; очистить снимок и перейти к входу
+end
+@enduml

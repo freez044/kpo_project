@@ -1,0 +1,47 @@
+@startuml SD-13_podklyuchenie_orioks
+!include style.iuml
+title SD-13. Подключение и отключение ОРИОКС
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "OrioksService" as OS
+database "SQLite" as DB
+participant "ОРИОКС API" as OR
+
+U -> UI : Логин и пароль ОРИОКС
+UI -> API : POST /orioks/connection
+API -> OS : connect(user_id, data)
+OS -> DB : Блок операции; лимит попыток подключения
+OS -> OR : GET /auth (Basic)
+alt неверные данные / лимит ключей
+ OR --> OS : 401 / 403
+ API --> UI : 400 ORIOKS_AUTH_FAILED / 409 ORIOKS_TOKEN_LIMIT
+else ключ выдан
+ OR --> OS : token
+ OS -> OS : AES-GCM, user_id как associated data
+ OS -> DB : Сохранить token_encrypted; commit
+ OS -> OR : /student; /student/disciplines; /events
+ alt загрузка успешна
+  OS -> DB : Обновить snapshot и users.study_group; commit
+  API --> UI : 200 Connection
+ else загрузка неуспешна
+  OS -> DB : Сохранить last_error; ключ остаётся
+  API --> UI : Доменная ошибка; повторить обновление
+ end
+end
+== Отключение ==
+U -> UI : Отключить; подтвердить
+UI -> API : DELETE /orioks/connection
+API -> OS : disconnect(user_id)
+OS -> DB : Получить и расшифровать токен
+OS -> OR : DELETE /student/tokens/{token}
+alt отзыв успешен или ключ уже отозван
+ OS -> DB : Удалить connection, planning, previews; commit
+ API --> UI : 204
+else другая ошибка внешнего API
+ API --> UI : Ошибка; локальное подключение сохраняется
+end
+note over OS, DB : Пароль ОРИОКС не сохраняется.
+@enduml

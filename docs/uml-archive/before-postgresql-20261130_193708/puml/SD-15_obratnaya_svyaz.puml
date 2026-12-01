@@ -1,0 +1,30 @@
+@startuml SD-15_obratnaya_svyaz
+!include style.iuml
+title SD-15. Сохранение обращения в разделе помощи
+caption Текущая локальная реализация · 30.11.2026
+autonumber
+actor "Пользователь" as U
+participant "React UI" as UI
+participant "FastAPI /api/v1" as API
+participant "FeedbackService" as FS
+database "SQLite" as DB
+
+U -> UI : Заполнить тему и описание
+UI -> API : POST /feedback {subject,message}
+API -> API : Проверить Bearer и FeedbackInput
+alt неверные поля
+ API --> UI : 422 VALIDATION_ERROR
+else поля допустимы
+ API -> FS : create(data, user_id)
+ FS -> DB : BEGIN; время последнего обращения
+ alt прошло меньше 30 секунд
+  FS -> DB : rollback
+  API --> UI : 429 RATE_LIMITED
+ else можно сохранить
+  FS -> DB : INSERT feedback; commit
+  API --> UI : 201 {id,createdAt}
+  UI -> UI : Очистить форму
+  UI --> U : Обращение сохранено; канал ответа не настроен
+ end
+end
+@enduml

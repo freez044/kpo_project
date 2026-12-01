@@ -1,0 +1,598 @@
+[
+  {
+    "id": "UC-01",
+    "name": "UC-01_zadachi_i_akkaunt",
+    "title": "UC-01. Учётная запись и личный планировщик",
+    "mode": "both",
+    "sources": [
+      "frontend/src/App.tsx",
+      "frontend/src/pages/Profile.tsx",
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/accounts.py",
+      "backend/app/attachments.py"
+    ]
+  },
+  {
+    "id": "UC-02",
+    "name": "UC-02_orioks_i_kalendar",
+    "title": "UC-02. ОРИОКС, календарь и помощь",
+    "mode": "both",
+    "sources": [
+      "backend/app/orioks.py",
+      "backend/app/pg_orioks.py",
+      "backend/app/orioks_planner.py",
+      "backend/app/orioks_gateway.py",
+      "services/orioks/app.py",
+      "services/orioks/upstream.py",
+      "frontend/src/pages/Calendar.tsx",
+      "frontend/src/components/LabSchedule.tsx",
+      "backend/app/feedback.py",
+      "backend/app/main.py",
+      "backend/app/routers/planner.py"
+    ]
+  },
+  {
+    "id": "UC-03",
+    "name": "UC-03_integrated",
+    "title": "UC-03. ИИ, заметки и работа без сети",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/ai_scheduling.py",
+      "backend/app/ai_assistant.py",
+      "backend/app/ai_client.py",
+      "services/ai/app.py",
+      "services/ai/assistant.py",
+      "services/ai/llm_client.py",
+      "frontend/src/pages/Assistant.tsx",
+      "frontend/src/pages/Notes.tsx",
+      "frontend/src/pages/Offline.tsx",
+      "frontend/src/auth/AuthContext.tsx",
+      "frontend/src/services/offlineSnapshot.ts"
+    ]
+  },
+  {
+    "id": "CL-01",
+    "name": "CL-01_osnovnye_dannye",
+    "title": "CL-01. Основные данные PostgreSQL",
+    "mode": "postgresql",
+    "sources": [
+      "database/postgresql/02_tables.sql",
+      "backend/app/db/models.py",
+      "backend/migrations/versions/0002_notes.py",
+      "backend/migrations/versions/0003_schedule_proposals.py",
+      "backend/migrations/versions/0004_password_reset_feedback.py",
+      "backend/migrations/versions/0005_orioks_postgresql.py",
+      "backend/migrations/versions/0006_planning_hours.py"
+    ]
+  },
+  {
+    "id": "CL-03",
+    "name": "CL-03_sluzhebnye_dannye",
+    "title": "CL-03. Служебные данные PostgreSQL",
+    "mode": "postgresql",
+    "sources": [
+      "database/postgresql/02_tables.sql",
+      "backend/app/db/models.py",
+      "backend/migrations/versions/0002_notes.py",
+      "backend/migrations/versions/0003_schedule_proposals.py",
+      "backend/migrations/versions/0004_password_reset_feedback.py",
+      "backend/migrations/versions/0005_orioks_postgresql.py",
+      "backend/migrations/versions/0006_planning_hours.py"
+    ]
+  },
+  {
+    "id": "CL-05",
+    "name": "CL-05_integrated",
+    "title": "CL-05. Календарь и файлы PostgreSQL",
+    "mode": "postgresql",
+    "sources": [
+      "database/postgresql/02_tables.sql",
+      "backend/app/db/models.py",
+      "backend/migrations/versions/0002_notes.py",
+      "backend/migrations/versions/0003_schedule_proposals.py",
+      "backend/migrations/versions/0004_password_reset_feedback.py",
+      "backend/migrations/versions/0005_orioks_postgresql.py",
+      "backend/migrations/versions/0006_planning_hours.py"
+    ]
+  },
+  {
+    "id": "CL-04",
+    "name": "CL-04_integrated",
+    "title": "CL-04. Данные сохранённого SQLite-режима",
+    "mode": "sqlite",
+    "sources": [
+      "backend/app/accounts.py",
+      "backend/app/local_tasks.py",
+      "backend/app/goals.py",
+      "backend/app/attachments.py",
+      "backend/app/password_reset.py",
+      "backend/app/orioks.py",
+      "backend/app/orioks_planner.py"
+    ]
+  },
+  {
+    "id": "CL-02",
+    "name": "CL-02_klassy_i_moduli",
+    "title": "CL-02. Реальные классы и модули backend",
+    "mode": "both",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/pg_accounts.py",
+      "backend/app/password_reset.py",
+      "backend/app/db/repositories/password_reset.py",
+      "backend/app/orioks.py",
+      "backend/app/pg_orioks.py",
+      "backend/app/orioks_planner.py",
+      "backend/app/orioks_gateway.py",
+      "services/orioks/app.py",
+      "services/orioks/upstream.py",
+      "backend/app/ai_scheduling.py",
+      "backend/app/ai_assistant.py",
+      "backend/app/ai_client.py",
+      "services/ai/app.py",
+      "services/ai/assistant.py",
+      "services/ai/llm_client.py"
+    ]
+  },
+  {
+    "id": "CD-01",
+    "name": "CD-01_komponenty",
+    "title": "CD-01. Компоненты объединённой реализации",
+    "mode": "both",
+    "sources": [
+      "compose.yaml",
+      "compose.local.yaml",
+      "frontend/docker/nginx.conf",
+      "frontend/src/api/client.ts",
+      "frontend/src/auth/AuthContext.tsx",
+      "frontend/src/services/offlineSnapshot.ts",
+      "frontend/vite.config.ts",
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/orioks_direct.py"
+    ]
+  },
+  {
+    "id": "LD-01",
+    "name": "LD-01_potok_vyzovov",
+    "title": "LD-01. Поток вызовов и выбор хранилища",
+    "mode": "both",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/config.py",
+      "frontend/src/api/client.ts",
+      "backend/app/routers/sync.py"
+    ]
+  },
+  {
+    "id": "DD-01",
+    "name": "DD-01_integrated",
+    "title": "DD-01. Развёртывание PostgreSQL через Compose",
+    "mode": "deployment",
+    "sources": [
+      "compose.yaml",
+      "compose.local.yaml",
+      "backend/Dockerfile.postgres",
+      "frontend/Dockerfile",
+      "services/Dockerfile",
+      "database/docker/init.sql"
+    ]
+  },
+  {
+    "id": "SD-01",
+    "name": "SD-01_registraciya_vhod",
+    "title": "SD-01. Регистрация и вход PostgreSQL",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/accounts.py",
+      "backend/app/pg_accounts.py",
+      "frontend/src/auth/AuthContext.tsx",
+      "backend/app/db/repositories/users.py"
+    ]
+  },
+  {
+    "id": "SD-02",
+    "name": "SD-02_sozdanie_zadachi",
+    "title": "SD-02. Создание задачи и фоновое предложение",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/db/repositories/tasks.py",
+      "backend/app/ai_scheduling.py",
+      "frontend/src/components/NewTaskModal.tsx"
+    ]
+  },
+  {
+    "id": "SD-03",
+    "name": "SD-03_udalenie_zadachi",
+    "title": "SD-03. Удаление задачи, интервалов и файлов",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/db/repositories/tasks.py",
+      "backend/app/routers/files.py",
+      "frontend/src/components/DeleteTaskButton.tsx",
+      "database/postgresql/04_functions_triggers.sql"
+    ]
+  },
+  {
+    "id": "SD-04",
+    "name": "SD-04_kanban_status",
+    "title": "SD-04. Статус канбана и completedAt",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/db/repositories/tasks.py",
+      "frontend/src/pages/Kanban.tsx",
+      "frontend/src/components/NewTaskModal.tsx",
+      "database/postgresql/04_functions_triggers.sql"
+    ]
+  },
+  {
+    "id": "SD-05",
+    "name": "SD-05_celi_i_svyazi",
+    "title": "SD-05. Цель, задачи и прогресс",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/db/repositories/goals.py",
+      "backend/app/db/repositories/tasks.py",
+      "frontend/src/pages/Goals.tsx",
+      "frontend/src/goals/helpers.ts"
+    ]
+  },
+  {
+    "id": "SD-06",
+    "name": "SD-06_raspisanie_laboratornyh",
+    "title": "SD-06. Получение расписания лабораторных",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/orioks.py",
+      "backend/app/pg_orioks.py",
+      "backend/app/orioks_planner.py",
+      "backend/app/orioks_gateway.py",
+      "services/orioks/app.py",
+      "services/orioks/upstream.py",
+      "frontend/src/OrioksPlanning.tsx",
+      "frontend/src/components/LabSchedule.tsx"
+    ]
+  },
+  {
+    "id": "SD-07",
+    "name": "SD-07_vosstanovlenie_seansa",
+    "title": "SD-07. Восстановление и отзыв сеанса",
+    "mode": "both",
+    "sources": [
+      "backend/app/accounts.py",
+      "backend/app/pg_accounts.py",
+      "frontend/src/api/client.ts",
+      "frontend/src/auth/AuthContext.tsx"
+    ]
+  },
+  {
+    "id": "SD-08",
+    "name": "SD-08_vosstanovlenie_parolya",
+    "title": "SD-08. Восстановление пароля через код",
+    "mode": "both",
+    "sources": [
+      "backend/app/password_reset.py",
+      "backend/app/db/repositories/password_reset.py",
+      "frontend/src/pages/PasswordRecovery.tsx"
+    ]
+  },
+  {
+    "id": "SD-09",
+    "name": "SD-09_glavnaya_i_statistika",
+    "title": "SD-09. Главная и аналитика задач",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "frontend/src/pages/Dashboard.tsx",
+      "frontend/src/pages/Analytics.tsx",
+      "frontend/src/tasks/helpers.ts",
+      "backend/app/local_tasks.py"
+    ]
+  },
+  {
+    "id": "SD-10",
+    "name": "SD-10_preview_i_import_orioks",
+    "title": "SD-10. Предпросмотр и применение импорта ОРИОКС",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/orioks.py",
+      "backend/app/pg_orioks.py",
+      "backend/app/orioks_planner.py",
+      "backend/app/orioks_gateway.py",
+      "services/orioks/app.py",
+      "services/orioks/upstream.py",
+      "frontend/src/OrioksPlanning.tsx"
+    ]
+  },
+  {
+    "id": "SD-11",
+    "name": "SD-11_udalenie_celi",
+    "title": "SD-11. Удаление цели с сохранением задач",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/db/repositories/goals.py",
+      "frontend/src/api/goals.ts",
+      "frontend/src/pages/Goals.tsx",
+      "backend/app/goals.py"
+    ]
+  },
+  {
+    "id": "SD-12",
+    "name": "SD-12_fajly_zadachi",
+    "title": "SD-12. Файлы задачи и наследование файлов цели",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/routers/files.py",
+      "backend/app/attachment_types.py",
+      "frontend/src/api/attachments.ts",
+      "frontend/src/components/TaskAttachments.tsx",
+      "frontend/src/components/Attachments.tsx"
+    ]
+  },
+  {
+    "id": "SD-13",
+    "name": "SD-13_podklyuchenie_orioks",
+    "title": "SD-13. Подключение ОРИОКС через сервисный шлюз",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/orioks.py",
+      "backend/app/pg_orioks.py",
+      "backend/app/orioks_planner.py",
+      "backend/app/orioks_gateway.py",
+      "services/orioks/app.py",
+      "services/orioks/upstream.py",
+      "frontend/src/pages/OrioksPage.tsx",
+      "backend/app/orioks_direct.py"
+    ]
+  },
+  {
+    "id": "SD-14",
+    "name": "SD-14_kategorii",
+    "title": "SD-14. Категории и общее состояние интерфейса",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/db/repositories/categories.py",
+      "frontend/src/categories/CategoriesContext.tsx",
+      "frontend/src/tasks/TasksContext.tsx",
+      "frontend/src/pages/Categories.tsx"
+    ]
+  },
+  {
+    "id": "SD-15",
+    "name": "SD-15_obratnaya_svyaz",
+    "title": "SD-15. Обратная связь сохраняется в хранилище",
+    "mode": "both",
+    "sources": [
+      "backend/app/feedback.py",
+      "backend/app/db/repositories/feedback.py",
+      "frontend/src/pages/Feedback.tsx"
+    ]
+  },
+  {
+    "id": "SD-16",
+    "name": "SD-16_integrated",
+    "title": "SD-16. Календарь, события и интервалы задач",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "frontend/src/pages/Calendar.tsx",
+      "frontend/src/pages/CalendarEditor.tsx",
+      "frontend/src/lib/schedule.ts",
+      "frontend/src/api/schedule.ts"
+    ]
+  },
+  {
+    "id": "SD-17",
+    "name": "SD-17_integrated",
+    "title": "SD-17. ИИ-планирование: предложение и применение",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/ai_scheduling.py",
+      "backend/app/ai_assistant.py",
+      "backend/app/ai_client.py",
+      "services/ai/app.py",
+      "services/ai/assistant.py",
+      "services/ai/llm_client.py",
+      "frontend/src/pages/Assistant.tsx",
+      "frontend/src/pages/AssistantActions.tsx"
+    ]
+  },
+  {
+    "id": "SD-18",
+    "name": "SD-18_integrated",
+    "title": "SD-18. Офлайн-снимок и восстановление связи",
+    "mode": "postgresql",
+    "sources": [
+      "frontend/src/auth/AuthContext.tsx",
+      "frontend/src/services/offlineSnapshot.ts",
+      "frontend/src/pages/Offline.tsx",
+      "frontend/vite.config.ts",
+      "backend/app/main.py",
+      "backend/app/routers/planner.py"
+    ]
+  },
+  {
+    "id": "SD-19",
+    "name": "SD-19_integrated",
+    "title": "SD-19. Заметки пользователя",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "frontend/src/pages/Notes.tsx",
+      "frontend/src/api/planner.ts",
+      "backend/migrations/versions/0002_notes.py"
+    ]
+  },
+  {
+    "id": "SD-20",
+    "name": "SD-20_integrated",
+    "title": "SD-20. API оптимистической синхронизации",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/routers/sync.py",
+      "backend/app/desktop_sync.py",
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "docs/desktop-sync.md"
+    ]
+  },
+  {
+    "id": "SD-21",
+    "name": "SD-21_integrated",
+    "title": "SD-21. Профиль, смена учётных данных и ZIP-экспорт",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "frontend/src/pages/Profile.tsx",
+      "backend/app/routers/files.py",
+      "backend/app/db/repositories/users.py"
+    ]
+  },
+  {
+    "id": "SD-22",
+    "name": "SD-22_integrated",
+    "title": "SD-22. Команда ИИ и декомпозиция цели",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/ai_scheduling.py",
+      "backend/app/ai_assistant.py",
+      "backend/app/ai_client.py",
+      "services/ai/app.py",
+      "services/ai/assistant.py",
+      "services/ai/llm_client.py",
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "frontend/src/pages/Assistant.tsx"
+    ]
+  },
+  {
+    "id": "AD-01",
+    "name": "AD-01_cel_i_zadachi",
+    "title": "AD-01. Цель и связанные задачи",
+    "mode": "both",
+    "sources": [
+      "frontend/src/pages/Goals.tsx",
+      "frontend/src/goals/helpers.ts",
+      "backend/app/db/repositories/goals.py",
+      "backend/app/goals.py"
+    ]
+  },
+  {
+    "id": "AD-02",
+    "name": "AD-02_zhizn_zadachi",
+    "title": "AD-02. Жизненный цикл задачи без выдуманной FSM",
+    "mode": "both",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/local_tasks.py",
+      "frontend/src/pages/Kanban.tsx",
+      "frontend/src/components/NewTaskModal.tsx"
+    ]
+  },
+  {
+    "id": "AD-03",
+    "name": "AD-03_import_raspisaniya",
+    "title": "AD-03. Загрузка и нормализация расписания",
+    "mode": "both",
+    "sources": [
+      "backend/app/orioks.py",
+      "backend/app/pg_orioks.py",
+      "backend/app/orioks_planner.py",
+      "backend/app/orioks_gateway.py",
+      "services/orioks/app.py",
+      "services/orioks/upstream.py"
+    ]
+  },
+  {
+    "id": "AD-04",
+    "name": "AD-04_podtverzhdenie_importa",
+    "title": "AD-04. Подтверждение импорта учебных задач",
+    "mode": "both",
+    "sources": [
+      "backend/app/orioks.py",
+      "backend/app/pg_orioks.py",
+      "backend/app/orioks_planner.py",
+      "backend/app/orioks_gateway.py",
+      "services/orioks/app.py",
+      "services/orioks/upstream.py"
+    ]
+  },
+  {
+    "id": "AD-05",
+    "name": "AD-05_udalenie_akkaunta",
+    "title": "AD-05. Удаление аккаунта PostgreSQL",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "backend/app/db/repositories/users.py",
+      "backend/app/routers/files.py",
+      "frontend/src/pages/Profile.tsx",
+      "frontend/src/auth/AuthContext.tsx"
+    ]
+  },
+  {
+    "id": "AD-06",
+    "name": "AD-06_kod_vosstanovleniya",
+    "title": "AD-06. Подтверждение кода восстановления",
+    "mode": "both",
+    "sources": [
+      "backend/app/password_reset.py",
+      "backend/app/db/repositories/password_reset.py",
+      "frontend/src/pages/PasswordRecovery.tsx"
+    ]
+  },
+  {
+    "id": "AD-07",
+    "name": "AD-07_integrated",
+    "title": "AD-07. Решение по предложению ИИ",
+    "mode": "postgresql",
+    "sources": [
+      "backend/app/ai_scheduling.py",
+      "backend/app/ai_assistant.py",
+      "backend/app/ai_client.py",
+      "services/ai/app.py",
+      "services/ai/assistant.py",
+      "services/ai/llm_client.py",
+      "backend/app/main.py",
+      "backend/app/routers/planner.py",
+      "frontend/src/pages/Assistant.tsx"
+    ]
+  },
+  {
+    "id": "AD-08",
+    "name": "AD-08_integrated",
+    "title": "AD-08. Офлайн-режим только для чтения",
+    "mode": "postgresql",
+    "sources": [
+      "frontend/src/auth/AuthContext.tsx",
+      "frontend/src/services/offlineSnapshot.ts",
+      "frontend/src/pages/Offline.tsx",
+      "frontend/vite.config.ts"
+    ]
+  }
+]

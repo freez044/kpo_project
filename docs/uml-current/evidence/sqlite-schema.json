@@ -1,0 +1,588 @@
+{
+  "users": [
+    {
+      "name": "id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "email",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "password_hash",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "first_name",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "last_name",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "study_group",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "timezone",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "failed_login_count",
+      "type": "INTEGER",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "locked_until",
+      "type": "REAL",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "created_at",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "ai_history_enabled",
+      "type": "INTEGER",
+      "nullable": false,
+      "pk": false
+    }
+  ],
+  "sessions": [
+    {
+      "name": "id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "refresh_token_hash",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "created_at",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "expires_at",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "revoked_at",
+      "type": "REAL",
+      "nullable": true,
+      "pk": false
+    }
+  ],
+  "tasks": [
+    {
+      "name": "id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "title",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "description",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "deadline",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "planned_date",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "category",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "priority",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "status",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "completed_at",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "created_at",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "updated_at",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "source",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "source_key",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "orioks_metadata",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "goal_id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "category_id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "duration_minutes",
+      "type": "INTEGER",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "sort_order",
+      "type": "INTEGER",
+      "nullable": true,
+      "pk": false
+    }
+  ],
+  "categories": [
+    {
+      "name": "id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "name",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "name_key",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "color",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    }
+  ],
+  "goals": [
+    {
+      "name": "id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "title",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "description",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "status",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "deadline",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "category_id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "duration_minutes",
+      "type": "INTEGER",
+      "nullable": true,
+      "pk": false
+    }
+  ],
+  "task_files": [
+    {
+      "name": "id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "task_id",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "name",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "content_type",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "size",
+      "type": "INTEGER",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "created_at",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "content",
+      "type": "BLOB",
+      "nullable": false,
+      "pk": false
+    }
+  ],
+  "password_resets": [
+    {
+      "name": "id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "code_hash",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "created_at",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "expires_at",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "attempts",
+      "type": "INTEGER",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "delivered",
+      "type": "INTEGER",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "used_at",
+      "type": "REAL",
+      "nullable": true,
+      "pk": false
+    }
+  ],
+  "password_reset_limits": [
+    {
+      "name": "key",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "window_start",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "count",
+      "type": "INTEGER",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "next_allowed",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    }
+  ],
+  "orioks_connections": [
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "token_encrypted",
+      "type": "BLOB",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "snapshot",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "needs_reconnect",
+      "type": "INTEGER",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "last_error",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    }
+  ],
+  "orioks_operations": [
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "operation_id",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "busy_until",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    }
+  ],
+  "orioks_connect_attempts": [
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "window_start",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "attempts",
+      "type": "INTEGER",
+      "nullable": false,
+      "pk": false
+    }
+  ],
+  "orioks_planning": [
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "settings",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    },
+    {
+      "name": "schedule",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": false
+    }
+  ],
+  "orioks_previews": [
+    {
+      "name": "id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "fingerprint",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "items",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "expires_at",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    }
+  ],
+  "feedback": [
+    {
+      "name": "id",
+      "type": "TEXT",
+      "nullable": true,
+      "pk": true
+    },
+    {
+      "name": "user_id",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "subject",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "message",
+      "type": "TEXT",
+      "nullable": false,
+      "pk": false
+    },
+    {
+      "name": "created_at",
+      "type": "REAL",
+      "nullable": false,
+      "pk": false
+    }
+  ]
+}

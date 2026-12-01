@@ -1,7 +1,9 @@
 import type { Task } from '../api/types';
 import { formatDayMonth, formatTime } from '../lib/dates';
-import { PRIORITY_LABEL, SECTION_LABEL } from '../tasks/helpers';
+import { PRIORITY_LABEL, SECTION_LABEL, taskSection } from '../tasks/helpers';
 import './TaskCard.css';
+import { Link } from 'react-router-dom';
+import { useCategories } from '../categories/CategoriesContext';
 
 interface Props {
   task: Task;
@@ -11,6 +13,7 @@ interface Props {
   busy?: boolean;
   /** Нажатие на кружок: выполнить задачу или вернуть выполненную в работу. */
   onToggle?: () => void;
+  onEdit?: () => void;
 }
 
 function deadlineText(task: Task, tz: string, showDate: boolean): string {
@@ -20,21 +23,21 @@ function deadlineText(task: Task, tz: string, showDate: boolean): string {
 }
 
 /**
- * Карточка делится диагональю на две части с плавным переходом:
- * слева цвет раздела (синий — учебная, жёлтый — моя), справа цвет важности.
- * Цвета продублированы подписями, чтобы смысл не зависел только от цвета.
+ * Категория отмечена боковой линией, приоритет — точкой и подписью.
  */
-export default function TaskCard({ task, timezone, showDate, busy, onToggle }: Props) {
+export function TaskCardContent({ task, timezone, showDate, busy, onToggle, onEdit, categoryNames = {}, categoryColors = {}, readOnly = true }: Props & { categoryNames?: Readonly<Record<string,string>>; categoryColors?: Readonly<Record<string,string | null>>; readOnly?: boolean }) {
+  const color = task.categoryId ? categoryColors[task.categoryId] : task.categoryColor;
   const done = task.status === 'DONE';
+  const section = taskSection(task);
   const classes = [
     'task-card',
-    task.section === 'STUDY' ? 'sec-study' : 'sec-personal',
+    section === 'STUDY' ? 'sec-study' : 'sec-personal',
     `prio-${task.priority.toLowerCase()}`,
     done ? 'is-done' : '',
   ].join(' ');
 
   return (
-    <li className={classes}>
+    <li className={classes} style={color ? { borderLeftColor: color } : undefined}>
       {onToggle && (
         <button
           className={done ? 'task-check checked' : 'task-check'}
@@ -45,15 +48,30 @@ export default function TaskCard({ task, timezone, showDate, busy, onToggle }: P
         />
       )}
       <div className="task-card-body">
-        <span className="task-card-title">{task.title}</span>
+        <>{readOnly ? <span className="task-card-title">{task.title}</span> : <Link className="task-card-title" to={`/tasks/${task.id}`}>{task.title}</Link>}</>
         <span className="task-card-meta">
-          <span>{SECTION_LABEL[task.section]}</span>
+          <span>{(task.categoryId && categoryNames[task.categoryId]) || task.category || SECTION_LABEL[section]}{task.source === 'ORIOKS' ? ' · ОРИОКС' : ''}</span>
           <span className={task.isOverdue ? 'overdue' : undefined}>
-            {PRIORITY_LABEL[task.priority]} · {task.isOverdue ? 'просрочено, ' : ''}
-            {deadlineText(task, timezone, showDate)}
+            <span className="task-priority">{PRIORITY_LABEL[task.priority]}</span> · {task.isOverdue ? 'просрочено, ' : ''}
+            {task.orioks?.deadlineSource === 'WEEK_ESTIMATE' ? 'оценка по учебной неделе: ' : task.orioks?.deadlineSource === 'SCHEDULE_DAY_ESTIMATE' ? 'оценка до конца дня: ' : ''}{deadlineText(task, timezone, showDate)}
           </span>
         </span>
+        {task.orioks && <div className="task-card-meta orioks-task-summary">
+          <span>Плановая сдача: {task.orioks.plannedDueAt ? `${formatDayMonth(task.orioks.plannedDueAt, timezone)}, ${formatTime(task.orioks.plannedDueAt, timezone)}` : 'Не определена'}</span>
+          <span>Без снижения до: {deadlineText(task, timezone, true)}</span>
+          <strong>{({ BEFORE_FIRST: 'До плановой сдачи', GRACE: 'Можно сдать без снижения баллов', PENALTY: 'Расчётный срок без снижения прошёл', FINISHED: 'Работа с задачей завершена', UNKNOWN: 'Срок требует уточнения' } as Record<string, string>)[task.orioks.stage || 'UNKNOWN']}</strong>
+          {task.orioks.deadlineSource === 'MANUAL' && <span>Срок уточнён вручную</span>}
+        </div>}
+        {task.orioks?.reason && <span className="task-card-meta">{task.orioks.reason}</span>}
+        {onEdit && <button type="button" className="task-edit" onClick={onEdit}>Изменить</button>}
       </div>
     </li>
   );
+}
+
+export default function TaskCard(props: Props) {
+  const { categories } = useCategories();
+  return <TaskCardContent {...props} readOnly={false}
+    categoryNames={Object.fromEntries(categories.map(item => [item.id,item.name]))}
+    categoryColors={Object.fromEntries(categories.map(item => [item.id,item.color]))} />;
 }

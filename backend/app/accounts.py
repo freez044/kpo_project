@@ -26,6 +26,7 @@ REFRESH_SECONDS = 30 * 24 * 60 * 60
 class AuthSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[2] / '.env', env_prefix='AUTH_', extra='ignore')
     database_path: Path = DATA_DIR / 'accounts.sqlite3'
+    attachment_path: Path = DATA_DIR / 'attachments'
     secret_path: Path = DATA_DIR / 'jwt.key'
     cookie_secure: bool = False  # Только для локального HTTP; для HTTPS включить.
     allowed_origins: list[str] = ['http://127.0.0.1:5173', 'http://localhost:5173']
@@ -35,7 +36,14 @@ class AuthSettings(BaseSettings):
     smtp_password: SecretStr = SecretStr('')
     smtp_from: EmailStr | None = None
     smtp_starttls: bool = False  # False: implicit TLS; True: STARTTLS, usually port 587.
+    orioks_service_url: str = ''
+    orioks_service_token: SecretStr = SecretStr('')
     orioks_key_path: Path | None = None  # Defaults next to the account database.
+
+    @field_validator('smtp_from', mode='before')
+    @classmethod
+    def optional_smtp_sender(cls, value):
+        return value or None
 
 
 class AccountError(Exception):
@@ -90,6 +98,50 @@ class PublicUser(BaseModel):
     lastName: str
     studyGroup: str | None
     timezone: str
+    aiHistoryEnabled: bool = True
+    workdayStart: str = '09:00'
+    workdayEnd: str = '22:00'
+
+
+class DeleteAccountInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    password: str = Field(min_length=8, max_length=128)
+
+
+class ProfilePatch(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    firstName: str | None = Field(default=None, min_length=1, max_length=100)
+    lastName: str | None = Field(default=None, min_length=1, max_length=100)
+    studyGroup: str | None = Field(default=None, max_length=50)
+    timezone: str | None = Field(default=None, max_length=64)
+    aiHistoryEnabled: bool = True
+
+    @field_validator('firstName', 'lastName', 'studyGroup', mode='before')
+    @classmethod
+    def trim_fields(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            if value == '':
+                return None
+        return value
+
+    @field_validator('firstName', 'lastName')
+    @classmethod
+    def names_required_when_present(cls, value):
+        if value is None:
+            raise ValueError('Поле не может быть пустым')
+        return value
+
+    @field_validator('timezone')
+    @classmethod
+    def valid_timezone(cls, value):
+        if value is None:
+            raise ValueError('Поле не может быть пустым')
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError('Неизвестный часовой пояс')
+        return value
 
 
 class AuthResult(BaseModel):
@@ -105,8 +157,7 @@ class AccountService:
         self.secret = ''
         self.dummy_hash = ''
 
-    def initialize(self):
-        self.settings.database_path.parent.mkdir(parents=True, exist_ok=True)
+    def initialize_signing(self):
         self.settings.secret_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             descriptor = os.open(self.settings.secret_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -119,6 +170,10 @@ class AccountService:
         if len(self.secret) < 32:
             raise RuntimeError('Некорректный ключ подписи аккаунтов')
         self.dummy_hash = self.hasher.hash(secrets.token_urlsafe(32))
+
+    def initialize(self):
+        self.settings.database_path.parent.mkdir(parents=True, exist_ok=True)
+        self.initialize_signing()
         with self.transaction() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS users (
@@ -135,6 +190,8 @@ class AccountService:
                 );
                 CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
             ''')
+            if 'ai_history_enabled' not in {row['name'] for row in db.execute('PRAGMA table_info(users)')}:
+                db.execute('ALTER TABLE users ADD COLUMN ai_history_enabled INTEGER NOT NULL DEFAULT 1')
 
     @contextmanager
     def transaction(self):
@@ -158,7 +215,7 @@ class AccountService:
 
     @staticmethod
     def public(user):
-        return PublicUser(id=user['id'], email=user['email'], firstName=user['first_name'], lastName=user['last_name'], studyGroup=user['study_group'], timezone=user['timezone'])
+        return PublicUser(id=user['id'], email=user['email'], firstName=user['first_name'], lastName=user['last_name'], studyGroup=user['study_group'], timezone=user['timezone'], aiHistoryEnabled=bool(user['ai_history_enabled']))
 
     @staticmethod
     def digest(token):
@@ -239,13 +296,26 @@ class AccountService:
                 raise unauthorized()
         return self.public(user)
 
+    def update_profile(self, user_id, patch: ProfilePatch):
+        values = patch.model_dump(exclude_unset=True)
+        if not values:
+            with self.transaction() as db:
+                row = db.execute('SELECT * FROM users WHERE id=?', (user_id,)).fetchone()
+                return self.public(row)
+        columns = {'firstName': 'first_name', 'lastName': 'last_name', 'studyGroup': 'study_group', 'timezone': 'timezone', 'aiHistoryEnabled': 'ai_history_enabled'}
+        with self.transaction() as db:
+            assignment = ', '.join(f'{columns[key]}=?' for key in values)
+            db.execute(f'UPDATE users SET {assignment} WHERE id=?', (*values.values(), user_id))
+            row = db.execute('SELECT * FROM users WHERE id=?', (user_id,)).fetchone()
+            return self.public(row)
+
     def logout(self, token):
         if token:
             with self.transaction() as db:
                 db.execute('UPDATE sessions SET revoked_at=? WHERE refresh_token_hash=? AND revoked_at IS NULL', (time.time(), self.digest(token)))
 
 
-def create_router(service: AccountService):
+def create_router(service: AccountService, orioks=None, *, local_profile: bool = True):
     router = APIRouter(prefix='/api/v1', tags=['Аккаунты'])
     bearer = HTTPBearer(auto_error=False)
 
@@ -279,5 +349,25 @@ def create_router(service: AccountService):
     @router.get('/me', response_model=PublicUser)
     def me(user: Annotated[PublicUser, Depends(authenticated)]):
         return user
+
+    if local_profile:
+        @router.patch('/me', response_model=PublicUser)
+        def update_me(data: ProfilePatch, user: Annotated[PublicUser, Depends(authenticated)]):
+            return service.update_profile(user.id, data)
+
+    if local_profile:
+        @router.delete('/me', status_code=204)
+        def delete_me(data: DeleteAccountInput, response: Response, user: Annotated[PublicUser, Depends(authenticated)]):
+            with service.transaction() as db:
+                row = db.execute('SELECT password_hash FROM users WHERE id=?', (user.id,)).fetchone()
+                try:
+                    service.hasher.verify(row['password_hash'], data.password)
+                except VerificationError:
+                    raise AccountError(401, 'INVALID_CREDENTIALS', 'Неверный пароль.') from None
+            if orioks is not None:
+                orioks.disconnect(user.id)
+            with service.transaction() as db:
+                db.execute('DELETE FROM users WHERE id=?', (user.id,))
+            response.delete_cookie('refresh_token', path='/api/v1/auth', httponly=True, secure=service.settings.cookie_secure, samesite='strict')
 
     return router
