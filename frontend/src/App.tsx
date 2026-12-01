@@ -27,11 +27,18 @@ import Kanban from './pages/Kanban';
 function Layout() {
   const { user } = useAuth();
   const { pathname } = useLocation();
+  // фоновая картинка и цветовая тема зависят от страницы
+  const bg =
+    pathname === '/' || pathname.startsWith('/tasks') || pathname === '/kanban'
+      ? 'bg-home'
+      : pathname.startsWith('/feedback')
+        ? 'bg-help'
+        : '';
   return (
     // Список задач общий для всех страниц и сбрасывается при выходе из аккаунта
     <TasksProvider key={user?.id}>
       <GoalsProvider><CategoriesProvider>
-      <div className="app-shell">
+      <div className={`app-shell ${bg}`}>
         <Sidebar />
         <div className="app-main">
           <Header />

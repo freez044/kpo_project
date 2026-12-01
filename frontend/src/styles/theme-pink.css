@@ -1,0 +1,92 @@
+/* Шрифт с кириллицей. Если нужен другой — поменяй название здесь и в font-family ниже */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+
+/* Розовая тема — действует только на Главной и Задачах (класс bg-home ставится в App.tsx) */
+
+/* ---------- палитра: меняй цвета здесь ---------- */
+.app-shell.bg-home {
+  --pk-panel:        #a98be0; /* сайдбар и шапка — самый тёмный розово-красный */
+  --pk-panel-text:   #ffe3ea; /* текст на сайдбаре и шапке */
+  --pk-card:         #f7b6c6; /* фон боксов (.card) */
+  --pk-card-border:  #ee5a84; /* рамка боксов: ярче самих боксов */
+  --pk-text:         #3a1020; /* основной текст в боксах */
+  --pk-btn:          #d9c9f5; /* лавандовые кнопки */
+  --pk-btn-hover:    #cab5f0;
+  --pk-btn-border:   #a98be0;
+  --pk-btn-text:     #3b2466;
+  --pk-btn-main:     #9b7ae0; /* главная / выбранная кнопка */
+  --pk-btn-main-border: #7c58c9;
+
+  --muted:  #7d4157;
+  --border: #e59bb1;
+  --text:   var(--pk-text);
+
+  font-family: 'Nunito', 'Segoe UI', Roboto, Arial, sans-serif;
+  color: var(--pk-text);
+}
+
+/* ---------- сайдбар и шапка ---------- */
+.app-shell.bg-home .sidebar,
+.app-shell.bg-home .topbar {
+  background: var(--pk-panel);
+  border-color: #3b2466;
+  color: var(--pk-panel-text);
+}
+.app-shell.bg-home .sidebar-logo { color: #fff; font-weight: 800; }
+.app-shell.bg-home .brand-mark { background: #ffe3ea; color: #8e1f3b; }
+.app-shell.bg-home .topbar-title { color: #fff; font-weight: 800; }
+.app-shell.bg-home .sidebar-caption,
+.app-shell.bg-home .sidebar-footer { color: var(--pk-panel-text); opacity: .85; }
+.app-shell.bg-home .nav-link { color: var(--pk-panel-text); font-weight: 600; }
+.app-shell.bg-home .nav-link:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.app-shell.bg-home .nav-link.active { background: #ffe3ea; color: #8e1f3b; font-weight: 800; }
+
+/* ---------- боксы ---------- */
+.app-shell.bg-home .card {
+  background: var(--pk-card);
+  border: 3px solid var(--pk-card-border);
+}
+
+/* ---------- текст прямо на картинке (вне боксов): светлый ---------- */
+.app-shell.bg-home .page h1,
+.app-shell.bg-home .filter-label,
+.app-shell.bg-home .task-legend,
+.app-shell.bg-home .filter-group > .muted,
+.app-shell.bg-home .tasks-column > .muted {
+  color: #fff0f5;
+  text-shadow: 0 1px 3px rgba(60, 10, 40, .55);
+}
+/* внутри боксов — обычный тёмный */
+.app-shell.bg-home .card h1 { color: var(--pk-text); text-shadow: none; }
+
+/* ---------- маленькие кнопки: лаванда с рамкой ---------- */
+.app-shell.bg-home .btn,
+.app-shell.bg-home .icon-btn,
+.app-shell.bg-home .task-edit {
+  background: var(--pk-btn);
+  border: 2px solid var(--pk-btn-border);
+  color: var(--pk-btn-text);
+  font-weight: 700;
+  text-shadow: none;
+}
+.app-shell.bg-home .btn:hover,
+.app-shell.bg-home .icon-btn:hover,
+.app-shell.bg-home .task-edit:hover { background: var(--pk-btn-hover); color: var(--pk-btn-text); }
+
+/* «Изменить» на карточке задачи: скруглённая «таблетка» вместо подчёркнутой ссылки */
+.app-shell.bg-home .task-edit {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+/* главная кнопка и выбранный фильтр — насыщеннее */
+.app-shell.bg-home .btn-primary,
+.app-shell.bg-home .filter-group .btn-primary,
+.app-shell.bg-home .icon-btn.active {
+  background: var(--pk-btn-main);
+  border-color: var(--pk-btn-main-border);
+  color: #fff;
+}
+.app-shell.bg-home .btn-primary:hover:not(:disabled) { background: var(--pk-btn-main); border-color: var(--pk-btn-main-border); opacity: .92; }

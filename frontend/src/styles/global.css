@@ -55,3 +55,24 @@ p.muted { font-size: 13px; }
 @media (max-width: 860px) { .app-shell { flex-direction: column; } .two-col { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .page { padding: 24px 16px; } .card { padding: 18px; } h1 { font-size: 23px; } .card-header { gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+
+/* ===== фоновые картинки страниц (лежат ЗА всеми блоками) ===== */
+.app-shell { position: relative; isolation: isolate; }
+.app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+/* Главная и Задачи */
+.app-shell.bg-home::before {
+  background: #8a5070 url('../assets/bg-home.jpg') center / cover no-repeat;
+}
+/* Помощь */
+.app-shell.bg-help::before {
+  background: #0b0b0b url('../assets/bg-help.jpg') center / cover no-repeat;
+}
+/* на тёмном фоне текст вне карточек делаем светлым */
+.app-shell.bg-help .page > div > h1,
+.app-shell.bg-help .feedback-lead { color: #f2f2f2; }
