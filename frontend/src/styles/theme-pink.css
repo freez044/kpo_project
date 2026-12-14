@@ -1,0 +1,198 @@
+/* Шрифт с кириллицей. Если нужен другой — поменяй название здесь и в font-family ниже */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+
+/* Розовая тема для ВСЕХ страниц. Класс pk ставится в App.tsx (Layout) и на страницах входа.
+   Запись .pk.pk — это просто повышение приоритета, чтобы тема перебивала стили страниц. */
+
+/* ---------- палитра: меняй цвета здесь ---------- */
+.pk.pk {
+  --pk-panel:        #7a4fc2; /* сайдбар и шапка — лилово-фиолетовый */
+  --pk-panel-text:   #f1e6ff; /* текст на сайдбаре и шапке */
+  --pk-card:         #f7b6c6; /* фон боксов (.card) */
+  --pk-card-border:  #ee5a84; /* рамка боксов: ярче самих боксов */
+  --pk-text:         #3a1020; /* основной текст в боксах */
+  --pk-btn:          #d9c9f5; /* лавандовые кнопки */
+  --pk-btn-hover:    #cab5f0;
+  --pk-btn-border:   #a98be0;
+  --pk-btn-text:     #3b2466;
+  --pk-btn-main:     #9b7ae0; /* главная / выбранная кнопка */
+  --pk-btn-main-border: #7c58c9;
+
+  --muted:  #7d4157;
+  --border: #e59bb1;
+  --text:   var(--pk-text);
+
+  font-family: 'Nunito', 'Segoe UI', Roboto, Arial, sans-serif;
+  color: var(--pk-text);
+}
+
+/* ---------- сайдбар и шапка ---------- */
+.pk.pk .sidebar,
+.pk.pk .topbar {
+  background: var(--pk-panel);
+  border-color: #5a3794;
+  color: var(--pk-panel-text);
+}
+.pk.pk .sidebar-logo { color: #fff; font-weight: 800; }
+.pk.pk .brand-mark { background: #f1e6ff; color: #4b2a8a; }
+.pk.pk .topbar-title { color: #fff; font-weight: 800; }
+.pk.pk .sidebar-caption,
+.pk.pk .sidebar-footer { color: var(--pk-panel-text); opacity: .85; }
+.pk.pk .nav-link { color: var(--pk-panel-text); font-weight: 600; }
+.pk.pk .nav-link:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.pk.pk .nav-link.active { background: #f1e6ff; color: #4b2a8a; font-weight: 800; }
+
+/* ---------- боксы ---------- */
+.pk.pk .card {
+  background: var(--pk-card);
+  border: 3px solid var(--pk-card-border);
+}
+
+/* ---------- текст прямо на тёмных фонах (вне боксов): светлый ---------- */
+.pk.pk.bg-alt .page h1,
+.pk.pk.bg-alt .page > .muted,
+.pk.pk.bg-alt .filter-label,
+.pk.pk.bg-alt .task-legend,
+.pk.pk.bg-help .page h1,
+.pk.pk.bg-help .feedback-lead {
+  color: #fff0f5;
+  text-shadow: 0 1px 3px rgba(60, 10, 40, .55);
+}
+/* внутри боксов — всегда обычный тёмный */
+.pk.pk.pk .card h1, .pk.pk.pk .card h2, .pk.pk.pk .card h3 { color: var(--pk-text); text-shadow: none; }
+
+/* ---------- маленькие кнопки: лаванда с рамкой ---------- */
+.pk.pk .btn,
+.pk.pk .icon-btn,
+.pk.pk .task-edit {
+  background: var(--pk-btn);
+  border: 2px solid var(--pk-btn-border);
+  color: var(--pk-btn-text);
+  font-weight: 700;
+  text-shadow: none;
+}
+.pk.pk .btn:hover,
+.pk.pk .icon-btn:hover,
+.pk.pk .task-edit:hover { background: var(--pk-btn-hover); color: var(--pk-btn-text); }
+
+/* «Изменить» на карточке задачи: скруглённая «таблетка» вместо подчёркнутой ссылки */
+.pk.pk .task-edit {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+/* главная кнопка и выбранный фильтр — насыщеннее */
+.pk.pk .btn-primary,
+.pk.pk .filter-group .btn-primary,
+.pk.pk .icon-btn.active {
+  background: var(--pk-btn-main);
+  border-color: var(--pk-btn-main-border);
+  color: #fff;
+}
+.pk.pk .btn-primary:hover:not(:disabled) { background: var(--pk-btn-main); border-color: var(--pk-btn-main-border); opacity: .92; }
+
+
+/* =====================================================================
+   ЭФФЕКТЫ И АНИМАЦИИ (всё чисто на CSS; чтобы выключить блок — удали его)
+   ===================================================================== */
+
+/* ---------- «живые» кнопки ---------- */
+.pk.pk .btn,
+.pk.pk .icon-btn,
+.pk.pk .task-edit {
+  transition: transform .18s cubic-bezier(.34, 1.56, .64, 1), box-shadow .18s ease, background .18s ease;
+}
+.pk.pk .btn:hover:not(:disabled),
+.pk.pk .icon-btn:hover:not(:disabled),
+.pk.pk .task-edit:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 6px 14px rgba(90, 55, 148, .35);
+}
+.pk.pk .btn:active:not(:disabled),
+.pk.pk .icon-btn:active:not(:disabled),
+.pk.pk .task-edit:active {
+  transform: translateY(0) scale(.95);
+  box-shadow: none;
+}
+/* главная кнопка: переливающийся градиент */
+.pk.pk .btn-primary,
+.pk.pk .filter-group .btn-primary {
+  background: linear-gradient(110deg, #8b6ae0, #c08be8, #8b6ae0);
+  background-size: 220% 100%;
+  animation: pk-shimmer 4s linear infinite;
+}
+@keyframes pk-shimmer { to { background-position: -220% 0; } }
+
+/* ---------- боксы: плавное появление и лёгкая подсветка ---------- */
+.pk.pk .card {
+  animation: pk-rise .55s cubic-bezier(.2, .8, .2, 1) both;
+  transition: box-shadow .25s ease, border-color .25s ease;
+  box-shadow: 0 4px 14px rgba(90, 40, 90, .18);
+}
+.pk.pk .card:hover { box-shadow: 0 8px 24px rgba(90, 40, 90, .3); border-color: #ff6f9c; }
+.pk.pk .page .card:nth-child(2) { animation-delay: .07s; }
+.pk.pk .page .card:nth-child(3) { animation-delay: .14s; }
+.pk.pk .page .card:nth-child(4) { animation-delay: .21s; }
+.pk.pk .page .card:nth-child(n+5) { animation-delay: .28s; }
+@keyframes pk-rise { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* ---------- карточки задач: приподнимаются при наведении ---------- */
+.pk.pk .task-card { transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s ease; }
+.pk.pk .task-card:hover { transform: translateY(-3px) scale(1.012); box-shadow: 0 10px 22px rgba(120, 50, 100, .28); }
+
+/* ---------- сайдбар: пункты «выезжают», логотип «дышит» ---------- */
+.pk.pk .nav-link { transition: transform .18s ease, background .18s ease, color .18s ease; }
+.pk.pk .nav-link:hover { transform: translateX(5px); }
+.pk.pk .brand-mark { animation: pk-breathe 3.2s ease-in-out infinite; }
+@keyframes pk-breathe {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(241, 230, 255, .55); }
+  50%      { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(241, 230, 255, 0); }
+}
+
+/* ---------- календарь и график загруженности ---------- */
+.pk.pk .day-dot { transition: transform .15s ease; }
+.pk.pk .day-dot:not(.blank):hover { transform: scale(1.18); }
+.pk.pk .load-bar { transform-origin: bottom; animation: pk-grow .7s cubic-bezier(.2, .8, .2, 1) both; background: linear-gradient(#b58cf0, #7a4fc2); }
+@keyframes pk-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* ---------- поля ввода: мягкое свечение при фокусе ---------- */
+.pk.pk input:focus,
+.pk.pk textarea:focus,
+.pk.pk select:focus {
+  outline: none;
+  border-color: #a98be0;
+  box-shadow: 0 0 0 4px rgba(169, 139, 224, .35);
+}
+
+/* ---------- тонкий фиолетовый скроллбар и цвет выделения ---------- */
+.pk.pk ::selection { background: #c9b3f2; color: #2c1650; }
+.pk.pk * { scrollbar-width: thin; scrollbar-color: #a98be0 transparent; }
+
+/* ---------- падающие лепестки сакуры (на «Помощи» их нет) ---------- */
+.app-shell.pk:not(.bg-help)::after,
+.auth-page.pk::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .8;
+  background-image:
+    radial-gradient(ellipse 5px 8px at 40px 60px,   #ffd9e8 70%, transparent 74%),
+    radial-gradient(ellipse 4px 7px at 200px 180px, #ffc2da 70%, transparent 74%),
+    radial-gradient(ellipse 6px 9px at 90px 100px,  #ffe5ef 70%, transparent 74%),
+    radial-gradient(ellipse 5px 8px at 330px 400px, #ffd0e2 70%, transparent 74%);
+  background-size: 320px 320px, 480px 480px, 640px 640px, 800px 800px;
+  animation: pk-petals 55s linear infinite;
+}
+@keyframes pk-petals {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; }
+  to   { background-position: 320px 320px, -480px 480px, 640px 640px, -800px 800px; }
+}
+
+/* ---------- уважаем настройку «уменьшить анимацию» в системе ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pk.pk *, .app-shell.pk::after, .auth-page.pk::after { animation: none !important; transition: none !important; }
+}

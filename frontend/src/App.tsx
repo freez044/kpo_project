@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import RequireAuth from './auth/RequireAuth';
@@ -23,11 +23,19 @@ import { useAuth } from './auth/AuthContext';
 // Общий каркас: боковое меню + шапка + место, куда подставляется текущая страница
 function Layout() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  // фон зависит от страницы: Главная и Задачи / Помощь / все остальные
+  const bg =
+    pathname === '/' || pathname.startsWith('/tasks')
+      ? 'bg-home'
+      : pathname.startsWith('/feedback')
+        ? 'bg-help'
+        : 'bg-alt';
   return (
     // Список задач общий для всех страниц и сбрасывается при выходе из аккаунта
     <TasksProvider key={user?.id}>
       <GoalsProvider>
-      <div className="app-shell">
+      <div className={`app-shell pk ${bg}`}>
         <Sidebar />
         <div className="app-main">
           <Header />

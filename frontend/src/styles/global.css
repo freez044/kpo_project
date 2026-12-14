@@ -122,3 +122,27 @@ h1 { font-size: 20px; }
 .task-time.overdue { color: var(--danger); }
 .attachment-panel { margin-block: 16px; }
 .attachment-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 8px; overflow-wrap: anywhere; }
+
+/* ===== фоновые картинки страниц (лежат ЗА всеми блоками) ===== */
+.app-shell, .auth-page { position: relative; isolation: isolate; }
+.app-shell::before,
+.auth-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+/* Главная и Задачи */
+.app-shell.bg-home::before {
+  background: #f6d0d6 url('../assets/bg-home.jpg') center bottom / max(100%, 900px) auto no-repeat;
+}
+/* Помощь */
+.app-shell.bg-help::before {
+  background: #0b0b0b url('../assets/bg-help.jpg') center / cover no-repeat;
+}
+/* Все остальные страницы и вход/регистрация */
+.app-shell.bg-alt::before,
+.auth-page::before {
+  background: #8a5070 url('../assets/bg-alt.jpg') center / cover no-repeat;
+}

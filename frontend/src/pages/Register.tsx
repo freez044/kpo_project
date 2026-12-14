@@ -42,7 +42,7 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-page">
+    <div className="auth-page pk">
       <form className="card auth-card" onSubmit={submit}>
         <h1>Регистрация</h1>
         <p className="auth-subtitle">Данные хранятся на сервере и доступны с любого устройства</p>

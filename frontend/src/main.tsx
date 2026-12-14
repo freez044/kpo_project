@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { API_MODE } from './api/client';
 import './styles/variables.css';
 import './styles/global.css';
+import './styles/theme-pink.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
