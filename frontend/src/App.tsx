@@ -25,12 +25,7 @@ function Layout() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   // фон зависит от страницы: Главная и Задачи / Помощь / все остальные
-  const bg =
-    pathname === '/' || pathname.startsWith('/tasks')
-      ? 'bg-home'
-      : pathname.startsWith('/feedback')
-        ? 'bg-help'
-        : 'bg-alt';
+  const bg = 'bg-alt';
   return (
     // Список задач общий для всех страниц и сбрасывается при выходе из аккаунта
     <TasksProvider key={user?.id}>

@@ -6,20 +6,20 @@
 
 /* ---------- палитра: меняй цвета здесь ---------- */
 .pk.pk {
-  --pk-panel:        #7a4fc2; /* сайдбар и шапка — лилово-фиолетовый */
-  --pk-panel-text:   #f1e6ff; /* текст на сайдбаре и шапке */
-  --pk-card:         #f7b6c6; /* фон боксов (.card) */
-  --pk-card-border:  #ee5a84; /* рамка боксов: ярче самих боксов */
-  --pk-text:         #3a1020; /* основной текст в боксах */
-  --pk-btn:          #d9c9f5; /* лавандовые кнопки */
-  --pk-btn-hover:    #cab5f0;
-  --pk-btn-border:   #a98be0;
-  --pk-btn-text:     #3b2466;
-  --pk-btn-main:     #9b7ae0; /* главная / выбранная кнопка */
-  --pk-btn-main-border: #7c58c9;
+  --pk-panel:        #54417f; /* сайдбар и шапка: глубокий сливовый */
+  --pk-panel-text:   #ece6f7;
+  --pk-card:         #d9aabd; /* боксы: пыльная роза */
+  --pk-card-border:  #f7a3c3; /* рамка: насыщеннее бокса, но спокойная */
+  --pk-text:         #2e1626;
+  --pk-btn:          #c9bce6; /* кнопки: приглушённая лаванда */
+  --pk-btn-hover:    #b9aadc;
+  --pk-btn-border:   #8f7bc4;
+  --pk-btn-text:     #34225c;
+  --pk-btn-main:     #7d65bd;
+  --pk-btn-main-border: #5f4a9c;
 
-  --muted:  #7d4157;
-  --border: #e59bb1;
+  --muted:  #6b4358;
+  --border: #c493a9;
   --text:   var(--pk-text);
 
   font-family: 'Nunito', 'Segoe UI', Roboto, Arial, sans-serif;
@@ -30,11 +30,11 @@
 .pk.pk .sidebar,
 .pk.pk .topbar {
   background: var(--pk-panel);
-  border-color: #5a3794;
+  border-color: #3f2f63;
   color: var(--pk-panel-text);
 }
 .pk.pk .sidebar-logo { color: #fff; font-weight: 800; }
-.pk.pk .brand-mark { background: #f1e6ff; color: #4b2a8a; }
+.pk.pk .brand-mark { background: #ece6f7; color: #3a2a63; }
 .pk.pk .topbar-title { color: #fff; font-weight: 800; }
 .pk.pk .sidebar-caption,
 .pk.pk .sidebar-footer { color: var(--pk-panel-text); opacity: .85; }
@@ -119,7 +119,7 @@
 /* главная кнопка: переливающийся градиент */
 .pk.pk .btn-primary,
 .pk.pk .filter-group .btn-primary {
-  background: linear-gradient(110deg, #8b6ae0, #c08be8, #8b6ae0);
+  background: linear-gradient(110deg, #6f58ae, #8f78c8, #6f58ae);
   background-size: 220% 100%;
   animation: pk-shimmer 4s linear infinite;
 }
@@ -131,7 +131,7 @@
   transition: box-shadow .25s ease, border-color .25s ease;
   box-shadow: 0 4px 14px rgba(90, 40, 90, .18);
 }
-.pk.pk .card:hover { box-shadow: 0 8px 24px rgba(90, 40, 90, .3); border-color: #ff6f9c; }
+.pk.pk .card:hover { box-shadow: 0 8px 24px rgba(90, 40, 90, .3); border-color: #d0709a; }
 .pk.pk .page .card:nth-child(2) { animation-delay: .07s; }
 .pk.pk .page .card:nth-child(3) { animation-delay: .14s; }
 .pk.pk .page .card:nth-child(4) { animation-delay: .21s; }
@@ -168,7 +168,7 @@
 
 /* ---------- тонкий фиолетовый скроллбар и цвет выделения ---------- */
 .pk.pk ::selection { background: #c9b3f2; color: #2c1650; }
-.pk.pk * { scrollbar-width: thin; scrollbar-color: #a98be0 transparent; }
+.pk.pk * { scrollbar-width: thin; scrollbar-color: #8f7bc4 transparent; }
 
 /* ---------- падающие лепестки сакуры (на «Помощи» их нет) ---------- */
 .app-shell.pk:not(.bg-help)::after,
@@ -185,14 +185,29 @@
     radial-gradient(ellipse 6px 9px at 90px 100px,  #ffe5ef 70%, transparent 74%),
     radial-gradient(ellipse 5px 8px at 330px 400px, #ffd0e2 70%, transparent 74%);
   background-size: 320px 320px, 480px 480px, 640px 640px, 800px 800px;
-  animation: pk-petals 55s linear infinite;
+  animation: pk-petals 20s linear infinite;
 }
 @keyframes pk-petals {
   from { background-position: 0 0, 0 0, 0 0, 0 0; }
   to   { background-position: 320px 320px, -480px 480px, 640px 640px, -800px 800px; }
 }
 
-/* ---------- уважаем настройку «уменьшить анимацию» в системе ---------- */
-@media (prefers-reduced-motion: reduce) {
-  .pk.pk *, .app-shell.pk::after, .auth-page.pk::after { animation: none !important; transition: none !important; }
+
+
+
+/* ---------- читаемость приглушённого текста ---------- */
+/* вне боксов, на тёмном фоне: светлый и чуть крупнее */
+.pk.pk.bg-alt .page .muted,
+.pk.pk.bg-help .page .muted,
+.auth-page.pk.pk .auth-subtitle {
+  color: #f3e9f7;
+  font-size: 15px;
+  text-shadow: 0 1px 3px rgba(40, 10, 40, .6);
+}
+/* внутри боксов: тёмный, контрастный, нормального размера */
+.pk.pk.pk .card .muted,
+.pk.pk.pk .card .field-hint {
+  color: #4a2a3d;
+  font-size: 14px;
+  text-shadow: none;
 }
