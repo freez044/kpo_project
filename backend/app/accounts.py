@@ -1,11 +1,13 @@
-"""Локальный адаптер аккаунтов. PostgreSQL-модели и миграции не меняются."""
+"""Общие маршруты аккаунтов и локальный адаптер SQLite."""
 import hashlib
+import hmac
 import os
 from pathlib import Path
 import secrets
 import sqlite3
 import time
 import uuid
+from base64 import urlsafe_b64encode
 from contextlib import contextmanager
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -13,7 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Header, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -21,12 +23,20 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DATA_DIR = Path(__file__).resolve().parents[1] / 'data'
 ACCESS_SECONDS = 900
 REFRESH_SECONDS = 30 * 24 * 60 * 60
+REFRESH_RETRY_SECONDS = 15 * 60
+REFRESH_RETRY_MATCH = 'refresh_retry_key_hash = :key_hash AND refresh_retry_until > :now'
+REFRESH_TOKEN_MATCH = f'''(
+    refresh_token_hash = :digest OR
+    (previous_refresh_token_hash = :digest AND {REFRESH_RETRY_MATCH})
+)'''
+RefreshKey = Annotated[str | None, Header(alias='Idempotency-Key', pattern=r'^[A-Za-z0-9_-]{32,128}$')]
 
 
 class AuthSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[2] / '.env', env_prefix='AUTH_', extra='ignore')
     database_path: Path = DATA_DIR / 'accounts.sqlite3'
     attachment_path: Path = DATA_DIR / 'attachments'
+    attachments_in_db: bool = False
     secret_path: Path = DATA_DIR / 'jwt.key'
     cookie_secure: bool = False  # Только для локального HTTP; для HTTPS включить.
     allowed_origins: list[str] = ['http://127.0.0.1:5173', 'http://localhost:5173']
@@ -184,6 +194,18 @@ class AccountService:
                 );
                 CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
             ''')
+            # executescript закрывает начатую транзакцию. Блокируем обновление старой схемы.
+            db.execute('BEGIN IMMEDIATE')
+            columns = {row['name'] for row in db.execute('PRAGMA table_info(sessions)')}
+            for name, kind in (
+                ('previous_refresh_token_hash', 'TEXT'),
+                ('refresh_retry_key_hash', 'TEXT'),
+                ('refresh_retry_until', 'REAL'),
+            ):
+                if name not in columns:
+                    db.execute(f'ALTER TABLE sessions ADD COLUMN {name} {kind}')
+            db.execute('CREATE INDEX IF NOT EXISTS sessions_previous_refresh_idx '
+                       'ON sessions(previous_refresh_token_hash) WHERE previous_refresh_token_hash IS NOT NULL')
 
     @contextmanager
     def transaction(self):
@@ -213,17 +235,39 @@ class AccountService:
     def digest(token):
         return hashlib.sha256(token.encode()).hexdigest()
 
-    def issue(self, db, user, session_id=None):
+    def session_result(self, user, session_id, refresh):
+        now = int(time.time())
+        profile = self.public(user)
+        access = jwt.encode(
+            dict(sub=profile.id, sid=str(session_id), iat=now, exp=now + ACCESS_SECONDS,
+                 iss='adaptive-planner', aud='planner-web'),
+            self.secret, algorithm='HS256',
+        )
+        return AuthResult(accessToken=access, expiresIn=ACCESS_SECONDS, user=profile), refresh
+
+    def rotated_refresh(self, token: str, key_hash: str | None) -> str:
+        if key_hash is None:
+            return secrets.token_urlsafe(48)
+        # Повторно вычисляем выданный токен по предыдущему токену и ключу попытки.
+        message = f'planner-refresh-v1:{key_hash}:{token}'.encode()
+        return urlsafe_b64encode(hmac.digest(self.secret.encode(), message, 'sha384')).decode('ascii')
+
+    def retried_refresh(self, token: str, key_hash: str | None, current_hash: str) -> str:
+        if self.digest(token) == current_hash:
+            return token  # браузер уже мог получить Set-Cookie, но потерять тело ответа
+        refresh = self.rotated_refresh(token, key_hash)
+        if self.digest(refresh) != current_hash:
+            raise unauthorized()
+        return refresh
+
+    def issue(self, db, user):
         now = time.time()
+        session_id = str(uuid.uuid4())
         refresh = secrets.token_urlsafe(48)
-        if session_id is None:
-            session_id = str(uuid.uuid4())
-            db.execute('DELETE FROM sessions WHERE expires_at <= ? OR revoked_at IS NOT NULL', (now,))
-            db.execute('INSERT INTO sessions (id, user_id, refresh_token_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)', (session_id, user['id'], self.digest(refresh), now, now + REFRESH_SECONDS))
-        else:
-            db.execute('UPDATE sessions SET refresh_token_hash=? WHERE id=?', (self.digest(refresh), session_id))
-        access = jwt.encode({'sub': user['id'], 'sid': session_id, 'iat': int(now), 'exp': int(now) + ACCESS_SECONDS, 'iss': 'adaptive-planner', 'aud': 'planner-web'}, self.secret, algorithm='HS256')
-        return AuthResult(accessToken=access, expiresIn=ACCESS_SECONDS, user=self.public(user)), refresh
+        db.execute('DELETE FROM sessions WHERE expires_at <= ? OR revoked_at IS NOT NULL', (now,))
+        db.execute('INSERT INTO sessions (id, user_id, refresh_token_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)',
+                   (session_id, user['id'], self.digest(refresh), now, now + REFRESH_SECONDS))
+        return self.session_result(user, session_id, refresh)
 
     def register(self, data: Registration):
         password_hash = self.hasher.hash(data.password)
@@ -266,16 +310,30 @@ class AccountService:
             raise error
         return result
 
-    def refresh(self, token: str | None):
+    def refresh(self, token: str | None, attempt_key: str | None = None):
         if not token:
             raise unauthorized()
+        digest = self.digest(token)
+        key_hash = self.digest(attempt_key) if attempt_key else None
         with self.transaction() as db:
-            session = db.execute('SELECT * FROM sessions WHERE refresh_token_hash=? AND revoked_at IS NULL AND expires_at>?', (self.digest(token), time.time())).fetchone()
+            now = time.time()
+            session = db.execute(f'''
+                SELECT id, user_id, refresh_token_hash, ({REFRESH_RETRY_MATCH}) AS is_retry
+                FROM sessions WHERE revoked_at IS NULL AND expires_at > :now AND {REFRESH_TOKEN_MATCH}
+            ''', dict(digest=digest, key_hash=key_hash, now=now)).fetchone()
             if session is None:
                 raise unauthorized()
+            if session['is_retry']:
+                refresh = self.retried_refresh(token, key_hash, session['refresh_token_hash'])
+            else:
+                refresh = self.rotated_refresh(token, key_hash)
+                db.execute('''
+                    UPDATE sessions SET refresh_token_hash=?, previous_refresh_token_hash=?,
+                        refresh_retry_key_hash=?, refresh_retry_until=? WHERE id=?
+                ''', (self.digest(refresh), digest if key_hash else None, key_hash,
+                      now + REFRESH_RETRY_SECONDS if key_hash else None, session['id']))
             user = db.execute('SELECT * FROM users WHERE id=?', (session['user_id'],)).fetchone()
-            result = self.issue(db, user, session['id'])
-        return result
+            return self.session_result(user, session['id'], refresh)
 
     def current_user(self, token):
         try:
@@ -301,10 +359,12 @@ class AccountService:
             row = db.execute('SELECT * FROM users WHERE id=?', (user_id,)).fetchone()
             return self.public(row)
 
-    def logout(self, token):
+    def logout(self, token, attempt_key=None):
         if token:
             with self.transaction() as db:
-                db.execute('UPDATE sessions SET revoked_at=? WHERE refresh_token_hash=? AND revoked_at IS NULL', (time.time(), self.digest(token)))
+                db.execute(f'UPDATE sessions SET revoked_at=:now WHERE revoked_at IS NULL AND {REFRESH_TOKEN_MATCH}',
+                           dict(now=time.time(), digest=self.digest(token),
+                                key_hash=self.digest(attempt_key) if attempt_key else None))
 
 
 def create_router(service: AccountService, *, local_profile: bool = True):
@@ -330,12 +390,12 @@ def create_router(service: AccountService, *, local_profile: bool = True):
         return response_with_cookie(response, service.login(data))
 
     @router.post('/auth/refresh', response_model=AuthResult)
-    def refresh(request: Request, response: Response):
-        return response_with_cookie(response, service.refresh(request.cookies.get('refresh_token')))
+    def refresh(request: Request, response: Response, attempt_key: RefreshKey = None):
+        return response_with_cookie(response, service.refresh(request.cookies.get('refresh_token'), attempt_key))
 
     @router.post('/auth/logout', status_code=204)
-    def logout(request: Request, response: Response):
-        service.logout(request.cookies.get('refresh_token'))
+    def logout(request: Request, response: Response, attempt_key: RefreshKey = None):
+        service.logout(request.cookies.get('refresh_token'), attempt_key)
         response.delete_cookie('refresh_token', path='/api/v1/auth', httponly=True, secure=service.settings.cookie_secure, samesite='strict')
 
     @router.get('/me', response_model=PublicUser)

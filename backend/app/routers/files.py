@@ -4,11 +4,12 @@ import os
 import zipfile
 from pathlib import Path
 from tempfile import TemporaryFile
+from urllib.parse import quote
 from uuid import UUID, uuid4
 
 from fastapi import UploadFile
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -27,7 +28,7 @@ def file_path(storage_root: Path, key: str) -> Path:
         raise AccountError(503, 'STORAGE_UNAVAILABLE', 'Файл недоступен.') from exc
 
 
-def attach(db, storage_root, owner, parent_id, parent, file: UploadFile):
+def attach(db, storage_root, owner, parent_id, parent, file: UploadFile, *, in_db=False):
     name = (file.filename or '').replace('\\', '/').rsplit('/', 1)[-1].strip()
     if not name or len(name) > 255 or any(ord(char) < 32 for char in name):
         raise AccountError(422, 'VALIDATION_ERROR', 'Укажите корректное имя файла.')
@@ -45,11 +46,14 @@ def attach(db, storage_root, owner, parent_id, parent, file: UploadFile):
     with guarded_write(db):
         row = db.execute(text(f"""
             INSERT INTO planner.file_attachments
-                (id, user_id, {parent}_id, original_name, mime_type, size_bytes, storage_key, sha256)
-            VALUES (:id, :owner, :parent, :name, :mime, :size, :key, :digest)
+                (id, user_id, {parent}_id, original_name, mime_type, size_bytes, storage_key, sha256, content)
+            VALUES (:id, :owner, :parent, :name, :mime, :size, :key, :digest, :data)
             RETURNING id, task_id, goal_id, original_name, mime_type, size_bytes, created_at
         """), dict(id=identifier, owner=owner, parent=parent_id, name=name, mime=mime,
-                   size=len(contents), key=key, digest=hashlib.sha256(contents).hexdigest())).mappings().one()
+                   size=len(contents), key=key, digest=hashlib.sha256(contents).hexdigest(),
+                   data=contents if in_db else None)).mappings().one()
+        if in_db:
+            return row
         path = file_path(storage_root, key)
         created = False
         try:
@@ -68,11 +72,15 @@ def attach(db, storage_root, owner, parent_id, parent, file: UploadFile):
 
 def download(db, storage_root, owner, file_id):
     row = db.execute(text("""
-        SELECT storage_key, original_name FROM planner.file_attachments
+        SELECT storage_key, original_name, content FROM planner.file_attachments
         WHERE id=:id AND user_id=:owner
     """), dict(id=file_id, owner=owner)).one_or_none()
     if row is None:
         raise NotFoundError('Файл не найден')
+    if row.content is not None:
+        disposition = "attachment; filename*=UTF-8''" + quote(row.original_name, safe='')
+        return Response(row.content, media_type='application/octet-stream',
+                        headers={'Content-Disposition': disposition})
     path = file_path(storage_root, row.storage_key)
     if path.is_symlink() or not path.is_file():
         raise AccountError(503, 'STORAGE_UNAVAILABLE', 'Файл недоступен.')
@@ -98,7 +106,8 @@ def export_account(db, storage_root, owner, profile):
     data['orioks'] = dict(connection) if connection else None
 
     attachments = db.execute(text("""
-        SELECT id, task_id, goal_id, original_name, mime_type, size_bytes, created_at, storage_key
+        SELECT id, task_id, goal_id, original_name, mime_type, size_bytes, created_at, storage_key,
+               content IS NOT NULL AS in_db
         FROM planner.file_attachments WHERE user_id=:owner
     """), dict(owner=owner)).mappings().all()
     data['files'] = []
@@ -109,9 +118,18 @@ def export_account(db, storage_root, owner, profile):
                 metadata = dict(record)
                 path = file_path(storage_root, metadata.pop('storage_key'))
                 metadata['archivePath'] = f"files/{metadata['id']}"
-                if path.is_symlink() or not path.is_file():
-                    raise OSError('Attachment is unavailable')
-                archive.write(path, metadata['archivePath'])
+                if metadata.pop('in_db'):
+                    # Read only one attachment into memory at a time.
+                    content = db.scalar(text('''SELECT content FROM planner.file_attachments
+                                                WHERE id=:id AND user_id=:owner'''),
+                                        dict(id=metadata['id'], owner=owner))
+                    if content is None:
+                        raise OSError('Attachment is unavailable')
+                    archive.writestr(metadata['archivePath'], content)
+                else:
+                    if path.is_symlink() or not path.is_file():
+                        raise OSError('Attachment is unavailable')
+                    archive.write(path, metadata['archivePath'])
                 data['files'].append(metadata)
             archive.writestr('planner.json', json.dumps(jsonable_encoder(data), ensure_ascii=False))
         buffer.seek(0)

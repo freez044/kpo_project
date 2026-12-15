@@ -95,6 +95,23 @@ def test_refresh_rotation_logout_and_access_revocation(client):
     assert client.post('/api/v1/auth/refresh', json={}).status_code == 401
 
 
+def test_refresh_retry_survives_restart_and_can_revoke_after_lost_response(client, settings):
+    original = register(client).cookies['refresh_token']
+    attempt = {'Cookie': f'refresh_token={original}', 'Idempotency-Key': 'a' * 32}
+    issued = client.post('/api/v1/auth/refresh', headers=attempt)
+    assert issued.status_code == 200
+    replacement = issued.cookies['refresh_token']
+    assert replacement != original
+
+    with TestClient(create_app(settings)) as restarted:
+        retry = restarted.post('/api/v1/auth/refresh', headers=attempt)
+        assert retry.status_code == 200
+        assert retry.cookies['refresh_token'] == replacement
+        assert restarted.post('/api/v1/auth/logout', headers=attempt).status_code == 204
+        assert restarted.get('/api/v1/me', headers=bearer(retry.json()['accessToken'])).status_code == 401
+        assert restarted.post('/api/v1/auth/refresh', headers=attempt).status_code == 401
+
+
 def test_accounts_and_multiple_device_sessions_are_separate(client, settings):
     first = register(client).json()
     with TestClient(create_app(settings)) as other:

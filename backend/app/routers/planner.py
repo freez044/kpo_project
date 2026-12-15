@@ -488,11 +488,13 @@ def create_planner_router(accounts, ai_client):
 
     @router.post('/tasks/{task_id}/files', status_code=201, tags=['Файлы'])
     def attach_to_task(task_id: UUID, file: UploadFile, db: DB, owner: Owner):
-        return row_json(attach(db, accounts.settings.attachment_path, owner, task_id, 'task', file))
+        return row_json(attach(db, accounts.settings.attachment_path, owner, task_id, 'task', file,
+                               in_db=accounts.settings.attachments_in_db))
 
     @router.post('/goals/{goal_id}/files', status_code=201, tags=['Файлы'])
     def attach_to_goal(goal_id: UUID, file: UploadFile, db: DB, owner: Owner):
-        return row_json(attach(db, accounts.settings.attachment_path, owner, goal_id, 'goal', file))
+        return row_json(attach(db, accounts.settings.attachment_path, owner, goal_id, 'goal', file,
+                               in_db=accounts.settings.attachments_in_db))
 
     @router.get('/files/{file_id}', tags=['Файлы'])
     def download_file(file_id: UUID, db: DB, owner: Owner):

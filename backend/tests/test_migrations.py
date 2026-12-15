@@ -23,7 +23,7 @@ def test_upgrade_creates_all_tables(engine: Engine):
 
 def test_upgrade_records_revision(engine: Engine):
     with engine.connect() as connection:
-        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0006'
+        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0008'
 
 
 def test_models_match_database(engine: Engine):

@@ -8,6 +8,7 @@ import { mockFetch } from './mock/server';
 import type { AuthResult } from './types';
 
 const BASE = '/api/v1';
+const REFRESH_ATTEMPT_KEY = 'planner-refresh-attempt';
 export const CONNECTION_LOST = 'planner-connection-lost';
 export const PLANNER_CHANGED = 'planner-data-changed';
 
@@ -47,6 +48,11 @@ export function onSessionLost(handler: (() => void) | null) {
   sessionLostHandler = handler;
 }
 
+function connectionError() {
+  if (typeof window !== 'undefined' && API_MODE === 'real') window.dispatchEvent(new Event(CONNECTION_LOST));
+  return new ApiError(0, 'NETWORK_ERROR', 'Нет связи с сервером. Проверьте подключение.');
+}
+
 async function send(path: string, method: string, body: unknown, withToken: boolean, idempotencyKey?: string): Promise<Response> {
   const headers: Record<string, string> = {};
   const form = typeof FormData !== 'undefined' && body instanceof FormData;
@@ -62,8 +68,7 @@ async function send(path: string, method: string, body: unknown, withToken: bool
       signal: ['/auth/refresh', '/auth/logout', '/health'].includes(path) ? AbortSignal.timeout(6000) : undefined,
     });
   } catch {
-    if (typeof window !== 'undefined' && API_MODE === 'real') window.dispatchEvent(new Event(CONNECTION_LOST));
-    throw new ApiError(0, 'NETWORK_ERROR', 'Нет связи с сервером. Проверьте подключение.');
+    throw connectionError();
   }
 }
 
@@ -86,20 +91,50 @@ async function readError(res: Response): Promise<ApiError> {
 
 let refreshing: Promise<AuthResult> | null = null;
 
-/**
- * Обменять refresh-cookie на новый access-токен.
- * Параллельные вызовы делят один запрос: сервер отзывает старый refresh-токен при каждом обновлении,
- * и второй одновременный запрос с тем же токеном был бы отклонён (так бывает, например, в React StrictMode).
- */
+type SessionPath = '/auth/login' | '/auth/register' | '/auth/logout' | '/auth/refresh';
+
+export async function sessionRequest<T>(path: SessionPath, body?: unknown): Promise<T> {
+  const realBrowser = API_MODE === 'real' && typeof window !== 'undefined';
+  async function sendSessionRequest() {
+    const storage = realBrowser ? window.localStorage : undefined;
+    const pending = storage?.getItem(REFRESH_ATTEMPT_KEY) ?? undefined;
+    let key = path === '/auth/refresh' || path === '/auth/logout' ? pending : undefined;
+    if (path === '/auth/refresh' && storage && !key) {
+      key = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+      storage.setItem(REFRESH_ATTEMPT_KEY, key);
+    }
+    const res = await send(path, 'POST', body, false, key);
+    if (!res.ok) {
+      if (path === '/auth/refresh' && res.status === 401 && storage?.getItem(REFRESH_ATTEMPT_KEY) === key) {
+        storage?.removeItem(REFRESH_ATTEMPT_KEY);
+      }
+      throw await readError(res);
+    }
+    let result: T;
+    try {
+      result = res.status === 204 ? undefined as T : (await res.json()) as T;
+    } catch {
+      // Заголовки уже могли прийти, а тело ответа — оборваться. Ключ попытки нужен для повтора.
+      throw connectionError();
+    }
+    if (path !== '/auth/refresh' || storage?.getItem(REFRESH_ATTEMPT_KEY) === key) {
+      storage?.removeItem(REFRESH_ATTEMPT_KEY);
+    }
+    return result;
+  }
+  // Вкладки одного сайта используют общую cookie и один ключ текущей попытки.
+  return realBrowser && navigator.locks
+    ? navigator.locks.request('planner-auth-session', sendSessionRequest)
+    : sendSessionRequest();
+}
+
+/** Параллельные вызовы в одной вкладке делят один запрос обновления. */
 export function refreshSession(): Promise<AuthResult> {
   if (!refreshing) {
-    refreshing = (async () => {
-      const res = await send('/auth/refresh', 'POST', undefined, false);
-      if (!res.ok) throw await readError(res);
-      const data = (await res.json()) as AuthResult;
+    refreshing = sessionRequest<AuthResult>('/auth/refresh').then(data => {
       accessToken = data.accessToken;
       return data;
-    })().finally(() => {
+    }).finally(() => {
       refreshing = null;
     });
   }

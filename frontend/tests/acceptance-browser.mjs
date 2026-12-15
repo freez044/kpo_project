@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
+import { setTimeout } from 'node:timers/promises';
 
 // Run against the isolated acceptance stack with the production frontend build.
 const base = process.env.PLANNER_TEST_UI_URL;
@@ -36,22 +37,28 @@ async function login(account, returnPath = '/') {
   await page.waitForURL(base + returnPath);
 }
 
-function waitForSnapshot(id, title) {
-  return page.waitForFunction(([owner, taskTitle]) => new Promise(resolve => {
-    const open = indexedDB.open('planner-offline');
-    open.onupgradeneeded = () => open.result.createObjectStore('snapshot');
-    open.onerror = () => resolve(false);
-    open.onsuccess = () => {
-      const db = open.result;
-      const read = db.transaction('snapshot').objectStore('snapshot').get('current');
-      read.onsuccess = () => {
-        const copy = read.result?.data;
-        resolve(owner === null ? !copy : copy?.accountId === owner && copy.tasks.some(task => task.title === taskTitle));
-        db.close();
+async function waitForSnapshot(id, title) {
+  const deadline = Date.now() + 15000;
+  do {
+    const ready = await page.evaluate(([owner, taskTitle]) => new Promise(resolve => {
+      const open = indexedDB.open('planner-offline');
+      open.onupgradeneeded = () => open.result.createObjectStore('snapshot');
+      open.onerror = () => resolve(false);
+      open.onsuccess = () => {
+        const db = open.result;
+        const read = db.transaction('snapshot').objectStore('snapshot').get('current');
+        read.onsuccess = () => {
+          const copy = read.result?.data;
+          resolve(owner === null ? !copy : copy?.accountId === owner && copy.tasks.some(task => task.title === taskTitle));
+          db.close();
+        };
+        read.onerror = () => { db.close(); resolve(false); };
       };
-      read.onerror = () => { db.close(); resolve(false); };
-    };
-  }), [id, title]);
+    }), [id, title]);
+    if (ready) return;
+    await setTimeout(50);
+  } while (Date.now() < deadline);
+  assert.fail('Timed out waiting for the offline snapshot.');
 }
 
 try {
@@ -66,6 +73,34 @@ try {
 
   await login(first);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await waitForSnapshot(first.id, task.title);
+
+  const refreshUrl = base + '/api/v1/auth/refresh';
+  const oldCookie = (await context.cookies(refreshUrl)).find(cookie => cookie.name === 'refresh_token')?.value;
+  assert.ok(oldCookie);
+  let lostResponse;
+  await page.route(refreshUrl, async route => {
+    const { cookie, 'idempotency-key': key } = await route.request().allHeaders();
+    // Let the API commit the rotation without delivering the new cookie to the browser.
+    const result = await fetch(refreshUrl, { method: 'POST', headers: { Cookie: cookie, 'Idempotency-Key': key } });
+    await result.arrayBuffer();
+    lostResponse = { status: result.status, setCookie: result.headers.has('set-cookie'), key };
+    await context.setOffline(true);
+    await route.abort('internetdisconnected');
+  }, { times: 1 });
+  await page.goto(base + '/tasks', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('heading', { name: 'Нет связи с сервером' }).waitFor();
+  assert.ok(lostResponse?.status === 200 && lostResponse.setCookie && lostResponse.key);
+  assert.ok((await context.cookies(refreshUrl)).find(cookie => cookie.name === 'refresh_token')?.value === oldCookie);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByText(task.title, { exact: true }).waitFor();
+  const reconnect = page.waitForResponse(res => res.url() === refreshUrl);
+  await context.setOffline(false);
+  const restored = await reconnect;
+  assert.equal(restored.status(), 200);
+  assert.ok((await restored.request().allHeaders())['idempotency-key'] === lostResponse.key);
+  await page.getByRole('heading', { name: 'Все задачи', exact: true }).waitFor();
+  assert.equal(page.url(), base + '/tasks');
   await waitForSnapshot(first.id, task.title);
 
   await page.goto(base + '/goals');
@@ -141,7 +176,7 @@ try {
   await context.setOffline(true);
   await page.getByText('Задача второго аккаунта', { exact: true }).waitFor();
   assert.equal(await page.getByText(task.title, { exact: true }).count(), 0);
-  console.log('Edge acceptance passed: offline reload, read-only, reconnection, logout, account isolation, attachments, calendar conflicts and notes.');
+  console.log('Edge acceptance passed: lost refresh response, offline reload, read-only, reconnection, logout, account isolation, attachments, calendar conflicts and notes.');
 } finally {
   await browser.close();
 }

@@ -83,6 +83,44 @@ def support(engine, tmp_path):
                 db.execute(text('DELETE FROM planner.users WHERE id=:id'), {'id': owner})
 
 
+def test_refresh_retry_requires_same_attempt_and_expires(support, engine):
+    client, _, register = support
+    _, owner, _, original = register()
+    path = API + '/auth/refresh'
+    attempt = {'Cookie': f'refresh_token={original}', 'Idempotency-Key': uuid4().hex}
+    issued = client.post(path, headers=attempt)
+    assert issued.status_code == 200
+    replacement = issued.cookies['refresh_token']
+    assert replacement != original
+
+    for token in (original, replacement):
+        retry = client.post(path, headers=attempt | {'Cookie': f'refresh_token={token}'})
+        assert retry.status_code == 200
+        assert retry.cookies['refresh_token'] == replacement
+        assert retry.json()['user']['id'] == owner
+    assert client.post(path, headers={'Cookie': attempt['Cookie']}).status_code == 401
+    assert client.post(path, headers=attempt | {'Idempotency-Key': uuid4().hex}).status_code == 401
+
+    with engine.begin() as db:
+        db.execute(text('UPDATE planner.sessions SET refresh_retry_until=now() WHERE user_id=:id'), {'id': owner})
+    assert client.post(path, headers=attempt).status_code == 401
+    assert client.post(path, headers=attempt | {'Cookie': f'refresh_token={replacement}'}).status_code == 200
+
+
+def test_parallel_refresh_retries_return_one_replacement(support):
+    client, _, register = support
+    _, _, _, original = register()
+    accounts = client.app.state.accounts
+    attempt_key = uuid4().hex
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        tokens = list(pool.map(lambda _: accounts.refresh(original, attempt_key)[1], range(2)))
+    assert tokens[0] == tokens[1] != original
+
+    attempt = {'Cookie': f'refresh_token={original}', 'Idempotency-Key': attempt_key}
+    assert client.post(API + '/auth/logout', headers=attempt).status_code == 204
+    assert client.post(API + '/auth/refresh', headers=attempt).status_code == 401
+
+
 def test_recovery_changes_password_and_revokes_every_device(support, engine):
     client, mailer, register = support
     address, owner, first_access, first_refresh = register()
