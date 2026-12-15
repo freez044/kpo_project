@@ -8,14 +8,9 @@
   border: 1px solid rgba(0, 0, 0, 0.07);
   border-radius: var(--radius);
   color: var(--text);
-  /* диагональ: слева цвет раздела, справа цвет важности, посередине плавный переход */
-  background: linear-gradient(
-    135deg,
-    var(--section) 0%,
-    var(--section) 38%,
-    var(--prio) 62%,
-    var(--prio) 100%
-  );
+  background: #fff;
+  border-left: 4px solid var(--section);
+  border-right: 6px solid var(--prio);
 }
 
 .task-card.sec-study { --section: var(--section-study); }

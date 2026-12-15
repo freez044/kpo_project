@@ -130,6 +130,9 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
+    environment:
+      API_BACKEND: ${API_BACKEND:-http://backend:8000}
+      NGINX_RESOLVER: ${NGINX_RESOLVER:-127.0.0.11}
     healthcheck:
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/index.html']
       interval: 20s
