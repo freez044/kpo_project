@@ -1,8 +1,8 @@
-import { request, setAccessToken } from './client';
+import { request, sessionRequest, setAccessToken } from './client';
 import type { AuthResult, ProfilePatch, RegisterInput, User } from './types';
 
-async function startSession(path: string, body: unknown): Promise<User> {
-  const result = await request<AuthResult>(path, { method: 'POST', body, auth: false });
+async function startSession(path: '/auth/login' | '/auth/register', body: unknown): Promise<User> {
+  const result = await sessionRequest<AuthResult>(path, body);
   setAccessToken(result.accessToken);
   return result.user;
 }
@@ -15,7 +15,7 @@ export const login = (email: string, password: string) =>
 /** Выход на этом устройстве; на других устройствах сеанс остаётся. */
 export async function logout(): Promise<void> {
   try {
-    await request<void>('/auth/logout', { method: 'POST', auth: false });
+    await sessionRequest<void>('/auth/logout');
   } finally {
     setAccessToken(null);
   }

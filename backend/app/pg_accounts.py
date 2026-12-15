@@ -1,6 +1,5 @@
 """PostgreSQL accounts and device sessions."""
 import secrets
-import time
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -10,12 +9,18 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.accounts import (
-    ACCESS_SECONDS, REFRESH_SECONDS, AccountError, AccountService, AuthResult,
-    PublicUser, unauthorized,
+    REFRESH_RETRY_SECONDS, REFRESH_SECONDS, AccountError, AccountService, PublicUser, unauthorized,
 )
 from app.db.errors import ConflictError
 from app.db.models import User
 from app.db.repositories.users import UserRepository
+
+
+REFRESH_RETRY_MATCH = 'refresh_retry_key_hash = :key_hash AND refresh_retry_until > now()'
+REFRESH_TOKEN_MATCH = f'''(
+    refresh_token_hash = :digest OR
+    (previous_refresh_token_hash = :digest AND {REFRESH_RETRY_MATCH})
+)'''
 
 
 class PostgresAccounts(AccountService):
@@ -40,26 +45,14 @@ class PostgresAccounts(AccountService):
             workdayStart=user.workday_start.strftime('%H:%M'), workdayEnd=user.workday_end.strftime('%H:%M'),
         )
 
-    def issue(self, db, user, session_id=None):
-        now = int(time.time())
+    def issue(self, db, user):
         refresh = secrets.token_urlsafe(48)
-        if session_id is None:
-            session_id = db.execute(text("""
-                INSERT INTO planner.sessions (user_id, refresh_token_hash, expires_at)
-                VALUES (:uid, :digest, now() + make_interval(secs => :ttl))
-                RETURNING id
-            """), dict(uid=user.id, digest=self.digest(refresh), ttl=REFRESH_SECONDS)).scalar_one()
-        else:
-            db.execute(text("""
-                UPDATE planner.sessions SET refresh_token_hash=:digest, last_used_at=now()
-                WHERE id=:id
-            """), dict(id=session_id, digest=self.digest(refresh)))
-        access = jwt.encode(
-            dict(sub=str(user.id), sid=str(session_id), iat=now, exp=now + ACCESS_SECONDS,
-                 iss='adaptive-planner', aud='planner-web'),
-            self.secret, algorithm='HS256',
-        )
-        return AuthResult(accessToken=access, expiresIn=ACCESS_SECONDS, user=self.public(user)), refresh
+        session_id = db.execute(text("""
+            INSERT INTO planner.sessions (user_id, refresh_token_hash, expires_at)
+            VALUES (:uid, :digest, now() + make_interval(secs => :ttl))
+            RETURNING id
+        """), dict(uid=user.id, digest=self.digest(refresh), ttl=REFRESH_SECONDS)).scalar_one()
+        return self.session_result(user, session_id, refresh)
 
     def register(self, data):
         password_hash = self.hasher.hash(data.password)
@@ -102,17 +95,32 @@ class PostgresAccounts(AccountService):
                     error = AccountError(429, 'TOO_MANY_ATTEMPTS', 'Повторите вход через 15 минут.')
         raise error
 
-    def refresh(self, token):
+    def refresh(self, token, attempt_key=None):
         if not token:
             raise unauthorized()
+        digest = self.digest(token)
+        key_hash = self.digest(attempt_key) if attempt_key else None
         with Session(self.engine) as db, db.begin():
-            session = db.execute(text("""
-                SELECT id, user_id FROM planner.sessions WHERE refresh_token_hash=:digest
-                AND revoked_at IS NULL AND expires_at > now() FOR UPDATE
-            """), dict(digest=self.digest(token))).one_or_none()
+            session = db.execute(text(f"""
+                SELECT id, user_id, refresh_token_hash, ({REFRESH_RETRY_MATCH}) AS is_retry
+                FROM planner.sessions WHERE revoked_at IS NULL AND expires_at > now()
+                AND {REFRESH_TOKEN_MATCH} FOR UPDATE
+            """), dict(digest=digest, key_hash=key_hash)).one_or_none()
             if session is None:
                 raise unauthorized()
-            return self.issue(db, UserRepository(db).get(session.user_id), session.id)
+            if session.is_retry:
+                refresh = self.retried_refresh(token, key_hash, session.refresh_token_hash)
+            else:
+                refresh = self.rotated_refresh(token, key_hash)
+                db.execute(text("""
+                    UPDATE planner.sessions SET refresh_token_hash=:new_hash, last_used_at=now(),
+                        previous_refresh_token_hash=:previous_hash, refresh_retry_key_hash=:key_hash,
+                        refresh_retry_until=now() + make_interval(secs => :retry_seconds)
+                    WHERE id=:id
+                """), dict(id=session.id, new_hash=self.digest(refresh), key_hash=key_hash,
+                           previous_hash=digest if key_hash else None,
+                           retry_seconds=REFRESH_RETRY_SECONDS if key_hash else None))
+            return self.session_result(UserRepository(db).get(session.user_id), session.id, refresh)
 
     def claims(self, token):
         try:
@@ -135,11 +143,11 @@ class PostgresAccounts(AccountService):
                 raise unauthorized()
             return self.public(user)
 
-    def logout(self, token):
+    def logout(self, token, attempt_key=None):
         if token:
             with self.engine.begin() as db:
-                db.execute(text("""
+                db.execute(text(f"""
                     UPDATE planner.sessions SET revoked_at=now()
-                    WHERE refresh_token_hash=:digest AND revoked_at IS NULL
-                """), dict(digest=self.digest(token)))
+                    WHERE revoked_at IS NULL AND {REFRESH_TOKEN_MATCH}
+                """), dict(digest=self.digest(token), key_hash=self.digest(attempt_key) if attempt_key else None))
 

@@ -1,0 +1,32 @@
+FROM node:22-alpine AS ui
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --include=dev
+COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.ts ./
+COPY frontend/src ./src
+ENV VITE_API_MODE=real
+RUN npm run build
+
+FROM python:3.13-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /app/backend
+COPY backend/pyproject.toml services/requirements.txt ./
+RUN python -c "import tomllib; print('\n'.join(tomllib.load(open('pyproject.toml', 'rb'))['project']['dependencies']))" > backend.txt \
+    && pip install --no-cache-dir -r backend.txt -r requirements.txt
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::Retries=3 update && apt-get install -y --no-install-recommends nginx-light \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --uid 10001 --no-create-home planner \
+    && install -d -m 700 -o planner /data
+COPY backend/app ./app
+COPY backend/alembic.ini ./
+COPY backend/migrations ./migrations
+COPY database/postgresql/*.sql /app/database/postgresql/
+COPY services/ai/*.py /app/services/ai/
+COPY services/orioks/*.py /app/services/orioks/
+COPY frontend/docker/nginx.conf /app/nginx.template
+COPY --from=ui /app/dist /usr/share/nginx/html
+COPY deploy/render.py /app/render.py
+USER planner
+EXPOSE 10000
+CMD ["python", "/app/render.py"]

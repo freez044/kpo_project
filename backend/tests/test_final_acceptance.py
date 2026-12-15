@@ -47,8 +47,10 @@ def create(client, auth, route, **fields):
     return response.json()
 
 
-def test_attachments_inherit_goal_files_and_delete_the_owned_bytes(planner):
+@pytest.mark.parametrize('in_db', [False, True])
+def test_attachments_inherit_goal_files_and_delete_the_owned_bytes(planner, in_db):
     client, register, storage = planner
+    client.app.state.accounts.settings.attachments_in_db = in_db
     auth, _ = register()
     other, _ = register()
     goal = create(client, auth, '/goals', title='Goal')
@@ -65,8 +67,8 @@ def test_attachments_inherit_goal_files_and_delete_the_owned_bytes(planner):
     assert {item['id'] for item in client.get(task_route, headers=auth).json()['files']} == {parent.json()['id'], child.json()['id']}
     assert client.get(task_route + '/deletion-preview', headers=auth).json() == {'files': 1, 'scheduleItems': 0}
     assert client.get(goal_route + '/deletion-preview', headers=auth).json() == {'files': 1, 'tasksDetached': 1}
-    files = list(storage.iterdir())
-    assert len(files) == 2 and all(path.suffix == '' for path in files)
+    files = list(storage.glob('*'))
+    assert len(files) == (0 if in_db else 2) and all(path.suffix == '' for path in files)
     download = API + '/files/' + parent.json()['id']
     assert client.get(download, headers=other).status_code == 404
     assert client.delete(download, headers=other).status_code == 404
@@ -79,9 +81,10 @@ def test_attachments_inherit_goal_files_and_delete_the_owned_bytes(planner):
         assert {archive.read(item['archivePath']) for item in document['files']} == {b'Goal file', b'Task file'}
     assert client.delete(goal_route, headers=auth).status_code == 204
     assert client.get(task_route, headers=auth).json()['goalId'] is None
-    assert len(list(storage.iterdir())) == 1
+    assert client.get(download, headers=auth).status_code == 404
+    assert len(list(storage.glob('*'))) == (0 if in_db else 1)
     assert client.request('DELETE', API + '/me', headers=auth, json={'password': PASSWORD}).status_code == 204
-    assert not list(storage.iterdir())
+    assert not list(storage.glob('*'))
 
 
 @pytest.mark.parametrize(('name', 'data', 'code'), [
