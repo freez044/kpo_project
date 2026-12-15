@@ -150,11 +150,11 @@ export default function Tasks() {
         {categoriesError && <p className="form-error" role="alert">{categoriesError} <button type="button" className="btn btn-small" onClick={() => void reloadCategories()}>Повторить</button></p>}
       </div>}
       {storage === 'postgresql' && <div className="filter-group">
-        <label>Цель <select aria-label="Цель задачи" value={goalId} onChange={event => setGoalId(event.target.value)}>
+        <label className="task-filter-choice goal-filter">Цель <select aria-label="Цель задачи" value={goalId} onChange={event => setGoalId(event.target.value)}>
           <option value="all">Все цели</option><option value="none">Без цели</option>
           {goals?.map(goal => <option key={goal.id} value={goal.id}>{goal.title}</option>)}
         </select></label>
-        <label>Приоритет <select value={priority} onChange={event => setPriority(event.target.value)}>
+        <label className="task-filter-choice priority-filter">Приоритет <select value={priority} onChange={event => setPriority(event.target.value)}>
           <option value="all">Все приоритеты</option><option value="URGENT">Срочный</option><option value="HIGH">Высокий</option><option value="MEDIUM">Средний</option><option value="LOW">Низкий</option>
         </select></label>
       </div>}
