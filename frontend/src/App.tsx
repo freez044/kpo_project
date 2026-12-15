@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import RequireAuth from './auth/RequireAuth';
@@ -12,13 +12,25 @@ import Assistant from './pages/Assistant';
 import Analytics from './pages/Analytics';
 import Profile from './pages/Profile';
 import Feedback from './pages/Feedback';
+import PasswordRecovery from './pages/PasswordRecovery';
+import OrioksPage from './pages/OrioksPage';
+import Goals from './pages/Goals';
+import Notes from './pages/Notes';
+import Categories from './pages/Categories';
+import { GoalsProvider } from './goals/GoalsContext';
+import { useAuth } from './auth/AuthContext';
 
 // Общий каркас: боковое меню + шапка + место, куда подставляется текущая страница
 function Layout() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  // фон зависит от страницы: Главная и Задачи / Помощь / все остальные
+  const bg = 'bg-alt';
   return (
     // Список задач общий для всех страниц и сбрасывается при выходе из аккаунта
-    <TasksProvider>
-      <div className="app-shell">
+    <TasksProvider key={user?.id}>
+      <GoalsProvider>
+      <div className={`app-shell pk ${bg}`}>
         <Sidebar />
         <div className="app-main">
           <Header />
@@ -27,6 +39,7 @@ function Layout() {
           </main>
         </div>
       </div>
+      </GoalsProvider>
     </TasksProvider>
   );
 }
@@ -36,17 +49,22 @@ export default function App() {
     <Routes>
       <Route path="login" element={<Login />} />
       <Route path="register" element={<Register />} />
+      <Route path="password-recovery" element={<PasswordRecovery />} />
 
       {/* всё остальное — только для вошедшего пользователя */}
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
           <Route path="tasks" element={<Tasks />} />
+          <Route path="goals" element={<Goals />} />
+          <Route path="notes" element={<Notes />} />
+          <Route path="categories" element={<Categories />} />
           <Route path="calendar" element={<Calendar />} />
           <Route path="assistant" element={<Assistant />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="profile" element={<Profile />} />
           <Route path="feedback" element={<Feedback />} />
+          <Route path="orioks" element={<OrioksPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Route>

@@ -4,6 +4,7 @@ import './Header.css';
 const titles: Record<string, string> = {
   '/': 'Главная',
   '/tasks': 'Задачи',
+  '/goals': 'Цели',
   '/calendar': 'Календарь',
   '/assistant': 'AI-помощник',
   '/analytics': 'Аналитика',

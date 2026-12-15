@@ -80,7 +80,16 @@ export function zonedToIso(local: string, tz: string): string {
   // Если между догадкой и результатом сменился сдвиг (переход на летнее время), уточняем.
   const corrected = guess - offsetMs(result, tz);
   if (corrected !== result) result = corrected;
-  return new Date(result).toISOString();
+  const iso = new Date(result).toISOString();
+  if (isoToZonedInput(iso, tz) !== local) throw new Error('Выберите существующее время в часовом поясе профиля.');
+  return iso;
+}
+
+/** Момент API → значение datetime-local в часовом поясе профиля. */
+export function isoToZonedInput(iso: string, tz: string): string {
+  const parts = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso));
+  const get = (name: string) => parts.find(part => part.type === name)!.value;
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
 }
 
 /** Список часовых поясов для выбора; текущий пояс браузера и выбранный всегда в списке. */

@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 .venv/
+.deps/
 node_modules/
 .env
 .env.*
@@ -16,3 +17,4 @@ dist/
 
 .pytest_cache/
 backend/data/
+/private-backup/

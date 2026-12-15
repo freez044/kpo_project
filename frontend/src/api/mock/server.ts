@@ -4,7 +4,7 @@
 //
 // Тестовый вход: demo@example.com / demo12345
 
-import type { Task, TaskPriority, TaskSection, TaskStatus, User } from '../types';
+import type { Goal, Task, TaskPriority, TaskSection, TaskStatus, User } from '../types';
 
 export const mockSettings = { latencyMs: 150 };
 
@@ -36,6 +36,14 @@ const users: StoredUser[] = [
   },
 ];
 const tasks: StoredTask[] = [];
+const goals: (Goal & { userId: string })[] = [];
+
+function ownedGoalId(value: unknown, userId: string): string | null {
+  if (value === null) return null;
+  if (typeof value !== 'string') throw new HttpError(422, 'VALIDATION_ERROR', 'Выберите корректную цель', 'goalId');
+  if (!goals.some(goal => goal.id === value && goal.userId === userId)) throw new HttpError(404, 'NOT_FOUND', 'Цель не найдена.');
+  return value;
+}
 // «Cookie» с refresh-токеном: одно устройство, живёт до перезагрузки страницы.
 let refreshOwner: string | null = null;
 
@@ -206,6 +214,27 @@ function route({ method, path, query, body, headers }: Ctx): Response {
   }
 
   // --- задачи -------------------------------------------------------------
+  if (path === '/goals' && method === 'GET') return reply(200, goals.filter(goal => goal.userId === user.id).map(({ userId: _owner, ...goal }) => goal));
+  if (path === '/goals' && method === 'POST') {
+    const goal = { id: newId(), title: text(body, 'title', 'Укажите название цели', 200) as string, userId: user.id };
+    goals.push(goal);
+    return reply(201, { id: goal.id, title: goal.title });
+  }
+  const goalMatch = /^\/goals\/([^/]+)$/.exec(path);
+  if (goalMatch) {
+    const goal = goals.find(item => item.id === goalMatch[1] && item.userId === user.id);
+    if (!goal) throw new HttpError(404, 'NOT_FOUND', 'Цель не найдена.');
+    if (method === 'PATCH') {
+      goal.title = text(body, 'title', 'Укажите название цели', 200) as string;
+      return reply(200, { id: goal.id, title: goal.title });
+    }
+    if (method === 'DELETE') {
+      goals.splice(goals.indexOf(goal), 1);
+      tasks.filter(task => task.userId === user.id && task.goalId === goal.id).forEach(task => { task.goalId = null; });
+      return reply(204);
+    }
+  }
+
   if (path === '/tasks' && method === 'GET') {
     let list = tasks.filter((t) => t.userId === user.id).map(publicTask);
     const status = query.get('status');
@@ -233,7 +262,7 @@ function route({ method, path, query, body, headers }: Ctx): Response {
       priority: 'priority' in body && body.priority !== null ? oneOf(body.priority, PRIORITIES, 'Недопустимый приоритет', 'priority') : 'MEDIUM',
       section: 'section' in body && body.section !== null ? oneOf(body.section, SECTIONS, 'Недопустимый раздел', 'section') : 'STUDY',
       deadline: 'deadline' in body ? deadline(body.deadline) : null,
-      goalId: null,
+      goalId: 'goalId' in body ? ownedGoalId(body.goalId, user.id) : null,
       categoryId: null,
       durationMinutes: 'durationMinutes' in body ? duration(body.durationMinutes) : null,
       sortOrder: null,
@@ -262,6 +291,7 @@ function route({ method, path, query, body, headers }: Ctx): Response {
     if (method === 'PATCH') {
       // Меняются только переданные поля; null очищает необязательное поле.
       const patch: Partial<Task> = {};
+      if ('goalId' in body) patch.goalId = ownedGoalId(body.goalId, user.id);
       if ('title' in body) patch.title = text(body, 'title', 'Укажите название задачи', 200) as string;
       if ('description' in body) patch.description = typeof body.description === 'string' ? body.description : '';
       if ('status' in body) patch.status = oneOf(body.status, STATUSES, 'Недопустимый статус', 'status');

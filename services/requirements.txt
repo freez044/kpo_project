@@ -1,0 +1,6 @@
+fastapi==0.165.0
+anyio>=4.4,<5
+uvicorn==0.54.0
+tzdata
+openai>=3.60,<4
+python-dotenv>=1.2,<2

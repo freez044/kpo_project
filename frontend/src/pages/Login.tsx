@@ -33,7 +33,7 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-page">
+    <div className="auth-page pk">
       <form className="card auth-card" onSubmit={submit}>
         <h1>Вход</h1>
         <p className="auth-subtitle">StudyPlan — планировщик задач</p>
@@ -72,6 +72,7 @@ export default function Login() {
         <p className="auth-switch">
           Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
         </p>
+        <p className="auth-switch"><Link to="/password-recovery">Забыли пароль?</Link></p>
       </form>
     </div>
   );

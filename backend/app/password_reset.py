@@ -14,6 +14,9 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from app.accounts import AccountError, AccountService, AuthSettings, Credentials
 
 CODE_LIFETIME = 600
+CODE_ATTEMPTS = 5
+LIMIT_WINDOW = 3600
+REQUEST_COOLDOWN = 60
 GENERIC_MESSAGE = 'Если аккаунт с таким email существует, письмо с кодом будет отправлено. Код действует 10 минут.'
 INVALID_CODE = 'Неверный или истёкший код. Проверьте его или запросите новый.'
 logger = logging.getLogger(__name__)
@@ -32,7 +35,7 @@ class ResetConfirm(ResetEmail):
 
 class ResetMessage(BaseModel):
     message: str
-    retryAfter: int = 60
+    retryAfter: int = REQUEST_COOLDOWN
 
 
 class SMTPMailer:
@@ -65,14 +68,20 @@ class SMTPMailer:
                 raise smtplib.SMTPException('Recipient refused')
 
 
-class PasswordResetService:
-    def __init__(self, accounts: AccountService, mailer=None):
+def rate_limited():
+    return AccountError(429, 'TOO_MANY_ATTEMPTS', 'Слишком много запросов. Подождите и попробуйте позже.')
+
+
+class SQLitePasswordResetStore:
+    def __init__(self, accounts):
         self.accounts = accounts
-        self.mailer = mailer if mailer is not None else SMTPMailer(accounts.settings)
+
+    def transaction(self):
+        return self.accounts.transaction()
 
     def initialize(self):
-        with self.accounts.transaction() as db:
-            db.executescript('''
+        with self.transaction() as db:
+            db.executescript("""
                 CREATE TABLE IF NOT EXISTS password_resets (
                     id TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
                     code_hash TEXT NOT NULL, created_at REAL NOT NULL, expires_at REAL NOT NULL,
@@ -83,75 +92,135 @@ class PasswordResetService:
                     key TEXT PRIMARY KEY, window_start REAL NOT NULL,
                     count INTEGER NOT NULL, next_allowed REAL NOT NULL
                 );
-            ''')
+            """)
+
+    def consume_limits(self, db, rules, now):
+        cutoff = now - LIMIT_WINDOW
+        db.execute('DELETE FROM password_reset_limits WHERE window_start <= ?', (cutoff,))
+        for key, maximum, cooldown in rules:
+            row = db.execute('SELECT * FROM password_reset_limits WHERE key=?', (key,)).fetchone()
+            if row and (row['count'] >= maximum or (cooldown and row['next_allowed'] > now)):
+                raise rate_limited()
+            count = row['count'] + 1 if row else 1
+            start = row['window_start'] if row else now
+            next_allowed = max(row['next_allowed'], now + cooldown) if row else now + cooldown
+            db.execute('INSERT OR REPLACE INTO password_reset_limits VALUES (?,?,?,?)',
+                       (key, start, count, next_allowed))
+
+    def lock_user(self, db, email):
+        row = db.execute('SELECT id FROM users WHERE email=?', (email,)).fetchone()
+        return row['id'] if row else None
+
+    def get_challenge(self, db, user_id):
+        return db.execute('SELECT * FROM password_resets WHERE user_id=?', (user_id,)).fetchone()
+
+    def save_challenge(self, db, user_id, challenge_id, digest, created_at, expires_at):
+        db.execute('DELETE FROM password_resets WHERE user_id=?', (user_id,))
+        db.execute('INSERT INTO password_resets (id,user_id,code_hash,created_at,expires_at) VALUES (?,?,?,?,?)',
+                   (challenge_id, user_id, digest, created_at, expires_at))
+
+    def finish_delivery(self, db, challenge_id, delivered, now):
+        if delivered:
+            db.execute('UPDATE password_resets SET delivered=1 WHERE id=? AND used_at IS NULL', (challenge_id,))
+        else:
+            self.mark_used(db, challenge_id, now)
+
+    def mark_used(self, db, challenge_id, now):
+        db.execute('UPDATE password_resets SET used_at=? WHERE id=? AND used_at IS NULL', (now, challenge_id))
+
+    def record_failure(self, db, challenge_id):
+        db.execute('UPDATE password_resets SET attempts=attempts+1 WHERE id=?', (challenge_id,))
+
+    def reset_password(self, db, user_id, password_hash, now):
+        db.execute('UPDATE users SET password_hash=?,failed_login_count=0,locked_until=NULL WHERE id=?',
+                   (password_hash, user_id))
+        db.execute('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL', (now, user_id))
+
+
+class PasswordResetService:
+    def __init__(self, accounts: AccountService, mailer=None, *, store=None):
+        self.accounts = accounts
+        self.mailer = mailer if mailer is not None else SMTPMailer(accounts.settings)
+        self.store = store if store is not None else SQLitePasswordResetStore(accounts)
+
+    def initialize(self):
+        self.store.initialize()
 
     def digest(self, value):
         return hmac.new(self.accounts.secret.encode(), value.encode(), hashlib.sha256).hexdigest()
 
-    def rate_limit(self, db, email, ip, kind):
+    def consume_quota(self, email, ip, kind):
         now = time.time()
-        specs = [(f'{kind}:email:{email}', 3 if kind == 'request' else 20, 60 if kind == 'request' else 0), (f'{kind}:ip:{ip}', 20 if kind == 'request' else 100, 0)]
-        rows = []
-        for raw_key, maximum, cooldown in specs:
-            key = self.digest(raw_key)
-            row = db.execute('SELECT * FROM password_reset_limits WHERE key=?', (key,)).fetchone()
-            if row and row['window_start'] > now - 3600 and (row['count'] >= maximum or row['next_allowed'] > now):
-                raise AccountError(429, 'TOO_MANY_ATTEMPTS', 'Слишком много запросов. Подождите и попробуйте позже.')
-            rows.append((key, row, cooldown))
-        db.execute('DELETE FROM password_reset_limits WHERE window_start < ?', (now - 3600,))
-        for key, row, cooldown in rows:
-            count = row['count'] + 1 if row and row['window_start'] > now - 3600 else 1
-            start = row['window_start'] if count > 1 else now
-            db.execute('INSERT OR REPLACE INTO password_reset_limits (key,window_start,count,next_allowed) VALUES (?,?,?,?)', (key, start, count, now + cooldown))
+        request = kind == 'request'
+        rules = [
+            (self.digest(f'{kind}:email:{email}'), 3 if request else 20, REQUEST_COOLDOWN if request else 0),
+            (self.digest(f'{kind}:ip:{ip}'), 20 if request else 100, 0),
+        ]
+        with self.store.transaction() as db:
+            self.store.consume_limits(db, rules, now)
+        return now
 
-    def prepare(self, email, ip):
+    def request_code(self, email, ip):
         if not self.mailer.configured:
             raise AccountError(503, 'MAIL_UNAVAILABLE', 'Восстановление пароля пока недоступно: отправка писем не настроена.')
-        code = f'{secrets.randbelow(1000000):06d}'
-        challenge_id = str(uuid.uuid4())
-        now = time.time()
-        with self.accounts.transaction() as db:
-            self.rate_limit(db, email, ip, 'request')
-            user = db.execute('SELECT id FROM users WHERE email=?', (email,)).fetchone()
-            if user is None:
-                return None
-            db.execute('DELETE FROM password_resets WHERE user_id=?', (user['id'],))
-            db.execute('INSERT INTO password_resets (id,user_id,code_hash,created_at,expires_at) VALUES (?,?,?,?,?)', (challenge_id, user['id'], self.digest(challenge_id + ':' + code), now, now + CODE_LIFETIME))
-        return challenge_id, email, code
+        return self.consume_quota(email, ip, 'request')
 
-    def deliver(self, challenge_id, email, code):
+    def issue_and_deliver(self, email, requested_at):
         try:
-            self.mailer.send_code(email, code)
+            challenge = self.issue(email, requested_at)
+            if challenge is None:
+                return
+            identifier, code = challenge
+            delivered = False
+            try:
+                self.mailer.send_code(email, code)
+                delivered = True
+            except Exception:
+                logger.error('Password reset email could not be delivered')
+            with self.store.transaction() as db:
+                self.store.finish_delivery(db, identifier, delivered, time.time())
         except Exception:
-            # Never log SMTP exception text: it may contain credentials/recipients.
-            logger.error('Password reset email could not be delivered')
-            with self.accounts.transaction() as db:
-                db.execute('UPDATE password_resets SET used_at=? WHERE id=?', (time.time(), challenge_id))
-        else:
-            with self.accounts.transaction() as db:
-                db.execute('UPDATE password_resets SET delivered=1 WHERE id=? AND used_at IS NULL', (challenge_id,))
+            # A background failure must not log credentials, recipients or codes.
+            logger.error('Password reset delivery could not be processed')
+
+    def issue(self, email, requested_at):
+        with self.store.transaction() as db:
+            user_id = self.store.lock_user(db, email)
+            if user_id is None or requested_at + CODE_LIFETIME <= time.time():
+                return None
+            previous = self.store.get_challenge(db, user_id)
+            if previous and previous['created_at'] >= requested_at:
+                return None
+            identifier = str(uuid.uuid4())
+            value = secrets.randbelow(1_000_000)
+            code = f'{value:06d}'
+            if previous and hmac.compare_digest(previous['code_hash'], self.digest(f"{previous['id']}:{code}")):
+                code = f'{(value + 1 + secrets.randbelow(999_999)) % 1_000_000:06d}'
+            self.store.save_challenge(db, user_id, identifier, self.digest(f'{identifier}:{code}'),
+                                      requested_at, requested_at + CODE_LIFETIME)
+        return identifier, code
 
     def confirm(self, data: ResetConfirm, ip):
-        valid = False
-        # Hash on both success/failure so response timing does not reveal existence.
+        email = str(data.email)
+        self.consume_quota(email, ip, 'confirm')
+        # Equalize password hashing for valid and invalid codes, after reserving the quota.
         password_hash = self.accounts.hasher.hash(data.newPassword)
-        with self.accounts.transaction() as db:
-            self.rate_limit(db, str(data.email), ip, 'confirm')
-            row = db.execute('SELECT r.* FROM password_resets r JOIN users u ON u.id=r.user_id WHERE u.email=?', (str(data.email),)).fetchone()
+        with self.store.transaction() as db:
+            user_id = self.store.lock_user(db, email)
+            row = self.store.get_challenge(db, user_id) if user_id is not None else None
             now = time.time()
-            usable = bool(row and row['delivered'] and row['used_at'] is None and row['expires_at'] > now and row['attempts'] < 5)
+            usable = bool(row and row['delivered'] and row['used_at'] is None
+                          and row['expires_at'] > now and row['attempts'] < CODE_ATTEMPTS)
             expected = row['code_hash'] if row else self.digest('dummy')
-            candidate = self.digest((row['id'] if row else '') + ':' + data.code)
+            candidate = self.digest(f"{row['id'] if row else ''}:{data.code}")
             matches = hmac.compare_digest(expected, candidate)
             if usable and matches:
-                db.execute('UPDATE users SET password_hash=?,failed_login_count=0,locked_until=NULL WHERE id=?', (password_hash, row['user_id']))
-                db.execute('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL', (now, row['user_id']))
-                db.execute('UPDATE password_resets SET used_at=? WHERE id=?', (now, row['id']))
-                valid = True
-            elif usable:
-                db.execute('UPDATE password_resets SET attempts=attempts+1 WHERE id=?', (row['id'],))
-        if not valid:
-            raise AccountError(400, 'INVALID_RESET_CODE', INVALID_CODE)
+                self.store.reset_password(db, user_id, password_hash, now)
+                self.store.mark_used(db, row['id'], now)
+                return
+            if usable:
+                self.store.record_failure(db, row['id'])
+        raise AccountError(400, 'INVALID_RESET_CODE', INVALID_CODE)
 
 
 def create_reset_router(service: PasswordResetService):
@@ -159,9 +228,9 @@ def create_reset_router(service: PasswordResetService):
 
     @router.post('/password/request', response_model=ResetMessage, status_code=202)
     def request_code(data: ResetEmail, request: Request, background: BackgroundTasks):
-        prepared = service.prepare(str(data.email), request.client.host if request.client else 'unknown')
-        if prepared:
-            background.add_task(service.deliver, *prepared)
+        email = str(data.email)
+        requested_at = service.request_code(email, request.client.host if request.client else 'unknown')
+        background.add_task(service.issue_and_deliver, email, requested_at)
         return ResetMessage(message=GENERIC_MESSAGE)
 
     @router.post('/password/reset', status_code=204)
