@@ -33,6 +33,7 @@ class FakeUniversity:
         self.start = next_week - timedelta(days=next_week.weekday())
         self.end = self.start + timedelta(weeks=12, days=6)
         self.event_week = 1
+        self.event_grade = None
         self.failure = None
         self.calls = []
         self.entered = None
@@ -60,7 +61,7 @@ class FakeUniversity:
         if path == '/student/disciplines':
             return [{'id': 42, 'name': 'Базы данных', 'max_grade': 100}]
         if path.endswith('/events'):
-            return [dict(alias='ЛР.1', name='Реляционная модель', type='Лабораторная работа', week=self.event_week, max_grade=10),
+            return [dict(alias='ЛР.1', name='Реляционная модель', type='Лабораторная работа', week=self.event_week, max_grade=10, current_grade=self.event_grade),
                     dict(alias='КР.1', name='Тест', type='Контрольная', week=2, max_grade=10)]
         if path == '/schedule':
             return dict(semester_start=str(self.start), session_start=str(self.end + timedelta(days=1)) if self.end else None)
@@ -305,6 +306,38 @@ def test_invalid_task_in_batch_rolls_back_other_tasks(orioks):
     assert client.post(PLAN + '/apply', headers=auth, json=body).status_code == 422
     assert not client.get(API + '/tasks', headers=auth).json()
     assert client.post(PLAN + '/apply', headers=auth, json=apply_body(draft)).json()['createdCount'] == 1
+
+
+@pytest.mark.parametrize('status', ['DONE', 'CANCELLED'])
+def test_assignments_link_imported_task_and_exclude_closed(orioks, status):
+    client, upstream, _, register = orioks
+    auth, _ = register()
+    draft = initialise(client, upstream, auth)
+
+    def links():
+        return {row['externalId']: row['taskId'] for row in client.get(API + '/assignments', headers=auth).json()}
+
+    lab, exam = [item['eventKey'] for item in draft['items']]
+    assert links() == {lab: None, exam: None}
+    task_id, = client.post(PLAN + '/apply', headers=auth, json=apply_body(draft)).json()['taskIds']
+    assert links() == {lab: task_id, exam: None}
+    assert client.patch(API + '/tasks/' + task_id, headers=auth, json={'status': status}).is_success
+    assert links() == {exam: None}
+
+
+@pytest.mark.parametrize('grade', [0, 5])
+def test_graded_event_is_not_imported_or_listed_as_open(orioks, grade):
+    client, upstream, _, register = orioks
+    upstream.event_grade = grade
+    auth, _ = register()
+    draft = initialise(client, upstream, auth)
+    item = draft['items'][0]
+    assert item['grade'] == grade and not item['selectedByDefault']
+    result = client.post(PLAN + '/apply', headers=auth, json=apply_body(draft))
+    assert result.status_code == 200
+    assert result.json()['createdCount'] == 0 and result.json()['skippedCount'] == 1
+    assert not client.get(API + '/tasks', headers=auth).json()
+    assert all(assignment['title'] != 'Реляционная модель' for assignment in client.get(API + '/assignments', headers=auth).json())
 
 
 def test_unknown_semester_end_waits_for_settings_before_publishing_real_intervals(orioks):

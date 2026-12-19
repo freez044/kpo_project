@@ -518,11 +518,10 @@ def create_planner_router(accounts, ai_client):
     @router.get('/assignments', tags=['Календарь'])
     def assignments(db: DB, owner: Owner):
         rows = db.execute(text("""
-            SELECT a.* FROM planner.academic_assignments AS a WHERE a.user_id=:owner AND NOT a.is_done
-              AND NOT EXISTS (
-                  SELECT 1 FROM planner.tasks AS t WHERE t.user_id=a.user_id
-                  AND t.orioks_event_key=a.external_id AND t.status='DONE'
-              )
+            SELECT a.*, t.id AS task_id FROM planner.academic_assignments AS a
+            LEFT JOIN planner.tasks AS t ON t.user_id=a.user_id AND t.orioks_event_key=a.external_id
+            WHERE a.user_id=:owner AND NOT a.is_done
+              AND (t.id IS NULL OR t.status NOT IN ('DONE', 'CANCELLED'))
             ORDER BY a.deadline NULLS LAST, a.id
         """), dict(owner=owner)).mappings()
         return [row_json(row) for row in rows]

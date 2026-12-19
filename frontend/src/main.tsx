@@ -21,3 +21,4 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 if (import.meta.env.PROD && API_MODE === 'real' && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.register('/offline-worker.js').catch(() => undefined);
 }
+

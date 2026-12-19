@@ -68,7 +68,7 @@ export interface Task {
   source: 'MANUAL' | 'ORIOKS' | 'AI';
   completedAt: string | null;
   isOverdue: boolean;
-  orioks?: { plannedDueAt?: string | null; deadlineSource?: string | null; stage?: string; reason?: string | null } | null;
+  orioks?: { discipline?: string; plannedDueAt?: string | null; deadlineSource?: string | null; stage?: string; reason?: string | null } | null;
   /** Deprecated mock-only fields; never sent to real API. */
   section?: TaskSection;
   categoryId?: string | null;

@@ -4,6 +4,7 @@ import Modal from './Modal';
 import { ApiError } from '../api/client';
 import type { Task, TaskPriority, TaskStatus } from '../api/types';
 import type { TaskSection } from '../tasks/helpers';
+import { isStudyCategory, taskSection } from '../tasks/helpers';
 import { isoToZonedInput, zonedToIso } from '../lib/dates';
 import { useTasks } from '../tasks/TasksContext';
 import { useGoals } from '../goals/GoalsContext';
@@ -59,11 +60,11 @@ function NewTaskForm({
   const { goals, loadError: goalsError, reload: reloadGoals } = useGoals();
   const [goalId, setGoalId] = useState(task?.goalId ?? defaults.goalId ?? '');
   const [title, setTitle] = useState(task?.title ?? '');
-  const [section, setSection] = useState<TaskSection>(defaults.section);
+  const [section, setSection] = useState<TaskSection>(task ? taskSection(task) : defaults.section);
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? defaults.priority);
   const [status, setStatus] = useState<TaskStatus | null>(task?.status ?? null);
   const [description, setDescription] = useState(task?.description ?? '');
-  const [category, setCategory] = useState(task?.category ?? (defaults.section === 'STUDY' ? 'Учебная' : ''));
+  const [category, setCategory] = useState(task?.category ?? (section === 'STUDY' ? 'Учебная' : ''));
   const [categoryId, setCategoryId] = useState(task ? task.categoryId ?? '' : defaults.categoryId ?? '');
   const [plannedDate, setPlannedDate] = useState(task?.plannedDate ?? defaults.plannedDate ?? '');
   const [duration, setDuration] = useState(task?.durationMinutes?.toString() ?? '');
@@ -135,7 +136,11 @@ function NewTaskForm({
               className={`segmented-option ${o.value === 'STUDY' ? 'sec-study' : 'sec-personal'}${
                 section === o.value ? ' active' : ''
               }`}
-              onClick={() => setSection(o.value)}
+              onClick={() => {
+                if (o.value === section) return;
+                setSection(o.value);
+                setCategory(o.value === 'STUDY' ? 'Учебная' : '');
+              }}
             >
               {o.label}
             </button>
@@ -144,7 +149,10 @@ function NewTaskForm({
       </div>}
       {storage === 'local-sqlite' && <div className="field">
         <label htmlFor="task-category">Категория</label>
-        <input id="task-category" maxLength={100} placeholder="Например: Учёба или Дом" value={category} onChange={(e) => setCategory(e.target.value)} />
+        <input id="task-category" maxLength={100} placeholder="Например: Учёба или Дом" value={category} onChange={(e) => {
+          setCategory(e.target.value);
+          if (e.target.value.trim()) setSection(isStudyCategory(e.target.value) ? 'STUDY' : 'PERSONAL');
+        }} />
       </div>}
       {isPostgres && <div className="field">
         <label htmlFor="task-category">Категория</label>
@@ -153,6 +161,11 @@ function NewTaskForm({
           {categoryId && !(categories ?? []).some((item) => item.id === categoryId) && <option value={categoryId}>Текущая категория</option>}
           {(categories ?? []).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select>
+        {task?.source !== 'ORIOKS' && categories && <small className="muted">
+          {categories.some(item => isStudyCategory(item.name))
+            ? 'Для учёта в учебной нагрузке выберите категорию «Учебная» или «Учёба».'
+            : 'Чтобы учитывать ручные задачи в учебной нагрузке, создайте категорию «Учебная» в разделе «Категории».'}
+        </small>}
         {categoriesError && <p className="form-error" role="alert">{categoriesError} <button type="button" className="btn btn-small" onClick={() => void reloadCategories()}>Повторить</button></p>}
       </div>}
       <div className="field">

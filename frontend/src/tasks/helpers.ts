@@ -51,9 +51,16 @@ export function groupTasksByCategory(tasks: Task[], storage: PlannerStorage | nu
   return [...groups.values()];
 }
 
+export function isStudyCategory(name: string) {
+  return /^(учебная|уч[её]ба)$/i.test(name.trim());
+}
+
 /** ОРИОКС и явно учебная категория относятся к учебным; остальные пользовательские категории — «Мои». */
 export function taskSection(task: Task, names?: Readonly<Record<string, string>>): TaskSection {
-  return task.source === 'ORIOKS' || taskCategoryName(task, names)?.toLocaleLowerCase('ru-RU') === 'учебная' ? 'STUDY' : 'PERSONAL';
+  if (task.source === 'ORIOKS') return 'STUDY';
+  const category = taskCategoryName(task, names);
+  if (!category && !task.categoryId) return task.section ?? 'PERSONAL';
+  return category && isStudyCategory(category) ? 'STUDY' : 'PERSONAL';
 }
 
 export function matchesFilters(task: Task, view: TaskView, section: SectionFilter, tz: string,

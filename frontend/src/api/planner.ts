@@ -32,7 +32,14 @@ export const saveNote = (data: Omit<Note, 'id'>, id?: string) => request<Note>(i
 });
 export const removeNote = (id: string) => request<void>(`/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
-export interface Assignment { id: string; title: string; discipline: string; deadline: string | null; }
+export interface Assignment {
+  id: string;
+  taskId: string | null;
+  title: string;
+  discipline: string;
+  controlType: string;
+  deadline: string | null;
+}
 export interface Workload {
   weeks: {weekStart: string; tasksDue: number; highPriorityDue: number; assignmentsDue: number}[];
   overdueTasks: number;

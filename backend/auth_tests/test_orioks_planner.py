@@ -126,12 +126,27 @@ def test_changed_rules_or_snapshot_invalidates_preview(planning):
 
 
 def test_partial_batch_rolls_back_all_tasks(planning):
-    client, _, _ = planning
+    client, _, user_id = planning
+    with client.app.state.accounts.transaction() as db:
+        raw = json.loads(db.execute('SELECT snapshot FROM orioks_connections WHERE user_id=?', (user_id,)).fetchone()[0])
+        raw['disciplines'][0]['events'][1]['current_grade'] = None
+        db.execute('UPDATE orioks_connections SET snapshot=? WHERE user_id=?', (json.dumps(raw), user_id))
     preview = setup(client).json()
     first, second = preview['items'][:2]
     response = apply(client, preview, keys=[first['eventKey'], second['eventKey']], overrides=[{'eventKey': second['eventKey'], 'deadlineDate': '2026-09-01'}])
     assert response.status_code == 422
     assert client.get('/api/v1/tasks').json() == []
+
+
+def test_graded_event_cannot_be_imported_even_if_selected(planning):
+    client, _, _ = planning
+    preview = setup(client).json()
+    ungraded, graded = preview['items'][:2]
+    assert graded['grade'] == 0 and not graded['selectedByDefault']
+    result = apply(client, preview, keys=[ungraded['eventKey'], graded['eventKey']])
+    assert result.status_code == 200
+    assert result.json()['createdCount'] == 1 and result.json()['skippedCount'] == 1
+    assert len(client.get('/api/v1/tasks').json()) == 1
 
 
 def test_manual_deadline_is_labelled_and_edit_preserves_provenance(planning):

@@ -1,5 +1,6 @@
 .calendar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .calendar-legend { margin: 0 0 12px; }
+.calendar-legend + .schedule-buttons { margin-bottom: 16px; }
 
 .week-grid {
   display: grid;

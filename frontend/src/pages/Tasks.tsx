@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import NewTaskModal from '../components/NewTaskModal';
 import type { NewTaskDefaults } from '../components/NewTaskModal';
 import TaskCard from '../components/TaskCard';
@@ -8,10 +9,11 @@ import { taskDeletionPreview } from '../api/tasks';
 import { useAuth } from '../auth/AuthContext';
 import { useGoals } from '../goals/GoalsContext';
 import { addDays, todayKey } from '../lib/dates';
-import { BOARD_COLUMNS, matchesFilters, sortForView } from '../tasks/helpers';
+import { BOARD_COLUMNS, isStudyCategory, matchesFilters, sortForView } from '../tasks/helpers';
 import type { SectionFilter, TaskView } from '../tasks/helpers';
 import { useTasks } from '../tasks/TasksContext';
 import './Tasks.css';
+import StudyList from './StudyList';
 
 const VIEWS: { key: TaskView; label: string }[] = [
   { key: 'all', label: 'Все' },
@@ -37,13 +39,19 @@ const EMPTY_TEXT: Record<TaskView, string> = {
 
 
 export default function Tasks() {
+  const [params] = useSearchParams();
   const { user } = useAuth();
   const tz = user?.timezone ?? 'Europe/Moscow';
+  return params.get('view') === 'load' ? <StudyList timezone={tz} /> : <TaskBoard tz={tz} />;
+}
+
+function TaskBoard({ tz }: { tz: string }) {
+  const [params] = useSearchParams();
   const { tasks, loadError, reload, updateTask, removeTask, storage, categories, categoryNames, categoriesError, reloadCategories } = useTasks();
   const { goals } = useGoals();
 
   const [view, setView] = useState<TaskView>('all');
-  const [section, setSection] = useState<SectionFilter>('all');
+  const [section, setSection] = useState<SectionFilter>(params.get('section') === 'study' ? 'STUDY' : 'all');
   const [categoryId, setCategoryId] = useState('all');
   const [goalId, setGoalId] = useState('all');
   const [priority, setPriority] = useState('all');
@@ -64,7 +72,9 @@ export default function Tasks() {
     return {
       section: section === 'PERSONAL' ? 'PERSONAL' : 'STUDY',
       priority: view === 'important' ? 'HIGH' : 'MEDIUM',
-      categoryId: categories?.some((category) => category.id === categoryId) ? categoryId : undefined,
+      categoryId: section === 'STUDY' && categoryId === 'all'
+        ? categories?.find(category => isStudyCategory(category.name))?.id
+        : categories?.find(category => category.id === categoryId)?.id,
       goalId: goals?.find(goal => goal.id === goalId)?.id,
       deadline:
         view === 'today' ? `${today}T23:59` : view === 'week' ? `${addDays(today, 1)}T23:59` : '',

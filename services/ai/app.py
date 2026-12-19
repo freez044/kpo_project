@@ -313,6 +313,10 @@ def create_app(token=None, *, mode=None, llm_client=None):
             upstream_status = exc.status_code if isinstance(exc, APIStatusError) else None
             if upstream_status in {408, 504}:
                 raise provider_error(request_id, 504, 'Model provider timed out.', 'timeout', upstream_status) from None
+            if upstream_status == 403 and isinstance(exc.body, dict) and (
+                exc.body.get('message') == 'Access denied. Please check your network settings.'
+            ):
+                raise provider_error(request_id, 502, 'Network access denied by provider.', 'provider_network', 403) from None
             if upstream_status in {401, 403}:
                 raise provider_error(request_id, 502, 'Model provider rejected authorization.', 'provider_auth', upstream_status) from None
             failure = 'provider_http' if upstream_status is not None else 'provider_connection'

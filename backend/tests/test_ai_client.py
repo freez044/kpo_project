@@ -10,6 +10,7 @@ from app.ai_client import AIClient
 @pytest.mark.parametrize('status, failure, public_status, code', [
     (502, 'provider_connection', 502, 'AI_PROVIDER_UNAVAILABLE'),
     (502, 'provider_auth', 502, 'AI_PROVIDER_AUTH'),
+    (502, 'provider_network', 502, 'AI_PROVIDER_NETWORK'),
     (502, 'invalid_proposal', 502, 'AI_BAD_RESPONSE'),
     (503, None, 503, 'AI_UNAVAILABLE'),
     (504, 'timeout', 504, 'AI_TIMEOUT'),

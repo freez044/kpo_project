@@ -409,7 +409,7 @@ class OrioksPlanner:
                         reason = 'Оценка по неделе ОРИОКС: конец учебной недели, точная дата преподавателем не указана.'
                 if key is None:
                     reason = ((reason + ' ') if reason else '') + 'В ОРИОКС нет уникального названия или обозначения мероприятия. Автоматический импорт небезопасен.'
-                items.append({'eventKey': key, 'disciplineId': subject.id, 'discipline': subject.name, 'title': f'{subject.name} — {event.alias or event.name or event.type}'[:200], 'name': event.name, 'type': event.type, 'week': event.week, 'grade': event.current_grade, 'plannedDate': planned_due.date().isoformat() if planned_due else None, 'plannedDueAt': planned_due.isoformat() if planned_due else None, 'deadline': deadline.isoformat() if deadline else None, 'deadlineSource': source, 'reason': reason, 'existingTaskId': existing.get(key), 'selectedByDefault': bool(key and key not in existing and deadline and event.current_grade in (None, -1, 0)), 'graceSessions': rule.graceSessions if rule else None})
+                items.append({'eventKey': key, 'disciplineId': subject.id, 'discipline': subject.name, 'title': f'{subject.name} — {event.alias or event.name or event.type}'[:200], 'name': event.name, 'type': event.type, 'week': event.week, 'grade': event.current_grade, 'plannedDate': planned_due.date().isoformat() if planned_due else None, 'plannedDueAt': planned_due.isoformat() if planned_due else None, 'deadline': deadline.isoformat() if deadline else None, 'deadlineSource': source, 'reason': reason, 'existingTaskId': existing.get(key), 'selectedByDefault': bool(key and key not in existing and deadline and not has_grade(event.current_grade)), 'graceSessions': rule.graceSessions if rule else None})
         return items
 
     def preview(self, user_id):
@@ -454,6 +454,9 @@ class OrioksPlanner:
             created, skipped = [], 0
             for key in keys:
                 item = items[key]
+                if has_grade(item['grade']):
+                    skipped += 1
+                    continue
                 if db.execute('SELECT id FROM tasks WHERE user_id=? AND source_key=?', (user_id, key)).fetchone():
                     skipped += 1
                     continue
@@ -463,6 +466,10 @@ class OrioksPlanner:
                 db.execute('INSERT INTO tasks (id,user_id,title,description,deadline,planned_date,category,priority,status,created_at,updated_at,source,source_key,orioks_metadata) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (task_id, user_id, item['title'], description, datetime.fromisoformat(deadline).astimezone(timezone.utc).isoformat() if deadline else None, planned_date, 'Учёба', 'MEDIUM', 'PLANNED' if planned_date else 'BACKLOG', now, now, 'ORIOKS', key, json.dumps(metadata, ensure_ascii=False)))
                 created.append(task_id)
         return {'createdCount': len(created), 'skippedCount': skipped, 'taskIds': created}
+
+
+def has_grade(grade):
+    return grade is not None and grade >= 0
 
 
 def task_import(item, override, snapshot):

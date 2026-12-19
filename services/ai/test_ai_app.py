@@ -158,6 +158,17 @@ def test_sanitizes_provider_errors(case, status, payload, caplog):
     assert raw not in caplog.text
 
 
+def test_network_denial_is_distinct_from_invalid_credentials(payload, caplog):
+    request = httpx2.Request('POST', 'https://example.invalid')
+    message = 'Access denied. Please check your network settings.'
+    error = APIStatusError(message, response=httpx2.Response(403, request=request), body={'message': message})
+    with TestClient(create_app('test-key', mode='llm', llm_client=StubLLM(error))) as client:
+        response = client.post(ENDPOINT, headers=HEADERS, json=payload)
+    assert response.status_code == 502
+    assert response.headers['X-Planner-AI-Failure'] == 'provider_network'
+    assert message not in response.text + caplog.text
+
+
 def test_mock_prioritizes_urgent_task(payload):
     urgent = '20e62993-67e4-44d1-98d1-e1ec086ab82e'
     payload['tasks'].append(dict(id=urgent, title='Urgent', status='BACKLOG',

@@ -5,6 +5,7 @@
 // Тестовый вход: demo@example.com / demo12345
 
 import type { Goal, Task, TaskPriority, TaskSection, TaskStatus, User } from '../types';
+import { taskSection } from '../../tasks/helpers';
 
 export const mockSettings = { latencyMs: 150 };
 
@@ -122,7 +123,7 @@ function oneOf<T extends string>(value: unknown, list: T[], label: string, field
 const isOverdue = (t: Task) =>
   t.deadline !== null && Date.parse(t.deadline) < Date.now() && t.status !== 'DONE' && t.status !== 'CANCELLED';
 
-const publicTask = ({ userId: _u, ...task }: StoredTask): Task => ({ ...task, isOverdue: isOverdue(task) });
+const publicTask = ({ userId: _u, ...task }: StoredTask): Task => ({ ...task, section: taskSection(task), isOverdue: isOverdue(task) });
 
 // ── маршруты ────────────────────────────────────────────────────────────────
 
@@ -260,7 +261,9 @@ function route({ method, path, query, body, headers }: Ctx): Response {
       description: typeof body.description === 'string' ? body.description : '',
       status,
       priority: 'priority' in body && body.priority !== null ? oneOf(body.priority, PRIORITIES, 'Недопустимый приоритет', 'priority') : 'MEDIUM',
-      section: 'section' in body && body.section !== null ? oneOf(body.section, SECTIONS, 'Недопустимый раздел', 'section') : 'STUDY',
+      section: 'section' in body && body.section !== null ? oneOf(body.section, SECTIONS, 'Недопустимый раздел', 'section') : undefined,
+      category: typeof body.category === 'string' ? body.category.trim() || null : null,
+      plannedDate: typeof body.plannedDate === 'string' ? body.plannedDate : null,
       deadline: 'deadline' in body ? deadline(body.deadline) : null,
       goalId: 'goalId' in body ? ownedGoalId(body.goalId, user.id) : null,
       categoryId: null,
@@ -297,6 +300,8 @@ function route({ method, path, query, body, headers }: Ctx): Response {
       if ('status' in body) patch.status = oneOf(body.status, STATUSES, 'Недопустимый статус', 'status');
       if ('priority' in body) patch.priority = oneOf(body.priority, PRIORITIES, 'Недопустимый приоритет', 'priority');
       if ('section' in body) patch.section = oneOf(body.section, SECTIONS, 'Недопустимый раздел', 'section');
+      if ('category' in body) patch.category = typeof body.category === 'string' ? body.category.trim() || null : null;
+      if ('plannedDate' in body) patch.plannedDate = typeof body.plannedDate === 'string' ? body.plannedDate : null;
       if ('deadline' in body) patch.deadline = deadline(body.deadline);
       if ('durationMinutes' in body) patch.durationMinutes = duration(body.durationMinutes);
       Object.assign(task, patch, { updatedAt: new Date().toISOString() });

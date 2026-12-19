@@ -8,8 +8,8 @@
 .pk.pk {
   --pk-panel:        #54417f; /* сайдбар и шапка: глубокий сливовый */
   --pk-panel-text:   #ece6f7;
-  --pk-card:         #d9aabd; /* боксы: пыльная роза */
-  --pk-card-border:  #f7a3c3; /* рамка: насыщеннее бокса, но спокойная */
+  --pk-card:         #f4dce6; /* боксы: пыльная роза */
+  --pk-card-border:  #df9db9; /* рамка: насыщеннее бокса, но спокойная */
   --pk-text:         #2e1626;
   --pk-btn:          #c9bce6; /* кнопки: приглушённая лаванда */
   --pk-btn-hover:    #b9aadc;
@@ -18,7 +18,7 @@
   --pk-btn-main:     #7d65bd;
   --pk-btn-main-border: #5f4a9c;
 
-  --muted:  #6b4358;
+  --muted:  #4a2a3d;
   --border: #c493a9;
   --text:   var(--pk-text);
 
@@ -206,7 +206,8 @@
 }
 /* внутри боксов: тёмный, контрастный, нормального размера */
 .pk.pk.pk .card .muted,
-.pk.pk.pk .card .field-hint {
+.pk.pk.pk .card .field-hint,
+.pk.pk.pk .card .empty {
   color: #4a2a3d;
   font-size: 14px;
   text-shadow: none;

@@ -36,6 +36,12 @@ test('Mock mode supports goals, linking, ownership and deleting without losing t
   assert.equal(goal.title, 'Test goal');
   const task = await (await call('/tasks','POST',{title:'Test task',goalId:goal.id},token)).json();
   assert.equal(task.goalId, goal.id);
+  const study = await (await call('/tasks','POST',{title:'Study task',category:'Учебная',plannedDate:'2026-12-17'},token)).json();
+  assert.equal(study.category, 'Учебная');
+  assert.equal(study.plannedDate, '2026-12-17');
+  const updatedStudy = await (await call('/tasks/'+study.id,'PATCH',{category:'Другая',plannedDate:null},token)).json();
+  assert.equal(updatedStudy.category, 'Другая');
+  assert.equal(updatedStudy.plannedDate, null);
   const renamed = await (await call('/goals/'+goal.id,'PATCH',{title:'Renamed goal'},token)).json();
   assert.equal(renamed.title, 'Renamed goal');
   const other = await (await call('/auth/register','POST',{email:'other@example.com',password:'test12345',firstName:'Test',lastName:'User',timezone:'Europe/Moscow'})).json();

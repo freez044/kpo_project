@@ -12,7 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.accounts import AccountError
 from app.db.repositories.orioks import OrioksRepository
 from app.orioks import Connection, OrioksService, Snapshot
-from app.orioks_planner import (MOSCOW, OrioksPlanner, event_keys, fetch_schedule, invalid_schedule, is_attendance,
+from app.orioks_planner import (MOSCOW, OrioksPlanner, event_keys, fetch_schedule, has_grade, invalid_schedule, is_attendance,
                                resolved_schedule, schedule_identity, semester_namespace, task_import)
 from app.request_logging import logger
 
@@ -82,7 +82,7 @@ def publish_academic(db, owner, snapshot, start, raw, *, replace_calendar):
         assignments.append(dict(external_id=external_id, discipline=subject.name[:200],
                                 title=(event.name or event.alias or event.type)[:300], control_type=event.type[:50],
                                 week=event.week, deadline=item.get('deadline'),
-                                max_grade=event.max_grade if event.max_grade < 9999.995 else None, is_done=False))
+                                max_grade=event.max_grade if event.max_grade < 9999.995 else None, is_done=has_grade(event.current_grade)))
     # Recalculating local rules must preserve the timestamp and error of the actual external sync.
     sync_state = db.execute(text("""
         SELECT last_sync_at, last_sync_error FROM planner.orioks_connections WHERE user_id=:owner
@@ -339,6 +339,9 @@ class PostgresOrioksPlanner:
         created, updated, skipped = [], [], 0
         for key in keys:
             item = items[key]
+            if key not in updates and has_grade(item['grade']):
+                skipped += 1
+                continue
             task = db.execute(text("""
                 SELECT id, updated_at FROM planner.tasks WHERE user_id=:owner AND orioks_event_key=:key FOR UPDATE
             """), dict(owner=owner, key=key)).mappings().one_or_none()

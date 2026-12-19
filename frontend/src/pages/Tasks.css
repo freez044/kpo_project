@@ -43,6 +43,10 @@
 .task-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .task-legend i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.1); }
 .task-legend-sep { margin-left: 8px; }
-.planner-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.page:has(.planner-board) { max-width: none; }
+.planner-board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.planner-board section, .planner-board .task-card, .planner-board .task-card-body { min-width: 0; }
+.planner-board h2, .planner-board .task-card-meta { overflow-wrap: anywhere; }
+.planner-board .task-card { flex-wrap: wrap; }
 .planner-board section { min-height: 100px; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
 .planner-board h2 { font-size: 1rem; margin: 4px 0 10px; }

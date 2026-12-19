@@ -6,8 +6,17 @@
 
 .tasks-column,
 .side-column { display: flex; flex-direction: column; gap: 16px; }
+.dashboard-grid > * { min-width: 0; }
+.load-header { flex-wrap: wrap; font-size: 13px; }
+.load-header label { cursor: pointer; }
+.load-chart + small { display: block; margin-top: 10px; }
 
 /* график загруженности */
+.load-week-navigation { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.load-week-navigation button { flex-shrink: 0; font-size: 18px; line-height: 1; }
+.load-week-label { display: grid; gap: 4px; text-align: center; font-size: 12px; }
+.load-week-label span { color: var(--muted); font-size: 11px; }
+.load-current-week { display: block; margin: 8px auto 0; }
 .load-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding-top: 8px; }
 
 .load-bar-wrap {

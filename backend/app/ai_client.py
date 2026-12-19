@@ -68,6 +68,9 @@ class AIClient:
                 raise AccountError(429, 'AI_RATE_LIMIT', 'Достигнут лимит запросов к провайдеру ИИ. Повторите позже.') from None
             if status == 504:
                 raise timed_out() from None
+            if failure == 'provider_network':
+                raise AccountError(502, 'AI_PROVIDER_NETWORK',
+                                   'Провайдер ИИ отклонил запрос из текущей сети. Проверьте подключение сервера и повторите запрос.') from None
             if failure == 'provider_auth':
                 raise AccountError(502, 'AI_PROVIDER_AUTH', 'Провайдер ИИ отклонил авторизацию. Обратитесь к администратору.') from None
             if failure in {'provider_http', 'provider_connection'}:

@@ -1,0 +1,48 @@
+.study-summary { display: grid; gap: 12px; font-size: 14px; overflow-wrap: anywhere; }
+.study-summary h2 { margin: 0; font-size: 19px; }
+.study-summary h3 { margin: 0 0 6px; font-size: 14px; }
+.study-summary p { margin: 5px 0; }
+.study-summary small { font-size: 12px; color: var(--muted); }
+.study-summary > a { text-align: center; padding: 8px; }
+.study-weeks { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.study-week { display: grid; gap: 3px; padding: 11px; background: #ffffff80; border-radius: 10px; font-size: 12px; }
+.study-level { font-size: 17px; font-weight: 800; color: #543780; }
+.study-totals, .study-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.study-totals { justify-content: space-between; }
+.study-debt, .study-row.study-overdue { color: #961d36; }
+.study-warning, .study-advice { border-radius: 10px; padding: 12px; }
+.study-warning { background: #fff1d9; color: #6d3905; }
+.study-warning p { margin-bottom: 0; }
+.study-advice { background: #f3edff; color: #392653; }
+.study-actions { margin-top: 10px; }
+.study-period { padding-top: 10px; border-top: 1px solid var(--border); }
+.study-row {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  background: #ffffff70;
+  text-align: left;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.study-row > :first-child { flex: 1 1 145px; }
+.study-row > :last-child { font-size: 12px; }
+.study-row.study-overdue { background: #fff0ef; border-left: 4px solid currentColor; }
+.study-row:hover, .study-row:focus-visible { background: white; }
+.study-list .card-header { flex-wrap: wrap; }
+.study-list .task-list { margin-top: 14px; }
+.study-list .study-row { padding: 14px; font-size: 15px; }
+.study-list .study-row small { display: block; margin-top: 4px; }
+.study-list .study-row > :last-child { font-weight: 700; font-size: 13px; }
+.study-list .modal, .study-summary + .modal-overlay .modal {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
